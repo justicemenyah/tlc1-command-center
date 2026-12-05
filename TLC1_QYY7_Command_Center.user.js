@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.32.3
-// @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere. Replaces: FCLM Employee Time Details - Hide Rows 1.7, Who edited? 4.0, FCLM Process Path Review 2.2, FCLM Job Level 1.0, Tot Batch Submission Tool 1.5.1, FCLM Intradays 3.4, FCLM Highlighter 2.0, Convert 24h to 12h 1.0, FCLM Roster Dashboard 1.3.0, OB FCLM Report 4.6, Rodeo CPT Monitor 4.1 / 4.1.2, TLC1 Inbound Hub Data Bridge 1.10.0.
+// @version      1.33.0
+// @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere. Replaces: RXD Data Helper + SSP Monitor 2.7.0, FCLM Employee Time Details - Hide Rows 1.7, Who edited? 4.0, FCLM Process Path Review 2.2, FCLM Job Level 1.0, Tot Batch Submission Tool 1.5.1, FCLM Intradays 3.4, FCLM Highlighter 2.0, Convert 24h to 12h 1.0, FCLM Roster Dashboard 1.3.0, OB FCLM Report 4.6, Rodeo CPT Monitor 4.1 / 4.1.2, TLC1 Inbound Hub Data Bridge 1.10.0.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/justicemenyah/tlc1-command-center
 // @updateURL    https://raw.githubusercontent.com/justicemenyah/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js
@@ -17,6 +17,10 @@
 // @match        http://localhost:3000/*
 // @match        http://localhost:5173/*
 // @match        https://tot.aft.amazon.dev/*
+// @match        https://rxd-mx.harmony.a2z.com/*
+// @match        https://rxd-mx.beta.harmony.a2z.com/*
+// @match        https://rxd-mx.gamma.harmony.a2z.com/*
+// @match        https://river.amazon.com/*
 // @require      https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js
 // @require      https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js
 // @require      https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js
@@ -69,6 +73,11 @@
 // @connect      gist.githubusercontent.com
 // @connect      github.com
 // @connect      tamarin.aces.amazon.dev
+// @connect      rxd-mx.harmony.a2z.com
+// @connect      midway-auth.amazon.com
+// @connect      monitorportal.amazon.com
+// @connect      fc-eligibility-website-iad.aka.amazon.com
+// @connect      us-east-1.svs.scarta.sorttech.amazon.dev
 // @run-at       document-start
 // @inject-into  page
 // ==/UserScript==
@@ -79,10 +88,53 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.32.3';
+  const VERSION = '1.33.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
+
+  /* =====================================================================
+   * 0. RXD CONNECTOR (rewritten for the Command Center — replaces "RXD Data Helper + SSP Monitor" 2.7.0)
+   *    On the RXD outbound app: give it the same helper it looks for (window.__tcsHelper) so it can read
+   *    SSP / Rodeo / Picking Console, and keep a copy of what it computes (staged pallets, trailers, dwell,
+   *    capacity) so the CPT tab can show it instantly — no need to wait for the slow RXD page.
+   *    On River: fill the Ad Hoc / Cancel / CPT-edit form when RXD opens it with #rxdfill=…
+   * ===================================================================== */
+  if (/^rxd-mx\.(beta\.|gamma\.)?harmony\.a2z\.com$/.test(HOST) || HOST === 'localhost') {
+    const rxdReq = (url, o) => new Promise((ok, bad) => { o = o || {}; const q = { method: o.method || 'GET', url, headers: o.headers || {}, data: o.body || null, timeout: o.timeout || 30000,
+      withCredentials: o.withCredentials !== false, anonymous: !!o.anonymous,
+      onload: r => ok({ status: r.status, headers: r.responseHeaders, body: r.responseText, response: r.response, finalUrl: r.finalUrl }), onerror: bad, ontimeout: () => bad(new Error('Request timed out')) };
+      if (o.responseType) q.responseType = o.responseType; GM_xmlhttpRequest(q); });
+    W.__tcsHelper = {
+      version: '2.7.0', by: 'TLC1 / QYY7 Command Center', fetch: rxdReq,
+      getSharedData() { try { const o = JSON.parse(GM_getValue('cc_rxd', 'null')); return o && Date.now() - o.ts < 36e5 ? o : null; } catch (e) { return null; } },
+      saveSharedData(data) { try { GM_setValue('cc_rxd', JSON.stringify({ data, ts: Date.now() })); } catch (e) {} },
+    };
+    W.dispatchEvent(new Event('tcs-helper-ready'));
+    if (HOST !== 'localhost') return;
+  }
+  if (HOST === 'river.amazon.com') {
+    const m = /rxdfill=([^&]+)/.exec(location.hash); let P = null;
+    try { if (m) P = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); } catch (e) {}
+    if (P) {
+      const put = (el, v) => { if (!el || v == null) return; const pr = el.tagName === 'SELECT' ? W.HTMLSelectElement.prototype : el.tagName === 'TEXTAREA' ? W.HTMLTextAreaElement.prototype : W.HTMLInputElement.prototype;
+        const d = Object.getOwnPropertyDescriptor(pr, 'value'); if (d && d.set) d.set.call(el, v); else el.value = v;
+        ['input', 'change'].forEach(ev => el.dispatchEvent(new Event(ev, { bubbles: true })));
+        try { const ng = W.angular && W.angular.element(el), c = ng && ng.controller && ng.controller('ngModel'); if (c) { c.$setViewValue(v); c.$render(); const s = ng.scope && ng.scope(); if (s && s.$applyAsync) s.$applyAsync(); } } catch (e) {} };
+      const q = s => document.querySelector(s), radio = (n, v) => { const r = v && q(`input[type=radio][name="${n}"][value="${v}"]`); if (r) r.click(); };
+      const pick = (model, v, label) => { const sel = q(`select[ng-model="${model}"]`); put(sel, v); const w = sel && sel.closest('.cs-select-wrapper'); if (!w) return;
+        const tx = w.querySelector('.cs-select-trigger-text'); if (tx && label) tx.textContent = label;
+        w.querySelectorAll('.cs-select-option-selected').forEach(o => o.classList.remove('cs-select-option-selected')); const op = w.querySelector(`.cs-select-option[data-value="${v}"]`); if (op) op.classList.add('cs-select-option-selected'); };
+      const fill = () => { const lane = q('input[ng-model="data.lane"]'), vr = q('input[ng-model="data.vrid"]'); if (!lane && !vr) return false;
+        put(lane, P.lane); put(q('input[ng-model="data.tf"]'), P.tf); put(q('input[ng-model="data.cpt"]'), P.cpt); put(q('input[ng-model="data.time"]'), P.time);
+        if (P.pallets) put(q('input[ng-model="data.pallets"]'), String(P.pallets)); if (P.fluid) radio('fluid', P.fluid === 'fluid' ? 'fluid' : 'pallet');
+        if (P.bu) pick('data.bu', P.bu, P.buLabel); if (P.att) pick('data.att', P.att, P.attLabel);
+        put(vr, P.vrid); radio('attributable', P.attributable); radio('tpc', P.tpc); radio('multistop', P.multistop); if (P.sweeper) pick('data.sweeper', P.sweeper, P.sweeper);
+        return true; };
+      let n = 0; const tm = setInterval(() => { if (fill() || ++n > 80) clearInterval(tm); }, 250);
+    }
+    return;
+  }
 
   /* =====================================================================
    * 1. INBOUND HUB DATA BRIDGE  (kept 1:1 from "TLC1 Inbound Hub Data Bridge" 1.10.0 by ocamalic)
@@ -404,6 +456,7 @@
       upd_pop_t: 'New version available', upd_pop_have: 'you have', upd_now: 'Update now', upd_later: 'Later', upd_pop_h: 'Update now opens the new version: click “Update” in Tampermonkey, then reload this page. Later hides this for 4 hours (the green button stays on the bar).', upd_snoozed: 'OK — reminder again in 4 hours',
       td_showing: 'Day shown on this page', td_yday: 'yesterday', tot_old: 'the old “Tot Batch Submission Tool” script is still on — turn it off in Tampermonkey (it is built in now)', close: 'Close',
       toth_h: 'Show / hide the list of associates on this page (does not open the dashboard)', toth_hint: '🕘 = open the associate’s Time Details (there you use ⚡ TOT Quick Code) · 📋 = copy login · ↪ = copy login + open Labor Transfer', toth_td: 'Open this associate’s Time Details (new tab)', copied: 'Copied',
+      cpt_prog_t: 'Pick progress by CPT (QYY7)', to_pick: 'To pick', left_s: 'left', rxd_t: 'Outbound staging (RXD)', rxd_chart: 'Staged pallets vs trailer capacity', rxd_none: 'No RXD data yet. Open the RXD Outbound page once (link above) and leave it open in a tab: it loads SSP and the numbers show here right away. Turn OFF the old “RXD Data Helper + SSP Monitor” script (it is built in now).', rxd_none_s: 'No RXD data yet — open RXD Outbound', rxd_sch: 'Scheduled', rxd_att: 'Trailer attached', rxd_rdy: 'Ready to load', rxd_ldg: 'Loading', rxd_ok: 'Good use (70–80%)', rxd_watch: 'Watch', rxd_act: 'Act (<60%, >85% or no trailer)', rxd_cap: 'trailer capacity', rxd_nocar: 'no carrier',
       dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
       dk_title: 'Page tools', dk_drag: 'Drag to move', dk_switch: 'Switch to', dk_day_y: 'Day yesterday', dk_night_y: 'Night yesterday', dk_day_t: 'Day today', dk_night_t: 'Night today', dk_now: 'now',
       dk_only: 'Show only starred rows', dk_filter: 'Filter rows', dk_clear: 'Remove all stars on this page', dk_star: 'Star this row (saved)', dk_cfg_load: 'Load these targets into the dashboard', dk_tot: 'TOT Helper',
@@ -561,6 +614,7 @@
       upd_pop_t: 'Hay una versión nueva', upd_pop_have: 'tienes', upd_now: 'Actualizar ahora', upd_later: 'Después', upd_pop_h: 'Actualizar ahora abre la versión nueva: da clic en “Actualizar” en Tampermonkey y recarga la página. Después oculta este aviso 4 horas (el botón verde sigue en la barra).', upd_snoozed: 'OK — te lo recuerdo en 4 horas',
       td_showing: 'Día que muestra esta página', td_yday: 'ayer', tot_old: 'el script viejo “Tot Batch Submission Tool” sigue activo — apágalo en Tampermonkey (ya viene incluido)', close: 'Cerrar',
       toth_h: 'Mostrar / ocultar la lista de asociados de esta página (no abre el dashboard)', toth_hint: '🕘 = abrir Time Details del asociado (ahí usas ⚡ TOT Código Rápido) · 📋 = copiar login · ↪ = copiar login + abrir Labor Transfer', toth_td: 'Abrir Time Details de este asociado (pestaña nueva)', copied: 'Copiado',
+      cpt_prog_t: 'Avance de pick por CPT (QYY7)', to_pick: 'Por pickear', left_s: 'faltan', rxd_t: 'Staging outbound (RXD)', rxd_chart: 'Pallets en staging vs capacidad de caja', rxd_none: 'Aún no hay datos de RXD. Abre una vez la página RXD Outbound (liga arriba) y déjala abierta en una pestaña: carga SSP y los números salen aquí al momento. Apaga el script viejo “RXD Data Helper + SSP Monitor” (ya viene incluido).', rxd_none_s: 'Sin datos de RXD — abre RXD Outbound', rxd_sch: 'Programado', rxd_att: 'Caja conectada', rxd_rdy: 'Listo para cargar', rxd_ldg: 'Cargando', rxd_ok: 'Buen uso (70–80%)', rxd_watch: 'Vigilar', rxd_act: 'Actuar (<60%, >85% o sin caja)', rxd_cap: 'capacidad de caja', rxd_nocar: 'sin carrier',
       dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
       dk_title: 'Herramientas de página', dk_drag: 'Arrastra para mover', dk_switch: 'Cambiar a', dk_day_y: 'Día ayer', dk_night_y: 'Noche ayer', dk_day_t: 'Día hoy', dk_night_t: 'Noche hoy', dk_now: 'ahora',
       dk_only: 'Ver solo filas con estrella', dk_filter: 'Filtrar filas', dk_clear: 'Quitar todas las estrellas de esta página', dk_star: 'Marcar esta fila (se guarda)', dk_cfg_load: 'Cargar estas metas al dashboard', dk_tot: 'Ayuda TOT',
@@ -1981,7 +2035,7 @@
 /* CPT pick-by + SSD */
 #tcc-root .cdl{font-size:.74em;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;font-weight:700}#tcc-root .cpt2{display:grid;grid-template-columns:1fr 1fr;gap:.4em;margin:.25em 0}
 #tcc-root .cd.sm2{font-size:1.05em}#tcc-root .tag.ssd{background:rgba(167,139,250,.16);color:#c4b5fd;border:1px solid rgba(167,139,250,.4)}
-#tcc-root .rules li{margin:.25em 0}#tcc-root .rules{margin:.3em 0 0 1.1em;padding:0}
+#tcc-root tr.rxdhot td{background:rgba(255,92,92,.10)}#tcc-root .rules li{margin:.25em 0}#tcc-root .rules{margin:.3em 0 0 1.1em;padding:0}
 `;
   const GLOW_CSS = `
 /* ===== v1.18 SOLID IB / OB — no glow: solid color bar + solid title color, same in day and night ===== */
@@ -2964,6 +3018,71 @@
     pk += dests.length ? `<div class="pgrid">${dests.map(d => `<div class="card ob"><h3><span>🏭 ${esc(d)}</span><span class="pill p-na" style="min-width:auto">${c.pickList[d].length}</span></h3>${pickerChips(c, d)}</div>`).join('')}</div>` : `<div class="hint">${t('no_pickers')}</div>`;
     if (dests.length && !named && c.pickKeys) pk += `<div class="hint">Picking Console fields: ${esc(c.pickKeys)}</div>`;
     return h.includes('<!--PICKERS-->') ? h.replace('<!--PICKERS-->', pk) : h + pk;
+  };
+
+  /* ---------- v1.33 CPT visuals: pick progress chart on top + RXD outbound (staged / trailers / dwell / capacity) ---------- */
+  function cptProgressChart(c) {
+    const now = Date.now(), lim = now + CFG.cpt.windowH * 36e5;
+    const rows = c.entries.filter(e => e.cpt > now - 2 * 36e5 && e.cpt <= lim).map(e => { const k = e.dest + '_' + e.cpt;
+      return { e, rtp: e.rtp || 0, nyp: e.nyp || 0, pk: c.picked[k] || 0, pl: c.palletized[k] || 0, ld: c.loaded[k] || 0, men: (c.pickers || {})[String(e.dest).replace(' (R)', '')] || 0 }; })
+      .filter(r => r.rtp + r.nyp + r.pk + r.pl + r.ld > 0).slice(0, 14);
+    if (!rows.length) return '';
+    const T = r => r.rtp + r.nyp + r.pk + r.pl + r.ld, mx = Math.max(...rows.map(T)), W = 760, L = 180, R = 150, rh = 26, Tp = 8, H = Tp + rows.length * rh + 26, iw = W - L - R;
+    const seg = [['ld', '#5e5ce6', t('loaded')], ['pl', C_OB, t('palletized')], ['pk', C_G, t('picked')], ['nyp', '#ffb02e', t('nyp')], ['rtp', C_IB, t('rtp')]];
+    let g = '', tot = { rtp: 0, nyp: 0, pk: 0, pl: 0, ld: 0 };
+    rows.forEach((r, i) => {
+      const y = Tp + i * rh, late = pickBy(r.e.cpt) <= now && (r.rtp + r.nyp) > 0, ssd = isSSD(r.e.dest);
+      g += svgTxt(8, y + rh / 2 + 4, (ssd ? '◆ ' : '') + r.e.dest + ' · ' + hm(new Date(r.e.cpt)), { a: 'start', c: late ? C_R : 'var(--tx)', w: 1, fs: 12 });
+      g += `<rect x="${L}" y="${y + 4}" width="${iw}" height="${rh - 8}" rx="4" fill="rgba(127,127,127,.12)"/>`;
+      let x = L; seg.forEach(([k, col, lb]) => { const v = r[k]; tot[k] += v; if (!v) return; const w = Math.max(1.5, v / mx * iw);
+        g += `<rect x="${x.toFixed(1)}" y="${y + 4}" width="${w.toFixed(1)}" height="${rh - 8}" fill="${col}"><title>${esc(r.e.dest + ' ' + r.e.label + ' — ' + lb + ': ' + fmt(v))}</title></rect>`; x += w; });
+      const done = T(r) ? Math.round((r.pk + r.pl + r.ld) / T(r) * 100) : 0;
+      g += svgTxt(W - R + 8, y + rh / 2 + 4, `${fmt(r.rtp + r.nyp)} ${t('left_s')} · ${done}% · 👷 ${r.men}`, { a: 'start', c: late ? C_R : done >= 95 ? C_G : 'var(--tx)', w: 1, fs: 11.5 });
+    });
+    g += svgTxt(L, H - 6, '0', { a: 'start' }) + svgTxt(L + iw, H - 6, fmt(mx), { a: 'end' });
+    const all = tot.rtp + tot.nyp + tot.pk + tot.pl + tot.ld, dn = tot.pk + tot.pl + tot.ld;
+    const K = (l, v, col, sub) => `<div class="card kpi"><div class="l">${l}</div><div class="v" ${col ? `style="color:${col}"` : ''}>${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+    return `<div class="card ob" style="margin-bottom:.7em"><h3><span>📊 ${t('cpt_prog_t')}</span><span class="tag mut">${t('cpt_window')} ${CFG.cpt.windowH} h</span></h3>
+      <div class="g5" style="margin-bottom:.5em">${K('⏳ ' + t('to_pick'), fmt(tot.rtp + tot.nyp), C_IB, t('rtp') + ' ' + fmt(tot.rtp) + ' · ' + t('nyp') + ' ' + fmt(tot.nyp))}${K('✅ ' + t('picked'), fmt(tot.pk), C_G)}${K('📦 ' + t('palletized'), fmt(tot.pl), C_OB)}${K('🚛 ' + t('loaded'), fmt(tot.ld), '#5e5ce6')}${K('🎯 ' + t('progress'), (all ? Math.round(dn / all * 100) : 0) + '%', null, fmt(dn) + ' / ' + fmt(all) + ' · 👷 ' + fmt(c.pickTotal || 0))}</div>
+      <svg viewBox="0 0 ${W} ${H}" class="chart">${g}</svg>
+      <div class="gleg" style="justify-content:flex-start;margin-top:.3em">${seg.slice().reverse().map(([, col, lb]) => `<span><i style="background:${col}"></i>${esc(lb)}</span>`).join('')}<span>◆ SSD</span><span style="color:var(--r)">■ ${t('pick_late')}</span></div></div>`;
+  }
+  const RXD_LINKS = [['RXD Outbound', 'https://rxd-mx.harmony.a2z.com/'], ['RXD (beta)', 'https://rxd-mx.beta.harmony.a2z.com/'], ['SSP Outbound Dock', 'https://trans-logistics.amazon.com/ssp/dock/hrz/ob'],
+    ['River (Ad Hoc / Cancel)', 'https://river.amazon.com/'], ['Rodeo QYY7', 'https://rodeo-iad.amazon.com/QYY7/ExSD'], ['Pick Console QYY7', 'https://picking-console.na.picking.aft.a2z.com/fc/QYY7/pick-workforce']];
+  function rxdData() { try { const o = store.get('rxd', null); return o && o.data && Array.isArray(o.data.routeData) ? o : null; } catch (e) { return null; } }
+  function rxdSection() {
+    const o = rxdData(), links = `<div class="chips" style="margin:.2em 0 .5em">${RXD_LINKS.map(([l, u]) => `<a class="vlink" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} <span class="ext">↗</span></a>`).join('')}</div>`;
+    const head = `<div class="ttl" style="margin-top:.9em">🚛 ${t('rxd_t')} ${o ? `<span class="tag mut">${t('updated')} ${hm(new Date(o.ts))}${Date.now() - o.ts > 30 * 60000 ? ' ⚠' : ''}</span>` : ''}<button class="sm" data-act="rxdReload">⟳</button></div>`;
+    if (!o) return head + links + `<div class="card"><div class="hint" style="margin:0">${t('rxd_none')}</div></div>`;
+    const rows = o.data.routeData.filter(r => r && r.destination).sort((a, b) => (b.palletCount || 0) - (a.palletCount || 0));
+    const uCls = (p, n, cap) => !n ? 'na' : !cap ? 'r' : (p > 85 || p < 60) ? 'r' : (p >= 80 || p < 70) ? 'y' : 'g';
+    const dw = ms => { const h = (ms || 0) / 36e5; return h >= 24 ? Math.floor(h / 24) + 'd ' + Math.floor(h % 24) + 'h' : h >= 1 ? Math.floor(h) + 'h ' + Math.round((h % 1) * 60) + 'm' : Math.round(h * 60) + 'm'; };
+    const st = { SCHEDULED: ['#3d9be9', t('rxd_sch')], TRAILER_ATTACHED: ['#3ddc84', t('rxd_att')], READY_FOR_LOADING: ['#ffb02e', t('rxd_rdy')], LOADING: ['#ff9f0a', t('rxd_ldg')] };
+    let tp = 0, tc = 0, tv = 0;
+    // bar chart: staged pallets vs trailer capacity
+    const mx = Math.max(1, ...rows.map(r => Math.max(r.palletCount || 0, r.capacity || 0))), W = 760, L = 120, R = 70, rh = 22, Tp = 6, top = rows.filter(r => (r.palletCount || 0) || (r.capacity || 0)).slice(0, 16), H = Tp + top.length * rh + 18, iw = W - L - R;
+    let g = '';
+    top.forEach((r, i) => { const y = Tp + i * rh, n = r.palletCount || 0, cap = r.capacity || 0, p = cap ? Math.round(n / cap * 100) : 0, cl = uCls(p, n, cap);
+      g += svgTxt(8, y + rh / 2 + 4, r.destination, { a: 'start', c: 'var(--tx)', w: 1, fs: 12 });
+      g += `<rect x="${L}" y="${y + 3}" width="${iw}" height="${rh - 6}" rx="4" fill="rgba(127,127,127,.12)"/>`;
+      if (cap) g += `<rect x="${L}" y="${y + 3}" width="${(cap / mx * iw).toFixed(1)}" height="${rh - 6}" rx="4" fill="none" stroke="var(--mut)" stroke-dasharray="3 3"/>`;
+      g += `<rect x="${L}" y="${y + 6}" width="${Math.max(1.5, n / mx * iw).toFixed(1)}" height="${rh - 12}" rx="3" fill="${clsColor(cl === 'na' ? 'na' : cl)}"><title>${esc(r.destination)}: ${n} / ${cap}</title></rect>`;
+      g += svgTxt(W - R + 6, y + rh / 2 + 4, n + (cap ? ' / ' + cap : ''), { a: 'start', c: clsColor(cl === 'na' ? 'na' : cl), w: 1, fs: 11.5 }); });
+    const tbl = rows.map(r => { const n = r.palletCount || 0, cap = r.capacity || 0, p = cap ? Math.round(n / cap * 100) : 0, cl = uCls(p, n, cap); tp += n; tc += cap; tv += (r.vrids || []).length;
+      const vr = (r.vrids || []).map(v => { const s = st[v.status] || ['#8a95a8', v.status || '—']; return `<span class="tag" style="border:1px solid ${s[0]};color:${s[0]};background:transparent${v.isMultistop ? ';border-style:dashed' : ''}" title="${esc(s[1] + ' · ' + (v.carrier || 'N/A') + (v.location ? ' · ' + v.location : '') + (v.isMultistop ? ' · Multistop' : ''))}">${v.hasCarrier ? '' : '⚠ '}${esc(v.vrId || '?')}${v.status === 'LOADING' && v.loadedCount != null ? ' ' + v.loadedCount + '/26' : ''}</span>`; }).join(' ') || '<span class="mut">—</span>';
+      return `<tr class="${cl === 'r' && n ? 'rxdhot' : ''}"><td><b>${esc(r.destination)}</b></td><td class="n"><b>${n}</b>${r.msPallets ? ` <span class="mut sm">MS ${r.msPallets}</span>` : ''}</td><td>${vr}</td><td class="n">${n ? dw(r.oldestDwell) : ''}</td><td class="n">${cap}</td><td>${n ? `<span class="pill p-${cl}" style="min-width:auto">${cap ? p + '%' : '∞'}</span>` : ''}</td></tr>`; }).join('');
+    const tu = tc ? Math.round(tp / tc * 100) : 0;
+    return head + links + `<div class="card ob"><h3><span>${t('rxd_chart')}</span><span class="tag mut">${rows.length} ${t('destination').toLowerCase()} · ${tp} pallets · ${tv} trailers</span></h3><svg viewBox="0 0 ${W} ${H}" class="chart">${g}</svg>
+      <div class="gleg" style="justify-content:flex-start">${[['g', t('rxd_ok')], ['y', t('rxd_watch')], ['r', t('rxd_act')]].map(([c, l]) => `<span><i style="background:${clsColor(c)}"></i>${l}</span>`).join('')}<span>┆ ${t('rxd_cap')}</span></div></div>
+      <div class="card" style="margin-top:.6em"><table><thead><tr><th>${t('destination')}</th><th class="n">Staged</th><th>VRIDs</th><th class="n">Dwell</th><th class="n">Cap</th><th>% Util</th></tr></thead><tbody>${tbl}
+      <tr style="font-weight:800"><td>TOTAL (${rows.length})</td><td class="n">${tp}</td><td class="mut sm">${tv} trailers</td><td></td><td class="n">${tc}</td><td><span class="pill p-${uCls(tu, tp, tc)}" style="min-width:auto">${tu}%</span></td></tr></tbody></table>
+      <div class="gleg" style="justify-content:flex-start;margin-top:.4em">${Object.values(st).map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>┅ Multistop</span><span>⚠ ${t('rxd_nocar')}</span></div></div>`;
+  }
+  const cptBase3 = RENDER.cpt;
+  RENDER.cpt = function (sh) {
+    let h = cptBase3(sh); const c = DATA.cpt; if (!CFG.cpt.on) return h;
+    const top = c ? cptProgressChart(c) : '';
+    return top + h + rxdSection();
   };
 
   /* ---------- Attendance: expected vs clocked, tenure, by shift start ---------- */
@@ -4948,6 +5067,7 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
     tvWin: () => window.open(FCLM + '/' + TV_HASH, 'tlc1_command_center_tv', 'popup=yes,width=' + Math.max(900, screen.availWidth - 40) + ',height=' + Math.max(600, screen.availHeight - 80) + ',left=10,top=10'),
     popClose: () => { STATE.pop = null; renderPop(curShift()); },
     attStart: v => { UI.attStart = v; UI.attMax = 240; saveUI(); render(); },
+    rxdReload: () => { render(); toast(rxdData() ? '✔ RXD' : t('rxd_none_s')); },
     updInstall: () => { if (STATE.upd) { window.open(STATE.upd.url, '_blank'); toast(t('upd_click')); } },
     updCheck: () => checkUpdate(true),
     pidRetry: v => { const sh = curShift(); toast(t('refreshing')); Object.keys(MEM).filter(k => /^(top[34]_|proclist_)/.test(k)).forEach(k => delete MEM[k]); (async () => { try { DATA.procList = DATA.procList || {}; DATA.procList[v] = await loadProcList(v, true); } catch (e) {} await loadTopAll(v, sh, true); render(); })(); },
