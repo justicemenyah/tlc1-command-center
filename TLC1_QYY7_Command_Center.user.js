@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.34.0
-// @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere. Replaces: FCLM Employee Time Details - Hide Rows 1.7, Who edited? 4.0, FCLM Process Path Review 2.2, FCLM Job Level 1.0, Tot Batch Submission Tool 1.5.1, FCLM Intradays 3.4, FCLM Highlighter 2.0, Convert 24h to 12h 1.0, FCLM Roster Dashboard 1.3.0, OB FCLM Report 4.6, Rodeo CPT Monitor 4.1 / 4.1.2, TLC1 Inbound Hub Data Bridge 1.10.0.
+// @version      1.35.0
+// @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/justicemenyah/tlc1-command-center
 // @updateURL    https://raw.githubusercontent.com/justicemenyah/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js
@@ -79,13 +79,13 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.34.0';
+  const VERSION = '1.35.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
 
   /* =====================================================================
-   * 1. INBOUND HUB DATA BRIDGE  (kept 1:1 from "TLC1 Inbound Hub Data Bridge" 1.10.0 by ocamalic)
+   * 1. INBOUND HUB DATA BRIDGE
    *    On the Inbound Hub pages the script ONLY exposes the bridge and stops.
    * ===================================================================== */
   if (/^tlc1-inbound-hub\./.test(HOST) || HOST === 'localhost') {
@@ -165,7 +165,7 @@
     if (f !== '' || row.length) { row.push(f); rows.push(row); }
     return rows;
   }
-  // "11/26/26, 3:00 PM" (with U+202F) -> Date   (from Roster Dashboard)
+  // "11/26/26, 3:00 PM" (with U+202F) -> Date
   function parsePunch(s) {
     s = String(s).replace(/[\u202f\u00a0]/g, ' ').trim();
     const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp])?/);
@@ -210,7 +210,7 @@
   /* =====================================================================
    * 4. CONFIGURATION  (everything here can be changed in the Settings tab)
    * ===================================================================== */
-  const KNOWN_PIDS = {  // FCLM process IDs taken from OB FCLM Report 4.6 (used if the PPR link can't be read)
+  const KNOWN_PIDS = {  // known FCLM process IDs (used if the PPR link can't be read)
     'Manual Sort -Total': '01785143512767', 'RC Sort Support': '01785143618796', 'TO Palletize': '01785143645486',
     'TO RWC': '01785143680335', 'Transfer Out Dock': '01003022', 'Transfer Out Support': '01785144518570',
     'TO Lead/PA': '01003023', 'TO Problem Solve': '01003018', 'Pallet Receive': '01003032', 'Transfer Out Pick - Total': '01003065',
@@ -225,7 +225,7 @@
       day:   { start: '07:00', end: '19:00', breaks: [['10:30', '11:00'], ['15:00', '15:30']], blocks: [['07:00', '11:30'], ['11:30', '15:30'], ['15:30', '19:00']] },
       night: { start: '19:00', end: '05:30', breaks: [['23:30', '00:00'], ['03:00', '03:30']], blocks: [['19:00', '23:30'], ['23:30', '03:30'], ['03:30', '05:30']] },
     },
-    // Rates tab: key processes per node (from OB FCLM Report sections + IB/OB performance view)
+    // Rates tab: key processes per node
     rates: {
       TLC1: { ib: ['Each Receive - Total', 'Receive - Total', 'Pallet Receive', 'Receive Support', 'IB Problem Solve', 'IB Total'],
               ob: ['Manual Sort -Total', 'RC Sort Support', 'TO Palletize', 'TO RWC', 'Transfer Out - Total', 'TO Lead/PA', 'TO Problem Solve', 'Transfer Out Support', 'Transfer Out Dock', 'DA Bldg to Bldg Transfer TOTAL'] },
@@ -241,7 +241,7 @@
     },
     topN: 5, topMinHours: 0.25,
     metric: { 'TO Palletize': 'JPH', 'TO RWC': 'JPH', 'Transfer Out Pick - Total': 'JPH', 'Transfer Out Dock': 'JPH' },
-    // JPH/UPH cards (OB FCLM Report jphConfig) — plan is editable
+    // JPH/UPH cards — plan is editable
     jph: [
       { wh: 'TLC1', name: 'Manual Sort -Total', pid: '01785143512767', idx: 4, label: 'UPH', plan: 220 },
       { wh: 'TLC1', name: 'TO Palletize', pid: '01785143645486', idx: 2, label: 'JPH', plan: 55 },
@@ -249,7 +249,7 @@
       { wh: 'QYY7', name: 'Transfer Out Pick - Total', pid: '01003065', idx: 2, label: 'JPH', plan: 60 },
       { wh: 'QYY7', name: 'TO Palletize', pid: '01785143645486', idx: 2, label: 'JPH', plan: 60 },
     ],
-    // Density cards (OB FCLM Report externalFetch): value = Function Rollup Total column idx, base = PPR volume
+    // Density cards: value = Function Rollup Total column idx, base = PPR volume
     density: [
       { wh: 'TLC1', name: 'Manual Sort -Total', pid: '01785143512767', idx: 5, unit: 'units_per_case', mode: 'ppr/fr' },
       { wh: 'TLC1', name: 'Pallet Receive', pid: '01003032', idx: 3, unit: 'units_per_pallet', mode: 'fr/ppr' },
@@ -257,7 +257,7 @@
       { wh: 'QYY7', name: 'Transfer Out Pick - Total', pid: '01003065', idx: 1, unit: 'units_per_case', mode: 'ppr/fr' },
       { wh: 'QYY7', name: 'TO Palletize', pid: '01785143645486', idx: 1, unit: 'units_per_case', mode: 'ppr/fr' },
     ],
-    // Daily plan flows (OB FCLM Report "Plan del turno")
+    // Daily plan flows
     flows: [
       { id: 'recibo', label: 'Receive', wh: 'TLC1', dir: 'ib', find: [['Receive - Total', 'single']] },
       { id: 'sort', label: 'Sort', wh: 'TLC1', dir: 'ob', find: [['Manual Sort -Total', 'single']] },
@@ -403,7 +403,7 @@
       src_explain: 'Data Sources = the FCLM, Rodeo and other pages the dashboard reads in the background to get its numbers. Green = loaded OK. Red = that page could not be read (usually not logged in / Midway expired, or the page changed) — the numbers that come from it stay empty until it works again. Press Re-test after logging in.', src_all_ok: 'all data loaded', src_some_bad: 'some pages could not be read — see Data Sources', fit_screen: 'Fit to screen', fit_hint: 'Shrink all 4 boxes so they fit on one screen (for screenshots). Click again to scroll instead.',
       pid_missing_t: '{n} {wh} processes have no Function Rollup ID yet', pid_open: 'click to add them (optional)', pid_missing_h: 'FCLM does not put a link on these rows, so their top performers cannot load. Open Function Rollup, pick the process, copy the processId from the address bar (the long number) and paste it here. It is saved and used from now on.', pid_title: 'Process IDs typed by hand (warehouse → process → processId)', upd_title: 'Updates', upd_url: 'Update link (hosted .user.js file)', upd_check: 'Check for update now', upd_hint: 'Leave empty to use the link the script was installed from. Everyone who installed from that link sees “⬆ Update available” (and a small pop-up) within about 5–10 minutes of a new upload.', upd_nourl: 'No update link yet — install the script from your hosted link, or paste the link in Settings → Updates', upd_bad: 'The update link did not return a userscript', upd_err: 'Could not reach the update link', upd_avail: 'Update available', upd_latest: 'You have the latest version', upd_latest_s: 'up to date:', upd_click: 'Opens the new version — click “Update” in the Tampermonkey screen, then reload the page',
       upd_pop_t: 'New version available', upd_pop_have: 'you have', upd_now: 'Update now', upd_later: 'Later', upd_pop_h: 'Update now opens the new version: click “Update” in Tampermonkey, then reload this page. Later hides this for 4 hours (the green button stays on the bar).', upd_snoozed: 'OK — reminder again in 4 hours',
-      td_showing: 'Day shown on this page', td_yday: 'yesterday', tot_old: 'the old “Tot Batch Submission Tool” script is still on — turn it off in Tampermonkey (it is built in now)', close: 'Close',
+      td_showing: 'Day shown on this page', td_yday: 'yesterday', tot_old: 'another TOT coding script is still on — turn it off in Tampermonkey (this one is built in)', close: 'Close',
       toth_h: 'Show / hide the list of associates on this page (does not open the dashboard)', toth_hint: '🕘 = open the associate’s Time Details (there you use ⚡ TOT Quick Code) · 📋 = copy login · ↪ = copy login + open Labor Transfer', toth_td: 'Open this associate’s Time Details (new tab)', copied: 'Copied',
       cpt_prog_t: 'Pick progress by CPT (QYY7)', to_pick: 'To pick', left_s: 'left', ob_t: 'Outbound by destination', ob_chart: 'Picked → Palletized → Loaded by destination', ob_waiting: 'Waiting to palletize', ob_staged: 'Palletized (staged)', ob_next: 'Next CPT', ob_hint: 'From Rodeo (QYY7). PickingPicked = picked but not palletized yet — must be 0 after each CPT. Pallets are an estimate (units ÷ units per pallet).', ob_upp: 'Set “units per pallet” in Settings → CPT to see pallet estimates.',
       dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
@@ -561,7 +561,7 @@
       src_explain: 'Fuentes de datos = las páginas de FCLM, Rodeo y otras que el dashboard lee en segundo plano para sacar sus números. Verde = cargó bien. Rojo = no se pudo leer esa página (casi siempre sesión vencida / Midway, o la página cambió) — los números que vienen de ahí se quedan vacíos hasta que funcione. Presiona Volver a probar después de iniciar sesión.', src_all_ok: 'todos los datos cargados', src_some_bad: 'algunas páginas no se pudieron leer — ver Fuentes de datos', fit_screen: 'Ajustar a pantalla', fit_hint: 'Reduce los 4 cuadros para que quepan en una pantalla (para capturas). Clic otra vez para usar scroll.',
       pid_missing_t: '{n} procesos de {wh} todavía no tienen ID de Function Rollup', pid_open: 'clic para agregarlos (opcional)', pid_missing_h: 'FCLM no pone liga en estas filas, por eso no cargan sus top performers. Abre Function Rollup, elige el proceso, copia el processId de la barra de dirección (el número largo) y pégalo aquí. Se guarda y se usa desde ahora.', pid_title: 'Process IDs escritos a mano (almacén → proceso → processId)', upd_title: 'Actualizaciones', upd_url: 'Liga de actualización (archivo .user.js publicado)', upd_check: 'Buscar actualización ahora', upd_hint: 'Déjalo vacío para usar la liga desde donde se instaló el script. Todos los que instalaron desde esa liga ven “⬆ Actualización disponible” cuando subes una versión nueva.', upd_nourl: 'Todavía no hay liga de actualización — instala el script desde tu liga publicada, o pégala en Configuración → Actualizaciones', upd_bad: 'La liga no regresó un userscript', upd_err: 'No se pudo abrir la liga de actualización', upd_avail: 'Actualización disponible', upd_latest: 'Ya tienes la última versión', upd_latest_s: 'al día:', upd_click: 'Abre la versión nueva — da clic en “Actualizar” en la pantalla de Tampermonkey y recarga la página',
       upd_pop_t: 'Hay una versión nueva', upd_pop_have: 'tienes', upd_now: 'Actualizar ahora', upd_later: 'Después', upd_pop_h: 'Actualizar ahora abre la versión nueva: da clic en “Actualizar” en Tampermonkey y recarga la página. Después oculta este aviso 4 horas (el botón verde sigue en la barra).', upd_snoozed: 'OK — te lo recuerdo en 4 horas',
-      td_showing: 'Día que muestra esta página', td_yday: 'ayer', tot_old: 'el script viejo “Tot Batch Submission Tool” sigue activo — apágalo en Tampermonkey (ya viene incluido)', close: 'Cerrar',
+      td_showing: 'Día que muestra esta página', td_yday: 'ayer', tot_old: 'otro script de TOT sigue activo — apágalo en Tampermonkey (este ya viene incluido)', close: 'Cerrar',
       toth_h: 'Mostrar / ocultar la lista de asociados de esta página (no abre el dashboard)', toth_hint: '🕘 = abrir Time Details del asociado (ahí usas ⚡ TOT Código Rápido) · 📋 = copiar login · ↪ = copiar login + abrir Labor Transfer', toth_td: 'Abrir Time Details de este asociado (pestaña nueva)', copied: 'Copiado',
       cpt_prog_t: 'Avance de pick por CPT (QYY7)', to_pick: 'Por pickear', left_s: 'faltan', ob_t: 'Outbound por destino', ob_chart: 'Pickeado → Paletizado → Cargado por destino', ob_waiting: 'Por paletizar', ob_staged: 'Paletizado (staging)', ob_next: 'Siguiente CPT', ob_hint: 'Datos de Rodeo (QYY7). PickingPicked = pickeado pero aún no paletizado — debe quedar en 0 después de cada CPT. Los pallets son estimado (unidades ÷ unidades por pallet).', ob_upp: 'Pon “unidades por pallet” en Configuración → CPT para ver el estimado de pallets.',
       dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
@@ -648,7 +648,7 @@
     return (e - s - br) / 36e5;
   }
   function currentBlock(sh) { const n = Date.now(); return sh.blocks.find(b => n >= +b.start && n < +b.end) || null; }
-  // Pace vs plan (from OB FCLM Report ptAvance)
+  // Pace vs plan
   function pace(plan, actual, sh, uph) {
     if (!plan || plan <= 0) return null;
     actual = actual || 0;
@@ -722,7 +722,7 @@
   const maxAge = () => Math.max(1, CFG.refreshMin) * 60000 * 0.9;
 
   /* =====================================================================
-   * 8. FCLM — URLS AND PARSERS (from OB FCLM Report 4.6 + Roster Dashboard 1.3.0)
+   * 8. FCLM — URLS AND PARSERS
    * ===================================================================== */
   const rangeQS = (a, b) => '&maxIntradayDays=1&spanType=Intraday&startDateIntraday=' + encodeURIComponent(ymd(a)) + '&startHourIntraday=' + a.getHours() +
     '&startMinuteIntraday=' + a.getMinutes() + '&endDateIntraday=' + encodeURIComponent(ymd(b)) + '&endHourIntraday=' + b.getHours() + '&endMinuteIntraday=' + b.getMinutes();
@@ -915,7 +915,7 @@
     await pool(Object.keys(set), 6, async k => { const [wh, pid] = k.split('|'); const d = await loadFR(wh, pid, sh, force); if (!ok || ok()) DATA.fr[k] = d; });
   }
 
-  // ---- Roster + attendance (FCLM Roster Dashboard 1.3.0) ----
+  // ---- Roster + attendance ----
   function loadRoster(wh, force) {
     const q = new URLSearchParams({ reportFormat: 'HTML', warehouseId: wh, employeeStatusActive: 'true', _employeeStatusActive: 'on', _employeeStatusLeaveOfAbsence: 'on', _employeeStatusExempt: 'on',
       employeeTypeAmzn: 'true', _employeeTypeAmzn: 'on', employeeTypeTemp: 'true', _employeeTypeTemp: 'on', employeeType3Pty: 'true', _employeeType3Pty: 'on' });
@@ -1075,7 +1075,7 @@
     return out;
   }
 
-  // ---- OB stages via tantei (OB FCLM Report "OB Stages") ----
+  // ---- OB stages via tantei ----
   const STG_TANTEI = 'https://trans-logistics.amazon.com/sortcenter/tantei';
   const STG_GRAPHQL = 'https://trans-logistics.amazon.com/sortcenter/tantei/graphql';
   const STG_QUERY = 'query ($queryInput: [SearchTermInput!]!) { searchEntities(searchTerms: $queryInput) { searchTerm { nodeId searchId } summary { ... on ContainerSummary { containerLabel childrenCountDetails { childrenCount hasMoreChildren } } } } }';
@@ -1108,7 +1108,7 @@
     }), force);
   }
 
-  // ---- QYY7 CPT monitor (Rodeo CPT Monitor 4.1 / 4.1.2) ----
+  // ---- QYY7 CPT monitor (Rodeo) ----
   const RODEO_BASE = 'https://rodeo-iad.amazon.com';
   const RODEO_EXSD = RODEO_BASE + '/QYY7/ExSD?yAxis=PROCESS_PATH&zAxis=WORK_POOL&shipmentTypes=TRANSSHIPMENTS&exSDRange.quickRange=ALL&exSDRange.dailyStart=00%3A00&exSDRange.dailyEnd=00%3A00&giftOption=ALL&fulfillmentServiceClass=ALL&fracs=ALL&isEulerExSDMiss=ALL&isEulerPromiseMiss=ALL&isEulerUpgraded=ALL&isReactiveTransfer=ALL&_workPool=on&workPool=ReadyToPick&workPool=ReadyToPickHardCapped&workPool=ReadyToPickUnconstrained&workPool=PickingNotYetPicked&workPool=PickingNotYetPickedPrioritized&workPool=PickingNotYetPickedNotPrioritized&workPool=PickingNotYetPickedHardCapped&workPool=CrossdockNotYetPicked&_workPool=on&workPool=PickingPicked&workPool=PickingPickedInProgress&workPool=PickingPickedInTransit&workPool=PickingPickedRouting&workPool=PickingPickedAtDestination&workPool=Inducted&workPool=RebinBuffered&workPool=Sorted&workPool=GiftWrap&workPool=Packing&workPool=Scanned&workPool=ProblemSolving&workPool=ProcessPartial&workPool=SoftwareException&workPool=Crossdock&workPool=PreSort&workPool=TransshipSorted&workPool=Palletized&_workPool=on&workPool=ManifestPending&workPool=ManifestPendingVerification&workPool=Manifested&workPool=Loaded&workPool=TransshipManifested&_workPool=on&processPath=&minPickPriority=MIN_PRIORITY&shipMethod=&shipOption=&sortCode=&fnSku=';
   const PICK_API = 'https://picking-console.na.picking.aft.a2z.com/api/fcs/QYY7/workforce';
@@ -4052,7 +4052,6 @@
 
   /* =====================================================================
    * 13l. v1.13 — PAGE TOOLS (FCLM page-aware dock), pprConfig TARGETS, RATE vs GOAL, 12-HOUR TIME
-   *       built from: FCLM Intradays 3.4 (Datonat), FCLM Highlighter 2.0 (shocklp), Convert 24h→12h 1.0 (bubrandm)
    * ===================================================================== */
   const PAGE = (() => {
     const p = location.pathname;
@@ -4172,7 +4171,7 @@
     list.forEach(n => { if (!T12.has(n)) T12.set(n, n.nodeValue); n.nodeValue = n.nodeValue.replace(T12_RX, (m, h, mi, s) => { h = +h; const ap = h >= 12 ? 'PM' : 'AM'; const hh = h % 12 === 0 ? 12 : h % 12; return hh + ':' + mi + (s ? ':' + s : '') + ' ' + ap; }); });
   }
 
-  // ---------- table tools (from "FCLM Highlighter"): star rows, show only starred, filter, % colors ----------
+  // ---------- table tools: % colors, row profile icons ----------
   function pageRows() {
     if (!document.querySelectorAll || PAGE.type === 'other') return [];
     if (PAGE.type === 'ppr') return [...document.querySelectorAll('tr')].filter(tr => tr.querySelector('td.lineItemName'));
@@ -4232,7 +4231,7 @@
     STATE.hlN = n; return n;
   }
 
-  // ---------- intraday shift buttons + node switcher (from "FCLM Intradays") ----------
+  // ---------- intraday shift buttons + node switcher ----------
   // v1.22: the 4 buttons are always REAL shifts that already started (current + the 3 before it), each with its own date and time.
   // (Before, "Day today / Night today" pointed to shifts that had not started yet after midnight, so they loaded nothing.)
   const DOW = { en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], es: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] };
@@ -4459,9 +4458,7 @@
     if (PAGE.type === 'ppr') document.addEventListener('change', e => { if (e.target && e.target.type === 'checkbox' && !e.target.closest('#tcc-root,#tcc-dock')) setTimeout(pprHighlight, 300); }, true);
   }
 
-  /* ---------- v1.17 page tools for Time Details / employee pages (merged scripts) ----------
-   * FCLM Employee Time Details - Hide Rows 1.7 (henakamu) · Who edited? 4.0 (aljrmi) · FCLM Process Path Review 2.2 (lsangvan)
-   * FCLM Job Level 1.0 (scdavids) · Tot Batch Submission Tool 1.5.1 (delmkies / Datonat / Daniel) */
+  /* ---------- Time Details / employee page tools: hide short rows, edit history, path review, job level & tenure, TOT Quick Code */
   const tdDur = s => { const m = /(\d+):(\d{2})/.exec(String(s || '')); return m ? +m[1] + +m[2] / 60 : 0; };
   const fmtMin = m => { m = Math.round(m || 0); const h = Math.floor(m / 60); return h ? h + 'h ' + (m % 60) + 'm' : (m % 60) + 'm'; };
   function tdHideRows() {
@@ -4538,7 +4535,7 @@
       <div class="rvg">${K(t('rv_total'), tot)}${K(t('rv_on'), on, '#16a34a')}${K(t('rv_off'), off)}${K(t('rv_tot'), totk, totk > 0 ? '#dc2626' : '')}${K(t('rv_active'), act, 'var(--tcc-ob,#1F6FFF)')}${K(t('rv_idle'), idle, '#d97706')}</div>
       <div class="rvp"><b>${t('rv_paths')}</b>${P.length ? P.map(([k, v]) => { const pc = act > 0 ? v / act * 100 : 0; return `<div class="rvr"><span>${esc(k)}</span><span class="rvbar"><i style="width:${pc.toFixed(1)}%"></i></span><span>${fmtMin(v)}</span><b>${pc.toFixed(1)}%</b></div>`; }).join('') : `<div class="rvr">${t('rv_none')}</div>`}</div>`;
   }
-  // Who edited? — returns number of edited segments matched (or null if nothing to do)
+  // Edit history — returns number of edited segments matched (or null if nothing to do)
   async function tdWho() {
     const table = document.querySelector('table.ganttChart'); if (!table) return { err: t('td_wait') };
     if (table.classList.contains('tcc-we-done')) return { n: STATE.weN || 0 };
@@ -4587,7 +4584,7 @@
     catch (e) { toast('⛔ ' + t('td_who') + ': ' + e.message); console.warn('[TLC1 CC] who edited', e); }
     STATE.weBusy = 0; renderDock();
   }
-  // TOT Quick Code (bundled "Tot Batch Submission Tool 1.5.1") — lives in ONE panel: show / hide / minimize to a bar. Never duplicates.
+  // TOT Quick Code — lives in ONE panel: show / hide / minimize to a bar. Never duplicates.
   function totWrap(create) {
     let w = document.getElementById('tcc-totwrap'); if (w || !create) return w;
     w = document.createElement('div'); w.id = 'tcc-totwrap'; w.style.display = 'none'; w.className = 'tcc-qc';
@@ -4617,7 +4614,7 @@
     totSum(); setInterval(totSum, 3000);
     return { ok: true };
   }
-  function totSum() { const w = totWrap(false), s = document.getElementById('tcc-totsum'); if (!w || !s) return; const h = w.querySelector('.tot-hdr-left'); s.textContent = h ? h.textContent.replace(/^\W*TOT Quick Code/i, '').trim() : ''; }
+  function totSum() { const w = totWrap(false), s = document.getElementById('tcc-totsum'); if (!w || !s) return; try { const vi = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).vueInstance; s.textContent = vi && vi.allTotDuration ? String(vi.allTotDuration()).trim() : ''; } catch (e) { s.textContent = ''; } }
   const totOpen = () => { const w = totWrap(false); return !!(w && w.style.display !== 'none'); };
   // v1.29: TOT Helper = its own small floating panel on Time on Task / Function Rollup pages (the dashboard is NOT opened)
   function totHelpHTML() {
@@ -5286,8 +5283,7 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
 })();
 
 /* =====================================================================
- * Bundled: "Tot Batch Submission Tool" v1.5.1 — David Elmkies (delmkies), refactor by Datonat, fixes by Daniel.
- * Kept as-is (non-strict code). Started by the Command Center only on FCLM Time Details pages.
+ * TOT Quick Code engine — code many time-off-task bars at once (FCLM Time Details).
  * ===================================================================== */
 /* eslint-disable */
 function __tccTotBatchRun(W, Vue) {
@@ -5730,26 +5726,6 @@ function __tccTotBatchRun(W, Vue) {
           },
           template: `
   <div class="tot-root">
-    <div class="tot-hdr">
-      <div class="tot-hdr-left">\u26A1 TOT Quick Code{{ allTotDuration() }}</div>
-      <div class="tot-hdr-right">
-        <button :class="['tot-hdr-btn', showShortcuts ? 'tot-hdr-btn-active' : '']" @click="toggleShortcuts()" title="Keyboard shortcuts">\u2328</button>
-        <button :class="['tot-hdr-btn', soundMuted ? 'tot-hdr-btn-muted' : '']" @click="toggleSound()" :title="soundMuted ? 'Sound OFF' : 'Sound ON'">{{ soundMuted ? '\u{1F507}' : '\u{1F50A}' }}</button>
-        <button :class="['tot-hdr-btn', debugVisible ? 'tot-hdr-btn-active' : '']" @click="toggleDebug()" title="Debug">\u{1F41B}</button>
-        <span :class="['tot-shift-badge', shiftClass]">{{ shiftLabel }}</span>
-      </div>
-    </div>
-
-    <!-- KEYBOARD SHORTCUTS HELP -->
-    <div v-if="showShortcuts" class="tot-shortcuts">
-      <span><span class="tot-kbd">Ctrl</span>+<span class="tot-kbd">Enter</span> Submit</span>
-      <span><span class="tot-kbd">Ctrl</span>+<span class="tot-kbd">Shift</span>+<span class="tot-kbd">Enter</span> ToT+Submit</span>
-      <span><span class="tot-kbd">Ctrl</span>+<span class="tot-kbd">T</span> Select ToT</span>
-      <span><span class="tot-kbd">Ctrl</span>+<span class="tot-kbd">A</span> Select All</span>
-      <span><span class="tot-kbd">Ctrl</span>+<span class="tot-kbd">D</span> Deselect</span>
-      <span><span class="tot-kbd">Ctrl</span>+<span class="tot-kbd">M</span> Apply Memory</span>
-    </div>
-
     <!-- MEMORY BANNER -->
     <div v-if="showMemory" class="tot-memory">
       <span>\u{1F4A1} Last: <strong>{{ empMemory.processLabel }} &gt; {{ empMemory.functionLabel }}</strong> <span style="opacity:.6">({{ memoryTimeAgo }})</span></span>
@@ -5838,24 +5814,7 @@ function __tccTotBatchRun(W, Vue) {
 
     <div v-if="message2" style="padding:4px 16px;font-size:11px;color:#555">{{ message2 }}</div>
 
-    <!-- DEBUG -->
-    <div v-if="debugVisible && debugLogs.length > 0" class="tot-debug-panel">
-      <div class="tot-debug-hdr" @click="debugOpen = !debugOpen">
-        <span>\u{1F41B} Debug ({{ debugLogs.length }})</span>
-        <span>
-          <button @click.stop="copyDebug()" style="background:none;border:1px solid #fff;color:#fff;padding:2px 8px;border-radius:3px;cursor:pointer;font-size:10px;margin-right:6px">\u{1F4CB}</button>
-          <button @click.stop="clearDebug()" style="background:none;border:1px solid #fff;color:#fff;padding:2px 8px;border-radius:3px;cursor:pointer;font-size:10px">\u{1F5D1}</button>
-          {{ debugOpen ? '\u25B2' : '\u25BC' }}
-        </span>
-      </div>
-      <div v-if="debugOpen" class="tot-debug-body">
-        <div v-for="(log, li) in debugLogs" :key="li" class="tot-debug-entry">
-          <span class="tot-debug-dim">{{ log.time }}</span> <span :class="['tot-debug-tag', debugTagClass(log.tag)]">{{ log.tag }}</span> {{ log.data }}
-        </div>
-      </div>
-    </div>
-
-    <div class="tot-footer">\u26A1 TLC1 / QYY7 Command Center \u00b7 Justice Menyah \u00b7 thanks: delmkies, Daniel</div>
+  
   </div>`
       }).$mount(root);
   })();
