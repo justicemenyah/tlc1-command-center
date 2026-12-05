@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.41.0
-// @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere.
+// @version      1.42.0
+// @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, SSP dock loads (TLC1 + QYY7), attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/justicemenyah/tlc1-command-center
 // @updateURL    https://raw.githubusercontent.com/justicemenyah/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js
@@ -17,6 +17,7 @@
 // @match        http://localhost:3000/*
 // @match        http://localhost:5173/*
 // @match        https://tot.aft.amazon.dev/*
+// @match        https://trans-logistics.amazon.com/ssp/dock/hrz/ob*
 // @require      https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js
 // @require      https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js
 // @require      https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js
@@ -77,7 +78,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.41.0';
+  const VERSION = '1.42.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -218,6 +219,7 @@
   const dn = n => DISPLAY_NAMES[n] || n;
 
   const DEFAULTS = {
+    ssp: { on: true, utcLocal: true, freshMin: 30, aheadH: 12 },
     lang: 'en', site: 'TLC1', nodes: ['TLC1', 'QYY7'], refreshMin: 5, green: 95, yellow: 85, zoom: 1, autoFit: true, theme: 'vantage', glass: false, glow: false, miniStyle: 'square', time12: false, dock: { on: true, colors: true, autoGo: true, pos: 'inline', posBy: { ppr: 'top' }, hl: 'goal', scale: 1.1 }, barH: 62, pids: {}, update: { url: '', every: 5 / 60 }, td: { hideOn: true, hideMin: 30, who: true, review: true, info: true, totBatch: true }, panelPages: ['ppr'], colors: { preset: 'solid', ib: '#F26B00', ob: '#1F6FFF' }, tvSec: 20, tvSlides: ['kpi', 'rates', 'flow', 'top', 'att', 'cpt'], links: { atoz: '', atozMgr: 'https://atoz.amazon.work/profile', timecard: '', adapt: '' }, slack: { channel: 'https://app.slack.com/client/T016NEJQWE9/C0CPPHSR51S', name: '#my-notes-tlc1', webhook: '', useApp: false }, panelAll: true,
     shifts: {
       day:   { start: '07:00', end: '19:00', breaks: [['10:30', '11:00'], ['15:00', '15:30']], blocks: [['07:00', '11:30'], ['11:30', '15:30'], ['15:30', '19:00']] },
@@ -404,7 +406,7 @@
       td_showing: 'Day shown on this page', td_yday: 'yesterday', tot_old: 'another TOT coding script is still on — turn it off in Tampermonkey (this one is built in)', close: 'Close',
       toth_h: 'Show / hide the list of associates on this page (does not open the dashboard)', toth_hint: '🕘 = open the associate’s Time Details (there you use ⚡ TOT Quick Code) · 📋 = copy login · ↪ = copy login + open Labor Transfer', toth_td: 'Open this associate’s Time Details (new tab)', copied: 'Copied',
       cpt_prog_t: 'Pick progress by CPT (QYY7)', to_pick: 'To pick', left_s: 'left', ob_t: 'Outbound by destination', ob_chart: 'Picked → Palletized → Loaded by destination', ob_waiting: 'Waiting to palletize', ob_staged: 'Palletized (staged)', ob_next: 'Next CPT', ob_hint: 'From Rodeo (QYY7). PickingPicked = picked but not palletized yet — must be 0 after each CPT. Pallets are an estimate (units ÷ units per pallet).', ob_upp: 'Set “units per pallet” in Settings → CPT to see pallet estimates.',
-      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', qc_now: 'now', qc_left: 'TOT left', qc_coded: 'Coded now', qc_selected: 'Selected', qc_bars: 'bars', qc_clean: 'Clean time', qc_sel_tot: 'Select TOT', qc_sel_all: 'Select all', qc_clear: 'Clear', qc_only_tot: 'Only TOT', qc_reload: 'Refresh page', qc_reload_h: 'Reload FCLM to see the saved codes on the time table', qc_empty: 'No bars to show', qc_proc: 'Process', qc_func: 'Function', qc_pick_proc: 'Choose process…', qc_pick_func: 'Choose function…', qc_loading: 'Loading functions…', qc_prev: 'Last used', qc_prev_h: 'Use the process and function of the last bar coded on this page', qc_noprev: 'No coded bar found on this page', qc_submit: 'Code', qc_sending: 'Saving', qc_hint: 'Pick bars, choose process + function, then Code (Ctrl+Enter).', qc_none_sel: 'Select at least one bar', qc_pick: 'Choose process and function first', qc_nojq: 'FCLM page not ready — refresh', qc_ok_n: 'saved', qc_bad_n: 'failed (hover ✖ for reason)', qc_done: 'saved', qc_unknown: 'Unknown error', qc_nomatch: 'FCLM did not confirm — refresh and check', sh_prev: 'Previous shift', sh_next: 'Next shift', sh_date: 'Go to a date (keeps Day/Night)', sh_now: 'Now', sh_now_h: 'Back to the current shift', sh_future: 'not started', sh_prev_days: 'Earlier shifts', sh_next_days: 'Later shifts', sh_on_page: 'This shift is on the FCLM page', sh_click_h: 'click = dashboard changes at once · Shift+click = also reload the FCLM page', sh_load_page: 'Load in page', sh_load_page_h: 'Also show this shift in the FCLM table below (reloads the page)', zm_open: 'Open big', zm_prev: 'Previous', zm_next: 'Next', zm_keys: 'to move', sup_btn: 'Support roles', sup_hidden: 'hidden', sup_hours: 'by hours', sup_h: 'TO Lead/PA, TO Problem Solve, Transfer Out Support and other support roles get the whole path volume in FCLM, so their UPH is not their own work. Hidden, or shown by hours worked.', sup_note: 'Support role — ranked by hours worked, not by rate', bad_rows: 'associate(s) left out: more hours than this block has (FCLM row read wrong)', bad_h: 'Open FCLM ↗ for this process to check. Send a screenshot of the table header so the columns can be fixed.', odd_rows: 'Rates above 400% of plan — the plan for this process may be wrong (check pprConfig) or the volume is shared', odd_h: 'Check the plan in FCLM pprConfig or Settings → JPH plans', wrong_cols: 'Numbers for this process look wrong (hours do not fit the block) — click FCLM ↗ and send a screenshot of the table', eos_all1: 'Copy all', eos_all2: 'Now copy images (step 2)', eos_all_h: 'Step 1 copies the full report text. Paste it in Slack. Step 2 copies ALL images as one picture. Paste it too.', eos_all_t1: 'Report copied — paste in Slack, then click the orange button again for the images', eos_all_t2: 'All images copied as one picture — paste in Slack', eos_dl_all: 'Download all', eos_dl_h: 'Downloads the report (.txt) + one picture with all images', eos_dl_done: 'Report + images downloaded', eos_img_all: 'Copy images', eos_img_h: 'Copies all images (rates, TOT, your pictures) as one picture', tot_log_h: 'TOT checks saved from TOT Quick Code (Time Details). Goes into the EOS as one image.', tot_log_clear: 'Clear the TOT checks of this shift', qc_eos: 'Add to EOS', qc_eos_h: 'Saves this associate (coded minutes and TOT left) to the TOT image of the End of Shift', qc_eos_ok: 'Added to EOS — {n} associate(s) in the TOT image', qc_eos_pending: 'This associate still has {m} min of TOT. Add to EOS anyway?', eos_img_plan: 'PLAN DEL TURNO', eos_img_ib: 'Recibo y transferencias de entrada', eos_img_ob: 'Sort, transferencias de salida y dock', eos_img_flow: 'Flujo', eos_img_name: 'Plan + Rates image', eos_img_view: 'Click to see the image', eos_in_text: 'in text', eos_only_text: 'Text only', eos_only_img: 'Images only', eos_hint3: 'Fill the boxes 1 → 8 (numbers with “auto” come from FCLM / Rodeo — type to change them). Then press Copy all and paste in Slack (2 pastes: text, then images). Download all saves the text + one picture.', eos_mgr_auto: 'Attendance by manager is added automatically', eos_ti_hint: 'lines with QYY7 = TI, the rest = NVF', eos_units_pend: 'units pending', eos_stg_auto: 'Stages come automatically from tantei —', eos_dest_n: 'destinations', eos_stg_off: 'Stages are turned off (⚙ Include)', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
+      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', qc_now: 'now', qc_left: 'TOT left', qc_coded: 'Coded now', qc_selected: 'Selected', qc_bars: 'bars', qc_clean: 'Clean time', qc_sel_tot: 'Select TOT', qc_sel_all: 'Select all', qc_clear: 'Clear', qc_only_tot: 'Only TOT', qc_reload: 'Refresh page', qc_reload_h: 'Reload FCLM to see the saved codes on the time table', qc_empty: 'No bars to show', qc_proc: 'Process', qc_func: 'Function', qc_pick_proc: 'Choose process…', qc_pick_func: 'Choose function…', qc_loading: 'Loading functions…', qc_prev: 'Last used', qc_prev_h: 'Use the process and function of the last bar coded on this page', qc_noprev: 'No coded bar found on this page', qc_submit: 'Code', qc_sending: 'Saving', qc_hint: 'Pick bars, choose process + function, then Code (Ctrl+Enter).', qc_none_sel: 'Select at least one bar', qc_pick: 'Choose process and function first', qc_nojq: 'FCLM page not ready — refresh', qc_ok_n: 'saved', qc_bad_n: 'failed (hover ✖ for reason)', qc_done: 'saved', qc_unknown: 'Unknown error', qc_nomatch: 'FCLM did not confirm — refresh and check', sh_prev: 'Previous shift', sh_next: 'Next shift', sh_date: 'Go to a date (keeps Day/Night)', sh_now: 'Now', sh_now_h: 'Back to the current shift', sh_future: 'not started', sh_prev_days: 'Earlier shifts', sh_next_days: 'Later shifts', sh_on_page: 'This shift is on the FCLM page', sh_click_h: 'click = dashboard changes at once · Shift+click = also reload the FCLM page', sh_load_page: 'Load in page', sh_load_page_h: 'Also show this shift in the FCLM table below (reloads the page)', zm_open: 'Open big', zm_prev: 'Previous', zm_next: 'Next', zm_keys: 'to move', sup_btn: 'Support roles', sup_hidden: 'hidden', sup_hours: 'by hours', sup_h: 'TO Lead/PA, TO Problem Solve, Transfer Out Support and other support roles get the whole path volume in FCLM, so their UPH is not their own work. Hidden, or shown by hours worked.', sup_note: 'Support role — ranked by hours worked, not by rate', bad_rows: 'associate(s) left out: more hours than this block has (FCLM row read wrong)', bad_h: 'Open FCLM ↗ for this process to check. Send a screenshot of the table header so the columns can be fixed.', odd_rows: 'Rates above 400% of plan — the plan for this process may be wrong (check pprConfig) or the volume is shared', odd_h: 'Check the plan in FCLM pprConfig or Settings → JPH plans', wrong_cols: 'Numbers for this process look wrong (hours do not fit the block) — click FCLM ↗ and send a screenshot of the table', eos_all1: 'Copy all', eos_all2: 'Now copy images (step 2)', eos_all_h: 'Step 1 copies the full report text. Paste it in Slack. Step 2 copies ALL images as one picture. Paste it too.', eos_all_t1: 'Report copied — paste in Slack, then click the orange button again for the images', eos_all_t2: 'All images copied as one picture — paste in Slack', eos_dl_all: 'Download all', eos_dl_h: 'Downloads the report (.txt) + one picture with all images', eos_dl_done: 'Report + images downloaded', eos_img_all: 'Copy images', eos_img_h: 'Copies all images (rates, TOT, your pictures) as one picture', tot_log_h: 'TOT checks saved from TOT Quick Code (Time Details). Goes into the EOS as one image.', tot_log_clear: 'Clear the TOT checks of this shift', qc_eos: 'Add to EOS', qc_eos_h: 'Saves this associate (coded minutes and TOT left) to the TOT image of the End of Shift', qc_eos_ok: 'Added to EOS — {n} associate(s) in the TOT image', qc_eos_pending: 'This associate still has {m} min of TOT. Add to EOS anyway?', eos_img_plan: 'PLAN DEL TURNO', eos_img_ib: 'Recibo y transferencias de entrada', eos_img_ob: 'Sort, transferencias de salida y dock', eos_img_flow: 'Flujo', eos_img_name: 'Plan + Rates image', eos_img_view: 'Click to see the image', eos_in_text: 'in text', eos_only_text: 'Text only', eos_only_img: 'Images only', eos_hint3: 'Fill the boxes 1 → 8 (numbers with “auto” come from FCLM / Rodeo — type to change them). Then press Copy all and paste in Slack (2 pastes: text, then images). Download all saves the text + one picture.', eos_mgr_auto: 'Attendance by manager is added automatically', eos_ti_hint: 'lines with QYY7 = TI, the rest = NVF', eos_units_pend: 'units pending', eos_stg_auto: 'Stages come automatically from tantei —', eos_dest_n: 'destinations', eos_stg_off: 'Stages are turned off (⚙ Include)', tab_dock: 'Dock', ssp_sched: 'Scheduled', ssp_loading: 'Loading', ssp_ready: 'Ready to depart', ssp_done: 'Departed', ssp_cancel: 'Cancelled', ssp_other: 'Other', ssp_w_shift: 'This shift', ssp_w_next: 'Next 6 h', ssp_w_all: 'All', ssp_copy: 'Copy loads', ssp_to_eos: 'To EOS', ssp_to_eos_h: 'Puts the loads that left this shift into the EOS Dock box (door, route, VRID, pallets)', ssp_from: 'From SSP', ssp_src_page: 'from SSP page', ssp_src_api: 'live', ssp_help: 'Could not read SSP. Open the SSP Outbound page once (stay logged in) — this script reads it and sends the loads here:', ssp_login: 'open SSP and log in', ssp_loads: 'Loads', ssp_late: 'Late', ssp_late_h: 'Scheduled departure passed and the truck has not left', ssp_late_al: 'late load(s)', ssp_pal_h: 'Pallets on loads that left', ssp_route: 'Route', ssp_door: 'Door', ssp_carrier: 'Carrier', ssp_raw: 'SSP fields (first load) — send a screenshot if a column is empty', ssp_raw_none: 'No live data (page data or error)', ssp_reading: 'reading loads…', ssp_shared: 'loads sent to the dashboard ·', ssp_none_page: 'no loads found on this page', ssp_none_done: 'No departed loads this shift yet', ssp_added_eos: 'loads added to the EOS', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
       dk_title: 'Page tools', dk_drag: 'Drag to move', dk_switch: 'Switch to', dk_day_y: 'Day yesterday', dk_night_y: 'Night yesterday', dk_day_t: 'Day today', dk_night_t: 'Night today', dk_now: 'now',
       dk_only: 'Show only starred rows', dk_filter: 'Filter rows', dk_clear: 'Remove all stars on this page', dk_star: 'Star this row (saved)', dk_cfg_load: 'Load these targets into the dashboard', dk_tot: 'TOT Helper',
       dk_t12: 'Show times in 12-hour format (AM/PM) on FCLM and TOT pages', dk_t12_off: '12-hour time off — reloading the page', dk_open: 'Open dashboard', dk_no_panel: 'Dashboard panel is off in Settings', dk_filled: 'Intraday filled — press Submit', dk_loading: 'Loading…',
@@ -562,7 +564,7 @@
       td_showing: 'Día que muestra esta página', td_yday: 'ayer', tot_old: 'otro script de TOT sigue activo — apágalo en Tampermonkey (este ya viene incluido)', close: 'Cerrar',
       toth_h: 'Mostrar / ocultar la lista de asociados de esta página (no abre el dashboard)', toth_hint: '🕘 = abrir Time Details del asociado (ahí usas ⚡ TOT Código Rápido) · 📋 = copiar login · ↪ = copiar login + abrir Labor Transfer', toth_td: 'Abrir Time Details de este asociado (pestaña nueva)', copied: 'Copiado',
       cpt_prog_t: 'Avance de pick por CPT (QYY7)', to_pick: 'Por pickear', left_s: 'faltan', ob_t: 'Outbound por destino', ob_chart: 'Pickeado → Paletizado → Cargado por destino', ob_waiting: 'Por paletizar', ob_staged: 'Paletizado (staging)', ob_next: 'Siguiente CPT', ob_hint: 'Datos de Rodeo (QYY7). PickingPicked = pickeado pero aún no paletizado — debe quedar en 0 después de cada CPT. Los pallets son estimado (unidades ÷ unidades por pallet).', ob_upp: 'Pon “unidades por pallet” en Configuración → CPT para ver el estimado de pallets.',
-      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', qc_now: 'ahora', qc_left: 'TOT pendiente', qc_coded: 'Codificado', qc_selected: 'Seleccionado', qc_bars: 'barras', qc_clean: 'Tiempo limpio', qc_sel_tot: 'Seleccionar TOT', qc_sel_all: 'Seleccionar todo', qc_clear: 'Limpiar', qc_only_tot: 'Solo TOT', qc_reload: 'Recargar página', qc_reload_h: 'Recarga FCLM para ver los códigos guardados en la tabla', qc_empty: 'No hay barras', qc_proc: 'Proceso', qc_func: 'Función', qc_pick_proc: 'Elige proceso…', qc_pick_func: 'Elige función…', qc_loading: 'Cargando funciones…', qc_prev: 'Último usado', qc_prev_h: 'Usa el proceso y función de la última barra codificada en esta página', qc_noprev: 'No hay barra codificada en esta página', qc_submit: 'Codificar', qc_sending: 'Guardando', qc_hint: 'Elige barras, proceso + función y luego Codificar (Ctrl+Enter).', qc_none_sel: 'Selecciona al menos una barra', qc_pick: 'Elige proceso y función primero', qc_nojq: 'La página de FCLM no está lista — recarga', qc_ok_n: 'guardadas', qc_bad_n: 'fallaron (pasa el mouse sobre ✖)', qc_done: 'guardado', qc_unknown: 'Error desconocido', qc_nomatch: 'FCLM no confirmó — recarga y revisa', sh_prev: 'Turno anterior', sh_next: 'Turno siguiente', sh_date: 'Ir a una fecha (mantiene Día/Noche)', sh_now: 'Ahora', sh_now_h: 'Volver al turno actual', sh_future: 'sin iniciar', sh_prev_days: 'Turnos anteriores', sh_next_days: 'Turnos siguientes', sh_on_page: 'Este turno está en la página de FCLM', sh_click_h: 'clic = el dashboard cambia al instante · Shift+clic = también recarga FCLM', sh_load_page: 'Cargar en página', sh_load_page_h: 'Mostrar también este turno en la tabla de FCLM (recarga la página)', zm_open: 'Abrir en grande', zm_prev: 'Anterior', zm_next: 'Siguiente', zm_keys: 'para cambiar', sup_btn: 'Roles de apoyo', sup_hidden: 'ocultos', sup_hours: 'por horas', sup_h: 'TO Lead/PA, TO Problem Solve, Transfer Out Support y otros roles de apoyo reciben todo el volumen del path en FCLM, así que su UPH no es su propio trabajo. Ocultos o por horas trabajadas.', sup_note: 'Rol de apoyo — ordenado por horas trabajadas, no por rate', bad_rows: 'asociado(s) fuera: más horas de las que tiene el bloque (fila de FCLM mal leída)', bad_h: 'Abre FCLM ↗ de este proceso para revisar. Manda captura del encabezado de la tabla para corregir las columnas.', odd_rows: 'Rates arriba de 400% del plan — el plan de este proceso puede estar mal (revisa pprConfig) o el volumen es compartido', odd_h: 'Revisa el plan en FCLM pprConfig o Ajustes → planes JPH', wrong_cols: 'Los números de este proceso se ven mal (las horas no caben en el bloque) — da clic en FCLM ↗ y manda captura de la tabla', eos_all1: 'Copiar todo', eos_all2: 'Ahora copia las imágenes (paso 2)', eos_all_h: 'Paso 1 copia todo el texto del reporte. Pégalo en Slack. Paso 2 copia TODAS las imágenes en una sola. Pégala también.', eos_all_t1: 'Reporte copiado — pégalo en Slack y da clic otra vez en el botón naranja para las imágenes', eos_all_t2: 'Todas las imágenes copiadas en una sola — pégala en Slack', eos_dl_all: 'Descargar todo', eos_dl_h: 'Descarga el reporte (.txt) + una imagen con todas las imágenes', eos_dl_done: 'Reporte + imágenes descargados', eos_img_all: 'Copiar imágenes', eos_img_h: 'Copia todas las imágenes (rates, TOT, tus fotos) en una sola', tot_log_h: 'Revisiones de TOT guardadas desde TOT Código Rápido (Time Details). Va al EOS como una imagen.', tot_log_clear: 'Borrar las revisiones de TOT de este turno', qc_eos: 'Agregar al EOS', qc_eos_h: 'Guarda este asociado (minutos codificados y TOT pendiente) en la imagen de TOT del Fin de Turno', qc_eos_ok: 'Agregado al EOS — {n} asociado(s) en la imagen de TOT', qc_eos_pending: 'Este asociado todavía tiene {m} min de TOT. ¿Agregar al EOS de todos modos?', eos_img_plan: 'PLAN DEL TURNO', eos_img_ib: 'Recibo y transferencias de entrada', eos_img_ob: 'Sort, transferencias de salida y dock', eos_img_flow: 'Flujo', eos_img_name: 'Imagen Plan + Rates', eos_img_view: 'Clic para ver la imagen', eos_in_text: 'en texto', eos_only_text: 'Solo texto', eos_only_img: 'Solo imágenes', eos_hint3: 'Llena los cuadros 1 → 8 (los números con “auto” vienen de FCLM / Rodeo — escribe para cambiarlos). Luego da clic en Copiar todo y pega en Slack (2 pegadas: texto y luego imágenes). Descargar todo guarda el texto + una imagen.', eos_mgr_auto: 'La asistencia por manager se agrega sola', eos_ti_hint: 'líneas con QYY7 = TI, el resto = NVF', eos_units_pend: 'unidades pendientes', eos_stg_auto: 'Los stages vienen solos de tantei —', eos_dest_n: 'destinos', eos_stg_off: 'Stages apagados (⚙ Incluir)', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
+      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', qc_now: 'ahora', qc_left: 'TOT pendiente', qc_coded: 'Codificado', qc_selected: 'Seleccionado', qc_bars: 'barras', qc_clean: 'Tiempo limpio', qc_sel_tot: 'Seleccionar TOT', qc_sel_all: 'Seleccionar todo', qc_clear: 'Limpiar', qc_only_tot: 'Solo TOT', qc_reload: 'Recargar página', qc_reload_h: 'Recarga FCLM para ver los códigos guardados en la tabla', qc_empty: 'No hay barras', qc_proc: 'Proceso', qc_func: 'Función', qc_pick_proc: 'Elige proceso…', qc_pick_func: 'Elige función…', qc_loading: 'Cargando funciones…', qc_prev: 'Último usado', qc_prev_h: 'Usa el proceso y función de la última barra codificada en esta página', qc_noprev: 'No hay barra codificada en esta página', qc_submit: 'Codificar', qc_sending: 'Guardando', qc_hint: 'Elige barras, proceso + función y luego Codificar (Ctrl+Enter).', qc_none_sel: 'Selecciona al menos una barra', qc_pick: 'Elige proceso y función primero', qc_nojq: 'La página de FCLM no está lista — recarga', qc_ok_n: 'guardadas', qc_bad_n: 'fallaron (pasa el mouse sobre ✖)', qc_done: 'guardado', qc_unknown: 'Error desconocido', qc_nomatch: 'FCLM no confirmó — recarga y revisa', sh_prev: 'Turno anterior', sh_next: 'Turno siguiente', sh_date: 'Ir a una fecha (mantiene Día/Noche)', sh_now: 'Ahora', sh_now_h: 'Volver al turno actual', sh_future: 'sin iniciar', sh_prev_days: 'Turnos anteriores', sh_next_days: 'Turnos siguientes', sh_on_page: 'Este turno está en la página de FCLM', sh_click_h: 'clic = el dashboard cambia al instante · Shift+clic = también recarga FCLM', sh_load_page: 'Cargar en página', sh_load_page_h: 'Mostrar también este turno en la tabla de FCLM (recarga la página)', zm_open: 'Abrir en grande', zm_prev: 'Anterior', zm_next: 'Siguiente', zm_keys: 'para cambiar', sup_btn: 'Roles de apoyo', sup_hidden: 'ocultos', sup_hours: 'por horas', sup_h: 'TO Lead/PA, TO Problem Solve, Transfer Out Support y otros roles de apoyo reciben todo el volumen del path en FCLM, así que su UPH no es su propio trabajo. Ocultos o por horas trabajadas.', sup_note: 'Rol de apoyo — ordenado por horas trabajadas, no por rate', bad_rows: 'asociado(s) fuera: más horas de las que tiene el bloque (fila de FCLM mal leída)', bad_h: 'Abre FCLM ↗ de este proceso para revisar. Manda captura del encabezado de la tabla para corregir las columnas.', odd_rows: 'Rates arriba de 400% del plan — el plan de este proceso puede estar mal (revisa pprConfig) o el volumen es compartido', odd_h: 'Revisa el plan en FCLM pprConfig o Ajustes → planes JPH', wrong_cols: 'Los números de este proceso se ven mal (las horas no caben en el bloque) — da clic en FCLM ↗ y manda captura de la tabla', eos_all1: 'Copiar todo', eos_all2: 'Ahora copia las imágenes (paso 2)', eos_all_h: 'Paso 1 copia todo el texto del reporte. Pégalo en Slack. Paso 2 copia TODAS las imágenes en una sola. Pégala también.', eos_all_t1: 'Reporte copiado — pégalo en Slack y da clic otra vez en el botón naranja para las imágenes', eos_all_t2: 'Todas las imágenes copiadas en una sola — pégala en Slack', eos_dl_all: 'Descargar todo', eos_dl_h: 'Descarga el reporte (.txt) + una imagen con todas las imágenes', eos_dl_done: 'Reporte + imágenes descargados', eos_img_all: 'Copiar imágenes', eos_img_h: 'Copia todas las imágenes (rates, TOT, tus fotos) en una sola', tot_log_h: 'Revisiones de TOT guardadas desde TOT Código Rápido (Time Details). Va al EOS como una imagen.', tot_log_clear: 'Borrar las revisiones de TOT de este turno', qc_eos: 'Agregar al EOS', qc_eos_h: 'Guarda este asociado (minutos codificados y TOT pendiente) en la imagen de TOT del Fin de Turno', qc_eos_ok: 'Agregado al EOS — {n} asociado(s) en la imagen de TOT', qc_eos_pending: 'Este asociado todavía tiene {m} min de TOT. ¿Agregar al EOS de todos modos?', eos_img_plan: 'PLAN DEL TURNO', eos_img_ib: 'Recibo y transferencias de entrada', eos_img_ob: 'Sort, transferencias de salida y dock', eos_img_flow: 'Flujo', eos_img_name: 'Imagen Plan + Rates', eos_img_view: 'Clic para ver la imagen', eos_in_text: 'en texto', eos_only_text: 'Solo texto', eos_only_img: 'Solo imágenes', eos_hint3: 'Llena los cuadros 1 → 8 (los números con “auto” vienen de FCLM / Rodeo — escribe para cambiarlos). Luego da clic en Copiar todo y pega en Slack (2 pegadas: texto y luego imágenes). Descargar todo guarda el texto + una imagen.', eos_mgr_auto: 'La asistencia por manager se agrega sola', eos_ti_hint: 'líneas con QYY7 = TI, el resto = NVF', eos_units_pend: 'unidades pendientes', eos_stg_auto: 'Los stages vienen solos de tantei —', eos_dest_n: 'destinos', eos_stg_off: 'Stages apagados (⚙ Incluir)', tab_dock: 'Carga', ssp_sched: 'Programado', ssp_loading: 'Cargando', ssp_ready: 'Listo para salir', ssp_done: 'Salió', ssp_cancel: 'Cancelado', ssp_other: 'Otro', ssp_w_shift: 'Este turno', ssp_w_next: 'Próximas 6 h', ssp_w_all: 'Todo', ssp_copy: 'Copiar cargas', ssp_to_eos: 'Al EOS', ssp_to_eos_h: 'Pone las cargas que salieron este turno en el cuadro Dock del EOS (puerta, ruta, VRID, pallets)', ssp_from: 'Traer de SSP', ssp_src_page: 'de la página SSP', ssp_src_api: 'en vivo', ssp_help: 'No se pudo leer SSP. Abre la página SSP Outbound una vez (con sesión iniciada) — el script la lee y manda las cargas aquí:', ssp_login: 'abre SSP e inicia sesión', ssp_loads: 'Cargas', ssp_late: 'Tarde', ssp_late_h: 'Ya pasó la salida programada y el camión no ha salido', ssp_late_al: 'carga(s) tarde', ssp_pal_h: 'Pallets en cargas que salieron', ssp_route: 'Ruta', ssp_door: 'Puerta', ssp_carrier: 'Transportista', ssp_raw: 'Campos de SSP (primera carga) — manda captura si una columna sale vacía', ssp_raw_none: 'Sin datos en vivo (datos de la página o error)', ssp_reading: 'leyendo cargas…', ssp_shared: 'cargas enviadas al dashboard ·', ssp_none_page: 'no se encontraron cargas en esta página', ssp_none_done: 'Todavía no salen cargas este turno', ssp_added_eos: 'cargas agregadas al EOS', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
       dk_title: 'Herramientas de página', dk_drag: 'Arrastra para mover', dk_switch: 'Cambiar a', dk_day_y: 'Día ayer', dk_night_y: 'Noche ayer', dk_day_t: 'Día hoy', dk_night_t: 'Noche hoy', dk_now: 'ahora',
       dk_only: 'Ver solo filas con estrella', dk_filter: 'Filtrar filas', dk_clear: 'Quitar todas las estrellas de esta página', dk_star: 'Marcar esta fila (se guarda)', dk_cfg_load: 'Cargar estas metas al dashboard', dk_tot: 'Ayuda TOT',
       dk_t12: 'Ver horas en formato 12 h (AM/PM) en FCLM y TOT', dk_t12_off: 'Formato 12 h apagado — recargando la página', dk_open: 'Abrir dashboard', dk_no_panel: 'El panel está apagado en Configuración', dk_filled: 'Intraday llenado — da clic en Submit', dk_loading: 'Cargando…',
@@ -701,7 +703,7 @@
   const SRC = store.get('src', {});
   // v1.21: pprConfig without a target-rate column is optional — drop old saved errors, never count it as a failure
   Object.keys(SRC).forEach(k => { if (/^pprcfg_/.test(k) && SRC[k] && !SRC[k].ok) delete SRC[k]; });
-  const OPTIONAL_SRC = k => /^(pprcfg_|proclist_)/.test(k);
+  const OPTIONAL_SRC = k => /^(pprcfg_|proclist_|ssp_)/.test(k);
   function srcList() { return Object.entries(SRC).filter(([k, x]) => !(OPTIONAL_SRC(k) && !x.ok)).map(([, x]) => x); }
   async function track(key, label, url, fn) {
     const t0 = Date.now();
@@ -1687,8 +1689,8 @@
   if (UI.defV !== 16) { Object.assign(UI, VIEW_DEFAULTS); UI.defV = 16; try { store.set('ui', UI); } catch (e) {} }   // v1.16 default views (once)
   const saveUI = () => store.set('ui', Object.assign({}, UI, { attQ: '', wpErr: '' }));
   const STATE = { shiftSel: null, busy: false, last: store.get('last', 0), next: 0, stage: '' };
-  const TABS = ['now', 'rates', 'att', 'top', 'cpt', 'flow', 'plans', 'eos'], HIDDEN_TABS = ['settings'];
-  const TAB_ICON = { now: '🏠', plans: '📅', overview: '🏠', flow: '🌊', rates: '📈', metrics: '📊', cpt: '⏱️', att: '👥', top: '🏆', week: '📅', plan: '🎯', eos: '🏁', links: '🔗', sources: '🩺', settings: '⚙️' };
+  const TABS = ['now', 'rates', 'att', 'top', 'cpt', 'dock', 'flow', 'plans', 'eos'], HIDDEN_TABS = ['settings'];
+  const TAB_ICON = { now: '🏠', plans: '📅', overview: '🏠', flow: '🌊', rates: '📈', metrics: '📊', cpt: '⏱️', dock: '🚛', att: '👥', top: '🏆', week: '📅', plan: '🎯', eos: '🏁', links: '🔗', sources: '🩺', settings: '⚙️' };
   let root = null, body = null, pill = null;
   function curShift() { const s = STATE.shiftSel; return (s && s.type && s.date) ? shiftAt(s.type, parseISO(s.date)) : autoShift(); }
 
@@ -1799,6 +1801,10 @@
 #tcc-root .tcc-modal{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.62);display:none;align-items:center;justify-content:center;padding:2.5%}#tcc-root .tcc-modal.show{display:flex}
 #tcc-root .mbox{background:var(--bg);border:1px solid rgba(255,255,255,.18);border-radius:14px;width:100%;max-width:1400px;max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #tcc-root .mhead{display:flex;gap:.6em;align-items:center;padding:.6em .9em;border-bottom:1px solid var(--line);font-size:1.15em}
+#tcc-root .dk-ks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4em;margin:.2em 0 .4em}#tcc-root .dk-k{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:.35em .5em;display:flex;flex-direction:column;min-width:0}
+#tcc-root .dk-k b{font:800 1.45em Consolas,"Cascadia Mono",monospace}#tcc-root .dk-k span{font-size:.75em;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tcc-root .dk-k.g b{color:var(--g)}#tcc-root .dk-k.y b{color:var(--y)}#tcc-root .dk-k.o b{color:var(--o)}#tcc-root .dk-k.r b{color:var(--r)}
+#tcc-root tr.dk-late td{background:rgba(255,69,58,.10)}#tcc-root tr.dk-soon td{background:rgba(255,159,10,.08)}#tcc-root .mono{font-family:Consolas,"Cascadia Mono",monospace}
+@media (max-width:1100px){#tcc-root .dk-ks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #tcc-root .eosbar{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;margin-bottom:.3em}#tcc-root .eosbar .big{font-size:1.12em;font-weight:800;padding:.5em 1.1em}
 #tcc-root .eosn{display:flex;align-items:center;gap:.5em;margin:0 0 .45em;font-size:1.05em;letter-spacing:.02em}#tcc-root .eosnum{display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:50%;background:var(--card2);border:1px solid var(--line);font-weight:800;font-size:.85em}
 #tcc-root button.blink{animation:tccBl 1s ease-in-out infinite}@keyframes tccBl{50%{box-shadow:0 0 0 4px rgba(255,159,10,.55)}}
@@ -3719,7 +3725,7 @@
     o.push('*Pick*');
     if (r.inc.cpt && a.pickPend != null) o.push('• Pendiente de pick QYY7 (próximas ' + CFG.cpt.windowH + ' h): ' + N(a.pickPend) + ' unidades');
     if (nlines(r.pick).length) o.push(...bullets(r.pick)); else if (!(r.inc.cpt && a.pickPend != null)) o.push('• —');
-    const outs = parseOut(r.tout), pal = outs.reduce((s, x) => s + (x.pal || 0), 0), noPal = outs.map((x, i) => x.pal == null ? i + 1 : 0).filter(Boolean), noDest = outs.map((x, i) => /\?/.test(x.route) ? i + 1 : 0).filter(Boolean);
+    const toutAuto = blank(r.tout) ? sspEosLines(sh).join('\n') : '', outs = parseOut(blank(r.tout) ? toutAuto : r.tout), pal = outs.reduce((s, x) => s + (x.pal || 0), 0), noPal = outs.map((x, i) => x.pal == null ? i + 1 : 0).filter(Boolean), noDest = outs.map((x, i) => /\?/.test(x.route) ? i + 1 : 0).filter(Boolean);
     o.push('*Dock*', '• Cargamos ' + outs.length + ' OB' + (pal ? ' | ' + pal + ' pallets' : ''));
     outs.forEach((x, i) => o.push((i + 1) + '. ' + x.route + ' | ' + dv(x.vrid) + (x.pal == null ? '' : ' | ' + x.pal)));
     if (!blank(r.late)) o.push('• Unidades late: ' + r.late); if (!blank(r.dest)) o.push('• Cambios de destino: ' + r.dest);
@@ -3773,7 +3779,7 @@
       <label class="col1">${t('eos_wip_other')}</label>${TA('wipx', '', 2)}</div>`;
     o += `<div class="card ob">${sec(4, '📤', 'OUTBOUND', 'c-ob')}
       <label class="col1">Pick <span class="mut sm">${r.inc.cpt && a.pickPend != null ? t('eos_auto') + ': ' + fmt(a.pickPend) + ' ' + t('eos_units_pend') : ''}</span></label>${TA('pick', '', 2)}${noteTools('pick')}
-      <label class="col1">Dock — ${t('eos_trucks_out')} <span class="pill p-na sm" style="min-width:auto">${res.outs.length}</span> <span class="pill p-na sm" style="min-width:auto">${res.pal} pallets</span></label>${TA('tout', 'DD128 QYY7-TLC1/MEX6 VRID:113HGF4Q1 14', 4)}
+      <label class="col1">Dock — ${t('eos_trucks_out')} <span class="pill p-na sm" style="min-width:auto">${res.outs.length}</span> <span class="pill p-na sm" style="min-width:auto">${res.pal} pallets</span>${blank(r.tout) && res.outs.length ? ` <span class="src">${t('eos_auto')} · SSP</span>` : ''} <button data-act="dockToEos" class="sm" title="${esc(t('ssp_to_eos_h'))}">⟳ ${t('ssp_from')}</button></label>${TA('tout', 'DD128 QYY7-TLC1/MEX6 VRID:113HGF4Q1 14', 4)}
       <details class="sm" ${UI.trkOpen ? 'open' : ''}><summary data-act="trkToggle">⚡ ${t('trk_auto')}</summary><div class="hint" style="margin:.3em 0">${t('trk_hint')}</div>
         <textarea id="tcc-trkpaste" rows="3" placeholder="${t('trk_ph')}"></textarea><div class="chips" style="margin-top:.3em"><button data-act="eosTrkParse" class="on">➕ ${t('trk_add')}</button><button data-act="eosTrkIdx">⟳ ${t('trk_idx')}</button><a class="vlink" href="${IDX_URL}" target="_blank" rel="noopener">IDX <span class="ext">↗</span></a><a class="vlink" href="https://trans-logistics.amazon.com/yms/shipclerk/#/yard?availability=false" target="_blank" rel="noopener">YMS <span class="ext">↗</span></a></div></details>
       <div class="eosr" style="margin-top:.4em"><label>${t('eos_late')} ${I('late', '', 6)}</label><label>${t('eos_dest')} ${I('dest', '', 6)}</label></div></div>`;
@@ -3836,6 +3842,7 @@
       });
       cptAudit(c).filter(a => a.st === 'fail').forEach(a => add('r', '⛔ ' + a.dest + ' PickingPicked ' + fmt(a.picked), 'cpt', t('aud_fail') + ' · CPT ' + a.label));
     }
+    CFG.nodes.forEach(n => { const R = sspRows(sh, n); if (!R) return; const S = sspStats(R, sh); if (S.late) add('r', '🚛 ' + n + ' ' + S.late + ' ' + t('ssp_late_al'), 'dock', t('ssp_late_h')); });
     if (DATA.roster) {
       const c = attCounts(attModel(sh).list), hp = hcPlan(sh), plan = (hp.ib != null || hp.ob != null) ? (hp.ib || 0) + (hp.ob || 0) : null;
       if (plan && Date.now() > +sh.start + 45 * 60000 && c.clocked < plan * 0.95) add(c.clocked < plan * 0.85 ? 'r' : 'y', 'HC ' + c.clocked + '/' + Math.round(plan), 'att', t('clocked_in') + ' / ' + t('wp_planned'));
@@ -5345,6 +5352,15 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
       STATE.eosStep = null; render();
       try { const b = await allImagesBlob(sh); if (!b) return toast(t('no_data')); await copyBlob(b); toast('2/2 ✔ ' + t('eos_all_t2')); } catch (e) { toast(t('copy_img_fail')); }
     },
+    dockSt: v => { UI.dockSt = v; saveUI(); render(); },
+    dockWin: v => { UI.dockWin = v; saveUI(); render(); },
+    dockDiag: () => { UI.dockDiag = !UI.dockDiag; saveUI(); if (UI.dockDiag) Object.keys(MEM).filter(k => /^ssp_/.test(k)).forEach(k => delete MEM[k]); loadSSPAll(curShift(), UI.dockDiag).then(render); render(); },
+    dockRefresh: () => { toast(t('refreshing')); loadSSPAll(curShift(), true).then(render); },
+    dockCopy: () => { const sh = curShift(), o = []; CFG.nodes.forEach(n => { const R = (sspRows(sh, n) || []).filter(r => inShift(r, sh)); if (!R.length) return; const S = sspStats(R, sh);
+      o.push('*' + n + ' — Cargas del turno: ' + S.n + '* (Salieron ' + S.done + ' · Cargando ' + S.loading + ' · Listas ' + S.ready + ' · Programadas ' + S.sched + (S.late ? ' · Tarde ' + S.late : '') + ')');
+      R.forEach(r => o.push('• ' + (r.sdt ? hm(new Date(r.sdt)) : '—') + ' | ' + (r.route || r.dest) + ' | ' + r.vrid + ' | ' + t(SSP_ST[r.st][1]) + (r.door ? ' | ' + r.door : '') + (r.pallets != null ? ' | ' + r.pallets + ' pallets' : ''))); o.push(''); });
+      copyText(o.join('\n').trim() || t('no_data'), t('copied')); },
+    dockToEos: () => { const sh = curShift(), L = sspEosLines(sh); if (!L.length) return toast(t('ssp_none_done')); const r = getEosR(sh); r.tout = L.join('\n'); setEosR(sh, r); toast('✔ ' + L.length + ' ' + t('ssp_added_eos')); render(); },
     eosImgView: () => { try { const u = eosPNG(curShift()).toDataURL('image/png'); STATE.eosPrev = u; STATE.pop = 'eosImg'; renderPop(curShift()); } catch (e) { toast(e.message); } },
     eosImgAll: async () => { try { const b = await allImagesBlob(curShift()); if (!b) return toast(t('no_data')); await copyBlob(b); toast(t('img_copied')); } catch (e) { toast(t('copy_img_fail')); } },
     eosDlAll: async () => {
@@ -5448,7 +5464,7 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
     } finally { STATE.prefBusy = false; }
   }
   function onShiftChange() {
-    DATA.ppr = {}; DATA.fr = {}; DATA.top = {}; DATA.now = {}; DATA.hr = {}; DATA.att = null; UI.eosKey = '';
+    DATA.ppr = {}; DATA.fr = {}; DATA.top = {}; DATA.now = {}; DATA.hr = {}; DATA.att = null; DATA.ssp = {}; DATA.sspErr = {}; UI.eosKey = '';
     try { warmStart(); } catch (e) {}          // show whatever is already saved for that shift right away
     buildHead(); render(); STATE.next = Date.now() + CFG.refreshMin * 60000;
     refreshAll(false, false);                    // start loading at once (no wait)
@@ -5521,6 +5537,181 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
     enableDrag();
   }
 
+
+  /* =====================================================================
+   * 15b. v1.42 — SSP OUTBOUND DOCK (loads TLC1 + QYY7)
+   *  Source 1: SSP data feed (/ssp/dock/hrz/ob/fetchdata, getOutboundDockView) for the shift window.
+   *  Source 2 (fallback): when an SSP Outbound page is open, this script reads it and shares the loads with the dashboard.
+   * ===================================================================== */
+  const SSP_BASE = 'https://trans-logistics.amazon.com/ssp/dock/hrz/ob';
+  const sspCfg = () => Object.assign({ on: true, utcLocal: true, freshMin: 30, aheadH: 12 }, CFG.ssp || {});
+  const sspPageURL = n => SSP_BASE + '?nodeId=' + encodeURIComponent(n);
+  // SSP takes the site's wall-clock time written as if it were UTC
+  const toSspMs = d => sspCfg().utcLocal ? Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()) : +d;
+  const fromSspMs = ms => { if (!sspCfg().utcLocal) return ms; const d = new Date(ms); return +new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()); };
+  const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11, ene: 0, abr: 3, ago: 7, dic: 11 };
+  function sspTime(v, base) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number' || /^\d{10,13}$/.test(String(v))) { let n = +v; if (n < 1e12) n *= 1000; return fromSspMs(n); }
+    const s = String(v).trim(); let m;
+    if ((m = /(\d{1,2})-([A-Za-z]{3})-(\d{2,4})\s+(\d{1,2}):(\d{2})/.exec(s))) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return +new Date(y, MON[m[2].toLowerCase()] || 0, +m[1], +m[4], +m[5]); }
+    if ((m = /(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})/.exec(s))) return +new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    if ((m = /([A-Za-z]{3})\s+(\d{1,2}),?\s+(\d{1,2}):(\d{2})/.exec(s))) { const b = base ? new Date(base) : new Date(); return +new Date(b.getFullYear(), MON[m[1].toLowerCase()] || 0, +m[2], +m[3], +m[4]); }
+    if ((m = /^(\d{1,2}):(\d{2})/.exec(s)) && base) { const b = new Date(base); b.setHours(+m[1], +m[2], 0, 0); return +b; }
+    const d = Date.parse(s); return isNaN(d) ? null : d;
+  }
+  function sspStatus(s) {
+    const x = String(s || '').toLowerCase();
+    if (/cancel/.test(x)) return 'cancel';
+    if (/depart(ed)?$|departed|salió|salio|completed|completado|finaliz|closed/.test(x) && !/ready/.test(x)) return 'done';
+    if (/ready.*depart|listo para salir|para irse|readytodepart/.test(x)) return 'ready';
+    if (/progress|loading|cargando|en proceso|ready.*load|listo para carg|inprogress/.test(x)) return 'loading';
+    if (/sched|agendad|programad|not started|planned/.test(x)) return 'sched';
+    return x ? 'other' : 'sched';
+  }
+  const SSP_ST = { sched: ['📋', 'ssp_sched', 'na'], loading: ['⏳', 'ssp_loading', 'y'], ready: ['🚀', 'ssp_ready', 'o'], done: ['✅', 'ssp_done', 'g'], cancel: ['✖', 'ssp_cancel', 'r'], other: ['❓', 'ssp_other', 'na'] };
+  // flatten one JSON record → [{k:'load.vrId', v:'...'}]
+  function flat(o, pre, out, depth) { out = out || []; if (depth > 4 || o == null) return out; Object.keys(o).forEach(k => { const v = o[k], kk = pre ? pre + '.' + k : k; if (v && typeof v === 'object' && !Array.isArray(v)) flat(v, kk, out, (depth || 0) + 1); else if (!Array.isArray(v)) out.push({ k: kk, v }); }); return out; }
+  function pickF(F, rxs, test) { for (const rx of rxs) { const f = F.find(x => rx.test(x.k.split('.').pop()) && x.v != null && x.v !== '' && (!test || test(x.v))); if (f) return f.v; } return null; }
+  function sspFromJSON(list, node) {
+    return (list || []).map(el => {
+      const F = flat(el), S = v => String(v);
+      let route = pickF(F, [/^route$/i, /^sortRoute$/i, /^routeName$/i, /^lane$/i, /route/i], v => /->|\/|-/.test(S(v)));
+      const org = pickF(F, [/^(origin|source)(Node|Facility)?(Id|Code|Name)?$/i]), dst = pickF(F, [/^dest(ination)?(Node|Facility)?(Id|Code|Name)?$/i, /^finalDestination/i]);
+      if (!route && (org || dst)) route = (org || node) + '->' + (dst || '?');
+      const dest = (/->\s*([A-Z0-9]{3,5})/.exec(S(route || '')) || [])[1] || (dst ? S(dst) : '');
+      const sdtRaw = pickF(F, [/^scheduledDepartureTime$/i, /^sdt$/i, /scheduledDeparture/i, /departureTime/i, /^scheduledEnd/i]);
+      const cptRaw = pickF(F, [/^criticalPullTime$/i, /^cpt$/i, /criticalPull/i]);
+      const door = pickF(F, [/^dockDoor/i, /^location$/i, /door/i, /location/i], v => /^[A-Z]{1,3}\d{1,4}$/i.test(S(v).trim()) || /DD\d+/i.test(S(v)));
+      const pal = pickF(F, [/^palletCount$/i, /pallet/i, /^containerCount$/i, /^totalContainers?$/i, /^c$/i], v => !isNaN(+v));
+      return { node, route: route ? S(route).replace(/\s+/g, '') : '', dest, vrid: S(pickF(F, [/^vrId$/i, /^vrid$/i, /^vr_?id$/i, /vrId/i]) || ''),
+        st: sspStatus(pickF(F, [/^status$/i, /^loadStatus$/i, /^dockStatus$/i, /status/i]) || ''), stRaw: S(pickF(F, [/^status$/i, /^loadStatus$/i, /status/i]) || ''),
+        sdt: sspTime(sdtRaw), cpt: sspTime(cptRaw), door: door ? S(door).toUpperCase().replace(/^.*?(DD\d+).*$/, '$1') : '', pallets: pal != null && pal !== '' ? +pal : null,
+        carrier: S(pickF(F, [/^carrierName$/i, /^carrier$/i, /scac/i, /carrier/i]) || '').replace(/\s*\[.*?\]/g, ''), trailer: S(pickF(F, [/^trailerNumber$/i, /^trailerId$/i, /trailer(Number|Id)/i]) || ''), planId: S(pickF(F, [/^planId$/i]) || '') };
+    }).filter(r => r.vrid || r.route);
+  }
+  // read the Outbound table on the SSP page (column names in English or Spanish)
+  function sspFromDOM(doc, node) {
+    const out = [], heads = {}, H = [...(doc.querySelector('table thead tr') || { children: [] }).children].map(c => clean(c.textContent).toLowerCase());
+    const col = (rx) => H.findIndex(h => rx.test(h));
+    const I = { st: col(/^(status|estado)$/), route: col(/^(sort\/route|route|ruta|clasificar\/dirigir|clasificar)$/), loc: col(/^(location|ubicaci[oó]n)$/), vr: col(/^(vr ?id)$/), c: col(/^c$/), car: col(/^(carrier|transportista)$/), sdt: col(/^sdt$/), cpt: col(/^cpt$/), tr: col(/^(trailer|remolque|equipment)/) };
+    let day = null;
+    doc.querySelectorAll('tr').forEach(tr => {
+      const txt = clean(tr.textContent), w = /Departure Window[:\s]*(\d{1,2}-[A-Za-z]{3}-\d{2,4})(?:\s+(\d{1,2}:\d{2}))?/i.exec(txt);
+      if (w) { day = sspTime(w[1] + ' ' + (w[2] || '00:00')); return; }
+      const td = [...tr.querySelectorAll('td')]; if (td.length < 5) return;
+      const off = Math.max(0, td.length - H.length), cell = i => i >= 0 && td[i + off] ? clean(td[i + off].textContent) : '';
+      const all = td.map(c => clean(c.textContent));
+      const route = (cell(I.route).match(/[A-Z][A-Z0-9]{2,4}->[A-Z0-9]+/) || all.join(' ').match(/[A-Z][A-Z0-9]{2,4}->[A-Z0-9]+/) || [])[0] || '';
+      const vrid = (cell(I.vr).match(/\b[0-9A-Z]{7,12}\b/) || [])[0] || (all.find(x => /^\d{2,3}[A-Z0-9]{5,10}$/.test(x)) || '');
+      if (!route && !vrid) return;
+      const doorT = cell(I.loc) || (all.find(x => /\bDD\d{1,4}\b/i.test(x)) || ''), stT = (cell(I.st) || all.find(x => /complet|sched|agend|loading|carg|ready|listo|depart|cancel/i.test(x)) || '').replace(/Since.*$/i, '');
+      const cT = cell(I.c);
+      out.push({ node, route, dest: (/->([A-Z0-9]+)/.exec(route) || [])[1] || '', vrid, st: sspStatus(stT), stRaw: stT, sdt: sspTime(cell(I.sdt), day), cpt: sspTime(cell(I.cpt), day),
+        door: ((doorT.match(/DD\d{1,4}/i) || [doorT === '-' ? '' : doorT])[0] || '').toUpperCase(), pallets: /^\d{1,3}$/.test(cT) ? +cT : null, carrier: cell(I.car).replace(/\s*\[.*?\]/g, ''), trailer: cell(I.tr), planId: tr.id || '' });
+    });
+    return out;
+  }
+  function sspPost(node, a, b, viaPage) {
+    const body = new URLSearchParams({ entity: 'getOutboundDockView', nodeId: node, startDate: String(toSspMs(a)), endDate: String(toSspMs(b)),
+      loadCategories: 'outboundScheduled,outboundInProgress,outboundReadyToDepart,outboundDeparted,outboundCancelled', shippingPurposeType: 'TRANSSHIPMENT,NON-TRANSSHIPMENT' }).toString();
+    const J = viaPage && (W.jQuery || W.$);
+    if (J && J.ajax) return new Promise((res, rej) => J.ajax({ url: SSP_BASE + '/fetchdata', type: 'POST', data: body, dataType: 'json', timeout: 30000, success: res, error: (x, s) => rej(new Error('HTTP ' + ((x && x.status) || s))) }));
+    return http(SSP_BASE + '/fetchdata', { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json, text/javascript, */*' }, forceGM: !viaPage })
+      .then(r => { if (r.status === 401 || r.status === 403) throw new Error('HTTP ' + r.status + ' — ' + t('ssp_login')); if (r.status < 200 || r.status >= 300) throw new Error('HTTP ' + r.status);
+        try { return JSON.parse(r.text); } catch (e) { throw new Error(/<html|<!doctype/i.test(r.text) ? t('ssp_login') : 'Not JSON'); } });
+  }
+  const sspList = j => (j && j.ret && (j.ret.aaData || j.ret.data)) || (j && j.aaData) || [];
+  const sspWin = sh => [new Date(+sh.start - 2 * 36e5), new Date(+sh.end + sspCfg().aheadH * 36e5)];
+  async function loadSSP(node, sh, force) {
+    const [a, b] = sspWin(sh), key = 'ssp_' + node + '_' + sh.key;
+    try {
+      return await cached(key, Math.min(maxAge(), 3 * 60000), () => track('ssp_' + node, 'SSP Outbound Dock ' + node, sspPageURL(node), async () => {
+        const j = await sspPost(node, a, b, false), L = sspList(j);
+        if (!Array.isArray(L)) throw new Error('Unexpected SSP answer');
+        DATA.sspSample = DATA.sspSample || {}; DATA.sspSample[node] = L[0] ? flat(L[0]).slice(0, 60) : [];
+        return { src: 'api', ts: Date.now(), rows: sspFromJSON(L, node) };
+      }), force);
+    } catch (e) {   // fallback: loads shared by an open SSP page (fresh only)
+      const br = store.get('sspbr_' + node, null);
+      if (br && Date.now() - br.ts < sspCfg().freshMin * 60000) { if (SRC['ssp_' + node]) { SRC['ssp_' + node].ok = true; SRC['ssp_' + node].err = ''; } return { src: 'page', ts: br.ts, rows: br.rows || [] }; }
+      throw e;
+    }
+  }
+  async function loadSSPAll(sh, force) {
+    if (!sspCfg().on) return; DATA.ssp = DATA.ssp || {}; DATA.sspErr = DATA.sspErr || {};
+    await Promise.all(CFG.nodes.map(n => loadSSP(n, sh, force).then(d => { DATA.ssp[n] = d; DATA.sspErr[n] = ''; }).catch(e => { DATA.sspErr[n] = e.message; })));
+  }
+  // ---------- on the SSP Outbound page itself: share the loads with the dashboard (no panel on top of SSP) ----------
+  function sspPageBridge() {
+    const node = (new URLSearchParams(location.search).get('nodeId') || (document.querySelector('[name=nodeId],#nodeId') || {}).value || '').toUpperCase();
+    if (!node) return;
+    const pill = document.createElement('div'); pill.id = 'tcc-sspill';
+    pill.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483000;background:#11161f;color:#e6ebf3;border:2px solid #1F6FFF;border-radius:10px;padding:6px 10px;font:600 12px "Segoe UI",Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:default';
+    document.body.appendChild(pill);
+    const say = m => { pill.textContent = '🚛 Command Center · ' + node + ' · ' + m; };
+    say(t('ssp_reading'));
+    let busy = false;
+    const run = async () => {
+      if (busy) return; busy = true;
+      try {
+        let rows = [], src = 'page';
+        try { const sh = autoShift(), [a, b] = sspWin(sh), j = await sspPost(node, a, b, true), L = sspList(j); if (Array.isArray(L) && L.length) { rows = sspFromJSON(L, node); src = 'api'; } } catch (e) {}
+        if (!rows.length) rows = sspFromDOM(document, node);
+        if (rows.length) { store.set('sspbr_' + node, { ts: Date.now(), src, rows }); say('✔ ' + rows.length + ' ' + t('ssp_shared') + ' ' + hm(new Date())); }
+        else say(t('ssp_none_page'));
+      } finally { busy = false; }
+    };
+    setTimeout(run, 2500); setInterval(run, 60000);
+    let tmo; new MutationObserver(() => { clearTimeout(tmo); tmo = setTimeout(run, 2500); }).observe(document.body, { childList: true, subtree: true });
+  }
+  // ---------- model for the Dock tab ----------
+  function sspRows(sh, node) {
+    const d = (DATA.ssp || {})[node]; if (!d) return null;
+    return d.rows.slice().sort((x, y) => (x.sdt || 9e15) - (y.sdt || 9e15));
+  }
+  const inShift = (r, sh) => r.sdt != null && r.sdt >= +sh.start && r.sdt < +sh.end;
+  function sspStats(rows, sh) {
+    const S = { n: 0, done: 0, loading: 0, ready: 0, sched: 0, cancel: 0, late: 0, pal: 0, next: 0 }, now = Date.now();
+    rows.filter(r => inShift(r, sh)).forEach(r => { S.n++; S[r.st] = (S[r.st] || 0) + 1; if (r.st === 'done') S.pal += r.pallets || 0; if (r.st !== 'done' && r.st !== 'cancel' && r.sdt < now) S.late++; });
+    S.next = rows.filter(r => r.sdt >= now && r.sdt < now + 36e5 && r.st !== 'done' && r.st !== 'cancel').length;
+    return S;
+  }
+  // EOS: loads that left in this shift, in the team format "DD128 TLC1->MEX6 VRID:113HGF4Q1 14"
+  function sspEosLines(sh) {
+    const L = [];
+    CFG.nodes.forEach(n => (sspRows(sh, n) || []).filter(r => inShift(r, sh) && r.st === 'done').forEach(r => L.push([r.door, r.route || (n + '->' + r.dest), 'VRID:' + (r.vrid || '—'), r.pallets != null ? r.pallets : ''].filter(x => x !== '').join(' '))));
+    return L;
+  }
+  RENDER.dock = function (sh) {
+    const now = Date.now(), view = UI.dockSt || 'all', win = UI.dockWin || 'shift', B = (act, v, on, l, ttl) => `<button data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}"${ttl ? ` title="${esc(ttl)}"` : ''}>${l}</button>`;
+    let o = `<div class="chips">${['all', 'sched', 'loading', 'ready', 'done', 'cancel'].map(k => B('dockSt', k, view === k, k === 'all' ? t('all') : SSP_ST[k][0] + ' ' + t(SSP_ST[k][1]))).join('')}<span class="mut">|</span>
+      ${B('dockWin', 'shift', win === 'shift', t('ssp_w_shift'))}${B('dockWin', 'next', win === 'next', t('ssp_w_next'))}${B('dockWin', 'all', win === 'all', t('ssp_w_all'))}<span class="mut">|</span>
+      <button data-act="dockRefresh">⟳ ${t('refresh')}</button><button data-act="dockCopy">📋 ${t('ssp_copy')}</button><button data-act="dockToEos" title="${esc(t('ssp_to_eos_h'))}">➕ ${t('ssp_to_eos')}</button><button data-act="dockDiag" class="${UI.dockDiag ? 'on' : ''}">🔎 ${t('diag')}</button>
+      <span style="flex:1"></span>${CFG.nodes.map(n => `<a class="vlink" href="${esc(sspPageURL(n))}" target="_blank" rel="noopener">SSP ${esc(n)} <span class="ext">↗</span></a>`).join('')}</div>`;
+    o += `<div class="grid2">`;
+    CFG.nodes.forEach(n => {
+      const rows = sspRows(sh, n), err = (DATA.sspErr || {})[n], d = (DATA.ssp || {})[n];
+      o += `<div class="card ob"><h3><span class="c-ob">🚛 ${esc(n)} · ${t('tab_dock')}</span>${d ? `<span class="tag mut">${d.src === 'page' ? '📄 ' + t('ssp_src_page') : '⚡ ' + t('ssp_src_api')} · ${hm(new Date(d.ts))}</span>` : ''}</h3>`;
+      if (!rows) { o += err ? `<div class="err">${esc(err)}</div><div class="hint">${t('ssp_help')} <a href="${esc(sspPageURL(n))}" target="_blank" rel="noopener">SSP ${esc(n)} ↗</a></div>` : loadingOr(false, ''); o += '</div>'; return; }
+      const S = sspStats(rows, sh), K = (l, v, c, ttl) => `<div class="dk-k ${c || ''}" title="${esc(ttl || '')}"><b>${v}</b><span>${l}</span></div>`;
+      o += `<div class="dk-ks">${K(t('ssp_loads'), S.n)}${K('✅ ' + t('ssp_done'), S.done, 'g')}${K('⏳ ' + t('ssp_loading'), S.loading, 'y')}${K('🚀 ' + t('ssp_ready'), S.ready, 'o')}${K('📋 ' + t('ssp_sched'), S.sched)}${K('⛔ ' + t('ssp_late'), S.late, S.late ? 'r' : '', t('ssp_late_h'))}${K('📦 Pallets', S.pal, '', t('ssp_pal_h'))}</div>`;
+      const dests = {}; rows.filter(r => inShift(r, sh)).forEach(r => { const k = r.dest || '?', x = dests[k] = dests[k] || { n: 0, done: 0, pal: 0 }; x.n++; if (r.st === 'done') { x.done++; x.pal += r.pallets || 0; } });
+      const dk = Object.keys(dests).sort((a, b) => dests[b].n - dests[a].n);
+      if (dk.length) o += `<div class="chips" style="margin:.3em 0">${dk.map(k => `<span class="tag" title="${dests[k].pal} pallets">${esc(k)} <b>${dests[k].done}/${dests[k].n}</b></span>`).join('')}</div>`;
+      let L = rows.filter(r => win === 'all' ? true : win === 'next' ? (r.sdt >= now - 36e5 && r.sdt < now + 6 * 36e5) : inShift(r, sh));
+      if (view !== 'all') L = L.filter(r => r.st === view);
+      o += `<table class="st"><thead><tr><th>SDT</th><th>${t('ssp_route')}</th><th>VRID</th><th>${t('status')}</th><th>${t('ssp_door')}</th><th class="n">Pallets</th><th>${t('ssp_carrier')}</th></tr></thead><tbody>` +
+        (L.length ? L.slice(0, 200).map(r => { const left = r.sdt != null ? r.sdt - now : null, late = r.st !== 'done' && r.st !== 'cancel' && left != null && left < 0, soon = !late && r.st !== 'done' && left != null && left < 36e5, s = SSP_ST[r.st] || SSP_ST.other;
+          return `<tr class="${late ? 'dk-late' : soon ? 'dk-soon' : ''}"><td><b>${r.sdt ? hm(new Date(r.sdt)) : '—'}</b>${r.sdt && r.st !== 'done' && r.st !== 'cancel' ? `<div class="sm ${late ? 'c-r' : soon ? 'c-o' : 'mut'}">${late ? '−' + countdown(-left).slice(0, 5) : countdown(left).slice(0, 5)}</div>` : ''}</td>
+            <td>${esc(r.route || r.dest)}</td><td class="mono">${esc(r.vrid)}</td><td><span class="pill p-${s[2]} sm" title="${esc(r.stRaw)}">${s[0]} ${t(s[1])}</span></td><td>${esc(r.door || '—')}</td><td class="n">${r.pallets == null ? '—' : r.pallets}</td><td class="sm">${esc(r.carrier || '—')}</td></tr>`; }).join('')
+          : `<tr><td colspan="7" class="mut">${t('no_data')}</td></tr>`) + '</tbody></table>';
+      if (UI.dockDiag) { const smp = ((DATA.sspSample || {})[n] || []).map(f => esc(f.k) + ' = ' + esc(String(f.v).slice(0, 40))).join('<br>'); o += `<details class="sm" open><summary>${t('ssp_raw')}</summary><div class="mono sm" style="max-height:16em;overflow:auto">${smp || t('ssp_raw_none')}</div></details>`; }
+      o += '</div>';
+    });
+    return o + '</div>';
+  };
+
   /* =====================================================================
    * 16. REFRESH LOOP + START
    * ===================================================================== */
@@ -5540,6 +5731,7 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
         loadAttendance(site, sh, force).then(d => { if (ok()) DATA.att = d; rs(); }).catch(() => {}),
         CFG.stg.on ? loadSTG(force).then(d => { if (ok()) DATA.stg = d; rs(); }).catch(() => {}) : null,
         CFG.cpt.on ? loadCPT(force, wantCsx()).then(d => { if (ok()) DATA.cpt = d; rs(); }).catch(() => {}) : null,
+        sspCfg().on ? loadSSPAll(sh, force).then(rs).catch(() => {}) : null,
         CFG.cpt.on && site !== 'QYY7' ? loadRoster('QYY7', false).then(d => { if (ok()) DATA.rosterQ = d; }).catch(() => {}) : null,
         Promise.all(CFG.nodes.map(wh => loadCfgTargets(wh, !!forceRoster).then(d => { DATA.cfgT[wh] = d; rs(); }).catch(() => {}))),
       ]);
@@ -5570,6 +5762,7 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
   function start() {
     if (!document.body) { setTimeout(start, 150); return; }
     if (document.getElementById('tcc-root')) return;
+    if (/^trans-logistics\.amazon\.com$/i.test(HOST)) { if (/\/ssp\/dock\/hrz\/ob/i.test(location.pathname)) { try { sspPageBridge(); } catch (e) { console.warn('[TLC1 CC] ssp', e); } } return; }
     // TOT site: only the 12-hour time option
     if (/^tot\.aft\.amazon\.dev$/i.test(HOST)) {
       if (CFG.time12) { time12Run(); document.addEventListener('click', () => setTimeout(time12Run, 300)); setInterval(time12Run, 5000); }
