@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.40.0
+// @version      1.41.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/justicemenyah/tlc1-command-center
@@ -77,7 +77,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.40.0';
+  const VERSION = '1.41.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -404,7 +404,7 @@
       td_showing: 'Day shown on this page', td_yday: 'yesterday', tot_old: 'another TOT coding script is still on — turn it off in Tampermonkey (this one is built in)', close: 'Close',
       toth_h: 'Show / hide the list of associates on this page (does not open the dashboard)', toth_hint: '🕘 = open the associate’s Time Details (there you use ⚡ TOT Quick Code) · 📋 = copy login · ↪ = copy login + open Labor Transfer', toth_td: 'Open this associate’s Time Details (new tab)', copied: 'Copied',
       cpt_prog_t: 'Pick progress by CPT (QYY7)', to_pick: 'To pick', left_s: 'left', ob_t: 'Outbound by destination', ob_chart: 'Picked → Palletized → Loaded by destination', ob_waiting: 'Waiting to palletize', ob_staged: 'Palletized (staged)', ob_next: 'Next CPT', ob_hint: 'From Rodeo (QYY7). PickingPicked = picked but not palletized yet — must be 0 after each CPT. Pallets are an estimate (units ÷ units per pallet).', ob_upp: 'Set “units per pallet” in Settings → CPT to see pallet estimates.',
-      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', qc_now: 'now', qc_left: 'TOT left', qc_coded: 'Coded now', qc_selected: 'Selected', qc_bars: 'bars', qc_clean: 'Clean time', qc_sel_tot: 'Select TOT', qc_sel_all: 'Select all', qc_clear: 'Clear', qc_only_tot: 'Only TOT', qc_reload: 'Refresh page', qc_reload_h: 'Reload FCLM to see the saved codes on the time table', qc_empty: 'No bars to show', qc_proc: 'Process', qc_func: 'Function', qc_pick_proc: 'Choose process…', qc_pick_func: 'Choose function…', qc_loading: 'Loading functions…', qc_prev: 'Last used', qc_prev_h: 'Use the process and function of the last bar coded on this page', qc_noprev: 'No coded bar found on this page', qc_submit: 'Code', qc_sending: 'Saving', qc_hint: 'Pick bars, choose process + function, then Code (Ctrl+Enter).', qc_none_sel: 'Select at least one bar', qc_pick: 'Choose process and function first', qc_nojq: 'FCLM page not ready — refresh', qc_ok_n: 'saved', qc_bad_n: 'failed (hover ✖ for reason)', qc_done: 'saved', qc_unknown: 'Unknown error', qc_nomatch: 'FCLM did not confirm — refresh and check', sh_prev: 'Previous shift', sh_next: 'Next shift', sh_date: 'Go to a date (keeps Day/Night)', sh_now: 'Now', sh_now_h: 'Back to the current shift', sh_future: 'not started', sh_prev_days: 'Earlier shifts', sh_next_days: 'Later shifts', sh_on_page: 'This shift is on the FCLM page', sh_click_h: 'click = dashboard changes at once · Shift+click = also reload the FCLM page', sh_load_page: 'Load in page', sh_load_page_h: 'Also show this shift in the FCLM table below (reloads the page)', zm_open: 'Open big', zm_prev: 'Previous', zm_next: 'Next', zm_keys: 'to move', sup_btn: 'Support roles', sup_hidden: 'hidden', sup_hours: 'by hours', sup_h: 'TO Lead/PA, TO Problem Solve, Transfer Out Support and other support roles get the whole path volume in FCLM, so their UPH is not their own work. Hidden, or shown by hours worked.', sup_note: 'Support role — ranked by hours worked, not by rate', bad_rows: 'associate(s) left out: more hours than this block has (FCLM row read wrong)', bad_h: 'Open FCLM ↗ for this process to check. Send a screenshot of the table header so the columns can be fixed.', odd_rows: 'Rates above 400% of plan — the plan for this process may be wrong (check pprConfig) or the volume is shared', odd_h: 'Check the plan in FCLM pprConfig or Settings → JPH plans', wrong_cols: 'Numbers for this process look wrong (hours do not fit the block) — click FCLM ↗ and send a screenshot of the table', eos_all1: 'Copy all', eos_all2: 'Now copy images (step 2)', eos_all_h: 'Step 1 copies the full report text. Paste it in Slack. Step 2 copies ALL images as one picture. Paste it too.', eos_all_t1: 'Report copied — paste in Slack, then click the orange button again for the images', eos_all_t2: 'All images copied as one picture — paste in Slack', eos_dl_all: 'Download all', eos_dl_h: 'Downloads the report (.txt) + one picture with all images', eos_dl_done: 'Report + images downloaded', eos_img_all: 'Copy images', eos_img_h: 'Copies all images (rates, TOT, your pictures) as one picture', tot_log_h: 'TOT checks saved from TOT Quick Code (Time Details). Goes into the EOS as one image.', tot_log_clear: 'Clear the TOT checks of this shift', qc_eos: 'Add to EOS', qc_eos_h: 'Saves this associate (coded minutes and TOT left) to the TOT image of the End of Shift', qc_eos_ok: 'Added to EOS — {n} associate(s) in the TOT image', qc_eos_pending: 'This associate still has {m} min of TOT. Add to EOS anyway?', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
+      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', qc_now: 'now', qc_left: 'TOT left', qc_coded: 'Coded now', qc_selected: 'Selected', qc_bars: 'bars', qc_clean: 'Clean time', qc_sel_tot: 'Select TOT', qc_sel_all: 'Select all', qc_clear: 'Clear', qc_only_tot: 'Only TOT', qc_reload: 'Refresh page', qc_reload_h: 'Reload FCLM to see the saved codes on the time table', qc_empty: 'No bars to show', qc_proc: 'Process', qc_func: 'Function', qc_pick_proc: 'Choose process…', qc_pick_func: 'Choose function…', qc_loading: 'Loading functions…', qc_prev: 'Last used', qc_prev_h: 'Use the process and function of the last bar coded on this page', qc_noprev: 'No coded bar found on this page', qc_submit: 'Code', qc_sending: 'Saving', qc_hint: 'Pick bars, choose process + function, then Code (Ctrl+Enter).', qc_none_sel: 'Select at least one bar', qc_pick: 'Choose process and function first', qc_nojq: 'FCLM page not ready — refresh', qc_ok_n: 'saved', qc_bad_n: 'failed (hover ✖ for reason)', qc_done: 'saved', qc_unknown: 'Unknown error', qc_nomatch: 'FCLM did not confirm — refresh and check', sh_prev: 'Previous shift', sh_next: 'Next shift', sh_date: 'Go to a date (keeps Day/Night)', sh_now: 'Now', sh_now_h: 'Back to the current shift', sh_future: 'not started', sh_prev_days: 'Earlier shifts', sh_next_days: 'Later shifts', sh_on_page: 'This shift is on the FCLM page', sh_click_h: 'click = dashboard changes at once · Shift+click = also reload the FCLM page', sh_load_page: 'Load in page', sh_load_page_h: 'Also show this shift in the FCLM table below (reloads the page)', zm_open: 'Open big', zm_prev: 'Previous', zm_next: 'Next', zm_keys: 'to move', sup_btn: 'Support roles', sup_hidden: 'hidden', sup_hours: 'by hours', sup_h: 'TO Lead/PA, TO Problem Solve, Transfer Out Support and other support roles get the whole path volume in FCLM, so their UPH is not their own work. Hidden, or shown by hours worked.', sup_note: 'Support role — ranked by hours worked, not by rate', bad_rows: 'associate(s) left out: more hours than this block has (FCLM row read wrong)', bad_h: 'Open FCLM ↗ for this process to check. Send a screenshot of the table header so the columns can be fixed.', odd_rows: 'Rates above 400% of plan — the plan for this process may be wrong (check pprConfig) or the volume is shared', odd_h: 'Check the plan in FCLM pprConfig or Settings → JPH plans', wrong_cols: 'Numbers for this process look wrong (hours do not fit the block) — click FCLM ↗ and send a screenshot of the table', eos_all1: 'Copy all', eos_all2: 'Now copy images (step 2)', eos_all_h: 'Step 1 copies the full report text. Paste it in Slack. Step 2 copies ALL images as one picture. Paste it too.', eos_all_t1: 'Report copied — paste in Slack, then click the orange button again for the images', eos_all_t2: 'All images copied as one picture — paste in Slack', eos_dl_all: 'Download all', eos_dl_h: 'Downloads the report (.txt) + one picture with all images', eos_dl_done: 'Report + images downloaded', eos_img_all: 'Copy images', eos_img_h: 'Copies all images (rates, TOT, your pictures) as one picture', tot_log_h: 'TOT checks saved from TOT Quick Code (Time Details). Goes into the EOS as one image.', tot_log_clear: 'Clear the TOT checks of this shift', qc_eos: 'Add to EOS', qc_eos_h: 'Saves this associate (coded minutes and TOT left) to the TOT image of the End of Shift', qc_eos_ok: 'Added to EOS — {n} associate(s) in the TOT image', qc_eos_pending: 'This associate still has {m} min of TOT. Add to EOS anyway?', eos_img_plan: 'PLAN DEL TURNO', eos_img_ib: 'Recibo y transferencias de entrada', eos_img_ob: 'Sort, transferencias de salida y dock', eos_img_flow: 'Flujo', eos_img_name: 'Plan + Rates image', eos_img_view: 'Click to see the image', eos_in_text: 'in text', eos_only_text: 'Text only', eos_only_img: 'Images only', eos_hint3: 'Fill the boxes 1 → 8 (numbers with “auto” come from FCLM / Rodeo — type to change them). Then press Copy all and paste in Slack (2 pastes: text, then images). Download all saves the text + one picture.', eos_mgr_auto: 'Attendance by manager is added automatically', eos_ti_hint: 'lines with QYY7 = TI, the rest = NVF', eos_units_pend: 'units pending', eos_stg_auto: 'Stages come automatically from tantei —', eos_dest_n: 'destinations', eos_stg_off: 'Stages are turned off (⚙ Include)', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
       dk_title: 'Page tools', dk_drag: 'Drag to move', dk_switch: 'Switch to', dk_day_y: 'Day yesterday', dk_night_y: 'Night yesterday', dk_day_t: 'Day today', dk_night_t: 'Night today', dk_now: 'now',
       dk_only: 'Show only starred rows', dk_filter: 'Filter rows', dk_clear: 'Remove all stars on this page', dk_star: 'Star this row (saved)', dk_cfg_load: 'Load these targets into the dashboard', dk_tot: 'TOT Helper',
       dk_t12: 'Show times in 12-hour format (AM/PM) on FCLM and TOT pages', dk_t12_off: '12-hour time off — reloading the page', dk_open: 'Open dashboard', dk_no_panel: 'Dashboard panel is off in Settings', dk_filled: 'Intraday filled — press Submit', dk_loading: 'Loading…',
@@ -562,7 +562,7 @@
       td_showing: 'Día que muestra esta página', td_yday: 'ayer', tot_old: 'otro script de TOT sigue activo — apágalo en Tampermonkey (este ya viene incluido)', close: 'Cerrar',
       toth_h: 'Mostrar / ocultar la lista de asociados de esta página (no abre el dashboard)', toth_hint: '🕘 = abrir Time Details del asociado (ahí usas ⚡ TOT Código Rápido) · 📋 = copiar login · ↪ = copiar login + abrir Labor Transfer', toth_td: 'Abrir Time Details de este asociado (pestaña nueva)', copied: 'Copiado',
       cpt_prog_t: 'Avance de pick por CPT (QYY7)', to_pick: 'Por pickear', left_s: 'faltan', ob_t: 'Outbound por destino', ob_chart: 'Pickeado → Paletizado → Cargado por destino', ob_waiting: 'Por paletizar', ob_staged: 'Paletizado (staging)', ob_next: 'Siguiente CPT', ob_hint: 'Datos de Rodeo (QYY7). PickingPicked = pickeado pero aún no paletizado — debe quedar en 0 después de cada CPT. Los pallets son estimado (unidades ÷ unidades por pallet).', ob_upp: 'Pon “unidades por pallet” en Configuración → CPT para ver el estimado de pallets.',
-      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', qc_now: 'ahora', qc_left: 'TOT pendiente', qc_coded: 'Codificado', qc_selected: 'Seleccionado', qc_bars: 'barras', qc_clean: 'Tiempo limpio', qc_sel_tot: 'Seleccionar TOT', qc_sel_all: 'Seleccionar todo', qc_clear: 'Limpiar', qc_only_tot: 'Solo TOT', qc_reload: 'Recargar página', qc_reload_h: 'Recarga FCLM para ver los códigos guardados en la tabla', qc_empty: 'No hay barras', qc_proc: 'Proceso', qc_func: 'Función', qc_pick_proc: 'Elige proceso…', qc_pick_func: 'Elige función…', qc_loading: 'Cargando funciones…', qc_prev: 'Último usado', qc_prev_h: 'Usa el proceso y función de la última barra codificada en esta página', qc_noprev: 'No hay barra codificada en esta página', qc_submit: 'Codificar', qc_sending: 'Guardando', qc_hint: 'Elige barras, proceso + función y luego Codificar (Ctrl+Enter).', qc_none_sel: 'Selecciona al menos una barra', qc_pick: 'Elige proceso y función primero', qc_nojq: 'La página de FCLM no está lista — recarga', qc_ok_n: 'guardadas', qc_bad_n: 'fallaron (pasa el mouse sobre ✖)', qc_done: 'guardado', qc_unknown: 'Error desconocido', qc_nomatch: 'FCLM no confirmó — recarga y revisa', sh_prev: 'Turno anterior', sh_next: 'Turno siguiente', sh_date: 'Ir a una fecha (mantiene Día/Noche)', sh_now: 'Ahora', sh_now_h: 'Volver al turno actual', sh_future: 'sin iniciar', sh_prev_days: 'Turnos anteriores', sh_next_days: 'Turnos siguientes', sh_on_page: 'Este turno está en la página de FCLM', sh_click_h: 'clic = el dashboard cambia al instante · Shift+clic = también recarga FCLM', sh_load_page: 'Cargar en página', sh_load_page_h: 'Mostrar también este turno en la tabla de FCLM (recarga la página)', zm_open: 'Abrir en grande', zm_prev: 'Anterior', zm_next: 'Siguiente', zm_keys: 'para cambiar', sup_btn: 'Roles de apoyo', sup_hidden: 'ocultos', sup_hours: 'por horas', sup_h: 'TO Lead/PA, TO Problem Solve, Transfer Out Support y otros roles de apoyo reciben todo el volumen del path en FCLM, así que su UPH no es su propio trabajo. Ocultos o por horas trabajadas.', sup_note: 'Rol de apoyo — ordenado por horas trabajadas, no por rate', bad_rows: 'asociado(s) fuera: más horas de las que tiene el bloque (fila de FCLM mal leída)', bad_h: 'Abre FCLM ↗ de este proceso para revisar. Manda captura del encabezado de la tabla para corregir las columnas.', odd_rows: 'Rates arriba de 400% del plan — el plan de este proceso puede estar mal (revisa pprConfig) o el volumen es compartido', odd_h: 'Revisa el plan en FCLM pprConfig o Ajustes → planes JPH', wrong_cols: 'Los números de este proceso se ven mal (las horas no caben en el bloque) — da clic en FCLM ↗ y manda captura de la tabla', eos_all1: 'Copiar todo', eos_all2: 'Ahora copia las imágenes (paso 2)', eos_all_h: 'Paso 1 copia todo el texto del reporte. Pégalo en Slack. Paso 2 copia TODAS las imágenes en una sola. Pégala también.', eos_all_t1: 'Reporte copiado — pégalo en Slack y da clic otra vez en el botón naranja para las imágenes', eos_all_t2: 'Todas las imágenes copiadas en una sola — pégala en Slack', eos_dl_all: 'Descargar todo', eos_dl_h: 'Descarga el reporte (.txt) + una imagen con todas las imágenes', eos_dl_done: 'Reporte + imágenes descargados', eos_img_all: 'Copiar imágenes', eos_img_h: 'Copia todas las imágenes (rates, TOT, tus fotos) en una sola', tot_log_h: 'Revisiones de TOT guardadas desde TOT Código Rápido (Time Details). Va al EOS como una imagen.', tot_log_clear: 'Borrar las revisiones de TOT de este turno', qc_eos: 'Agregar al EOS', qc_eos_h: 'Guarda este asociado (minutos codificados y TOT pendiente) en la imagen de TOT del Fin de Turno', qc_eos_ok: 'Agregado al EOS — {n} asociado(s) en la imagen de TOT', qc_eos_pending: 'Este asociado todavía tiene {m} min de TOT. ¿Agregar al EOS de todos modos?', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
+      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', qc_now: 'ahora', qc_left: 'TOT pendiente', qc_coded: 'Codificado', qc_selected: 'Seleccionado', qc_bars: 'barras', qc_clean: 'Tiempo limpio', qc_sel_tot: 'Seleccionar TOT', qc_sel_all: 'Seleccionar todo', qc_clear: 'Limpiar', qc_only_tot: 'Solo TOT', qc_reload: 'Recargar página', qc_reload_h: 'Recarga FCLM para ver los códigos guardados en la tabla', qc_empty: 'No hay barras', qc_proc: 'Proceso', qc_func: 'Función', qc_pick_proc: 'Elige proceso…', qc_pick_func: 'Elige función…', qc_loading: 'Cargando funciones…', qc_prev: 'Último usado', qc_prev_h: 'Usa el proceso y función de la última barra codificada en esta página', qc_noprev: 'No hay barra codificada en esta página', qc_submit: 'Codificar', qc_sending: 'Guardando', qc_hint: 'Elige barras, proceso + función y luego Codificar (Ctrl+Enter).', qc_none_sel: 'Selecciona al menos una barra', qc_pick: 'Elige proceso y función primero', qc_nojq: 'La página de FCLM no está lista — recarga', qc_ok_n: 'guardadas', qc_bad_n: 'fallaron (pasa el mouse sobre ✖)', qc_done: 'guardado', qc_unknown: 'Error desconocido', qc_nomatch: 'FCLM no confirmó — recarga y revisa', sh_prev: 'Turno anterior', sh_next: 'Turno siguiente', sh_date: 'Ir a una fecha (mantiene Día/Noche)', sh_now: 'Ahora', sh_now_h: 'Volver al turno actual', sh_future: 'sin iniciar', sh_prev_days: 'Turnos anteriores', sh_next_days: 'Turnos siguientes', sh_on_page: 'Este turno está en la página de FCLM', sh_click_h: 'clic = el dashboard cambia al instante · Shift+clic = también recarga FCLM', sh_load_page: 'Cargar en página', sh_load_page_h: 'Mostrar también este turno en la tabla de FCLM (recarga la página)', zm_open: 'Abrir en grande', zm_prev: 'Anterior', zm_next: 'Siguiente', zm_keys: 'para cambiar', sup_btn: 'Roles de apoyo', sup_hidden: 'ocultos', sup_hours: 'por horas', sup_h: 'TO Lead/PA, TO Problem Solve, Transfer Out Support y otros roles de apoyo reciben todo el volumen del path en FCLM, así que su UPH no es su propio trabajo. Ocultos o por horas trabajadas.', sup_note: 'Rol de apoyo — ordenado por horas trabajadas, no por rate', bad_rows: 'asociado(s) fuera: más horas de las que tiene el bloque (fila de FCLM mal leída)', bad_h: 'Abre FCLM ↗ de este proceso para revisar. Manda captura del encabezado de la tabla para corregir las columnas.', odd_rows: 'Rates arriba de 400% del plan — el plan de este proceso puede estar mal (revisa pprConfig) o el volumen es compartido', odd_h: 'Revisa el plan en FCLM pprConfig o Ajustes → planes JPH', wrong_cols: 'Los números de este proceso se ven mal (las horas no caben en el bloque) — da clic en FCLM ↗ y manda captura de la tabla', eos_all1: 'Copiar todo', eos_all2: 'Ahora copia las imágenes (paso 2)', eos_all_h: 'Paso 1 copia todo el texto del reporte. Pégalo en Slack. Paso 2 copia TODAS las imágenes en una sola. Pégala también.', eos_all_t1: 'Reporte copiado — pégalo en Slack y da clic otra vez en el botón naranja para las imágenes', eos_all_t2: 'Todas las imágenes copiadas en una sola — pégala en Slack', eos_dl_all: 'Descargar todo', eos_dl_h: 'Descarga el reporte (.txt) + una imagen con todas las imágenes', eos_dl_done: 'Reporte + imágenes descargados', eos_img_all: 'Copiar imágenes', eos_img_h: 'Copia todas las imágenes (rates, TOT, tus fotos) en una sola', tot_log_h: 'Revisiones de TOT guardadas desde TOT Código Rápido (Time Details). Va al EOS como una imagen.', tot_log_clear: 'Borrar las revisiones de TOT de este turno', qc_eos: 'Agregar al EOS', qc_eos_h: 'Guarda este asociado (minutos codificados y TOT pendiente) en la imagen de TOT del Fin de Turno', qc_eos_ok: 'Agregado al EOS — {n} asociado(s) en la imagen de TOT', qc_eos_pending: 'Este asociado todavía tiene {m} min de TOT. ¿Agregar al EOS de todos modos?', eos_img_plan: 'PLAN DEL TURNO', eos_img_ib: 'Recibo y transferencias de entrada', eos_img_ob: 'Sort, transferencias de salida y dock', eos_img_flow: 'Flujo', eos_img_name: 'Imagen Plan + Rates', eos_img_view: 'Clic para ver la imagen', eos_in_text: 'en texto', eos_only_text: 'Solo texto', eos_only_img: 'Solo imágenes', eos_hint3: 'Llena los cuadros 1 → 8 (los números con “auto” vienen de FCLM / Rodeo — escribe para cambiarlos). Luego da clic en Copiar todo y pega en Slack (2 pegadas: texto y luego imágenes). Descargar todo guarda el texto + una imagen.', eos_mgr_auto: 'La asistencia por manager se agrega sola', eos_ti_hint: 'líneas con QYY7 = TI, el resto = NVF', eos_units_pend: 'unidades pendientes', eos_stg_auto: 'Los stages vienen solos de tantei —', eos_dest_n: 'destinos', eos_stg_off: 'Stages apagados (⚙ Incluir)', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
       dk_title: 'Herramientas de página', dk_drag: 'Arrastra para mover', dk_switch: 'Cambiar a', dk_day_y: 'Día ayer', dk_night_y: 'Noche ayer', dk_day_t: 'Día hoy', dk_night_t: 'Noche hoy', dk_now: 'ahora',
       dk_only: 'Ver solo filas con estrella', dk_filter: 'Filtrar filas', dk_clear: 'Quitar todas las estrellas de esta página', dk_star: 'Marcar esta fila (se guarda)', dk_cfg_load: 'Cargar estas metas al dashboard', dk_tot: 'Ayuda TOT',
       dk_t12: 'Ver horas en formato 12 h (AM/PM) en FCLM y TOT', dk_t12_off: 'Formato 12 h apagado — recargando la página', dk_open: 'Abrir dashboard', dk_no_panel: 'El panel está apagado en Configuración', dk_filled: 'Intraday llenado — da clic en Submit', dk_loading: 'Cargando…',
@@ -1799,6 +1799,8 @@
 #tcc-root .tcc-modal{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.62);display:none;align-items:center;justify-content:center;padding:2.5%}#tcc-root .tcc-modal.show{display:flex}
 #tcc-root .mbox{background:var(--bg);border:1px solid rgba(255,255,255,.18);border-radius:14px;width:100%;max-width:1400px;max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #tcc-root .mhead{display:flex;gap:.6em;align-items:center;padding:.6em .9em;border-bottom:1px solid var(--line);font-size:1.15em}
+#tcc-root .eosbar{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;margin-bottom:.3em}#tcc-root .eosbar .big{font-size:1.12em;font-weight:800;padding:.5em 1.1em}
+#tcc-root .eosn{display:flex;align-items:center;gap:.5em;margin:0 0 .45em;font-size:1.05em;letter-spacing:.02em}#tcc-root .eosnum{display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:50%;background:var(--card2);border:1px solid var(--line);font-weight:800;font-size:.85em}
 #tcc-root button.blink{animation:tccBl 1s ease-in-out infinite}@keyframes tccBl{50%{box-shadow:0 0 0 4px rgba(255,159,10,.55)}}
 #tcc-root .mhead>button[data-act=popNav]{font-size:1.3em;font-weight:800;padding:.05em .55em;line-height:1}
 #tcc-root .mnav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:2.6em;height:4.2em;border-radius:12px!important;font-size:1.9em!important;font-weight:800;background:rgba(17,22,31,.82)!important;color:#fff!important;border:2px solid rgba(255,255,255,.25)!important;cursor:pointer}
@@ -3295,6 +3297,68 @@
     return cv;
   }
 
+  // v1.41 — EOS image: the data only, in this order: Plan del turno → INBOUND rates → OUTBOUND rates (TLC1 | QYY7 side by side)
+  function eosPNG(sh) {
+    const M = ratesModel(), S = 2, Wd = 1600, pad = 24, colW = (Wd - pad * 3) / 2, rowH = 34, headH = 34;
+    const F = '"Segoe UI", Roboto, Arial, sans-serif', P = planRows(sh);
+    const plans = CFG.nodes.map(wh => P.filter(x => x.wh === wh && x.target));
+    const rows = (wh, d) => { const m = M.find(x => x.wh === wh); if (!m || m.none) return []; const L = m[d].filter(x => (x.rate > 0) || (x.pct != null && x.pct > 0)); const tot = d === 'ib' ? m.ibT : null; if (tot && !L.some(x => /^IB Total$/i.test(x.raw))) L.push({ name: 'IB Total', raw: 'IB Total', rate: tot.rate, plan: tot.plan, pct: tot.pct, delta: tot.delta }); return L; };
+    const sec = [{ k: 'plan', title: t('eos_img_plan'), sub: '', n: Math.max(1, ...plans.map(x => x.length)) },
+      { k: 'ib', title: 'INBOUND', sub: t('eos_img_ib'), n: Math.max(1, ...CFG.nodes.map(w => rows(w, 'ib').length)) },
+      { k: 'ob', title: 'OUTBOUND', sub: t('eos_img_ob'), n: Math.max(1, ...CFG.nodes.map(w => rows(w, 'ob').length)) }];
+    let Ht = 110; sec.forEach(s => { Ht += 62 + 46 + headH + s.n * rowH + 22; }); Ht += 30;
+    const cv = document.createElement('canvas'); cv.width = Wd * S; cv.height = Ht * S; const c = cv.getContext('2d'); c.scale(S, S);
+    const rr = (x, y, w, h, r, fill, stroke) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.5; c.stroke(); } };
+    const tx = (s, x, y, o) => { o = o || {}; c.font = `${o.w || 400} ${o.s || 16}px ${F}`; c.fillStyle = o.c || '#eef1f6'; c.textAlign = o.a || 'left'; c.textBaseline = 'middle'; c.fillText(String(s), x, y); };
+    const tw = (s, sz, w) => { c.font = `${w || 400} ${sz}px ${F}`; return c.measureText(String(s)).width; };
+    const col = p => ({ g: '#32d74b', y: '#ffb340', r: '#ff5a50' }[pctCls(p)] || '#99a2b3'), bg = p => ({ g: 'rgba(50,215,75,.18)', y: 'rgba(255,179,64,.2)', r: 'rgba(255,69,58,.22)' }[pctCls(p)] || 'rgba(255,255,255,.08)');
+    const pill = (p, xr, y) => { const s = fmtPct(p), w = Math.max(84, tw(s, 15, 700) + 22); rr(xr - w, y - 13, w, 26, 13, bg(p)); tx(s, xr - w / 2, y, { w: 700, s: 15, c: col(p), a: 'center' }); };
+    const N = v => v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
+    const NC = '#a78bfa';   // node accent (TLC1 blue, QYY7 purple)
+    c.fillStyle = '#0b0f16'; c.fillRect(0, 0, Wd, Ht);
+    tx('EOS · ' + CFG.nodes.join(' / '), pad, 36, { w: 800, s: 30 });
+    tx('Turno ' + (sh.type === 'day' ? 'Día' : 'Noche') + ' · ' + dmy(sh.start) + ' ' + hm(sh.start) + ' – ' + dmy(sh.end) + ' ' + hm(sh.end) + '   ·   Actualizado ' + (STATE.last ? hm(new Date(STATE.last)) : '—'), pad, 72, { s: 16, c: '#99a2b3' });
+    let lx = Wd - pad; [[`< ${CFG.yellow}%`, '#ff5a50'], [`≥ ${CFG.yellow}%`, '#ffb340'], [`≥ ${CFG.green}%`, '#32d74b']].forEach(([l, cc]) => { tx(l, lx, 36, { s: 15, c: '#c9d1dd', a: 'right' }); lx -= tw(l, 15) + 10; c.beginPath(); c.arc(lx - 6, 36, 6, 0, Math.PI * 2); c.fillStyle = cc; c.fill(); lx -= 30; });
+    tx('IB = Inbound', Wd - pad - 160, 72, { s: 15, c: RAW_IB, w: 700, a: 'right' }); tx('OB = Outbound', Wd - pad, 72, { s: 15, c: RAW_OB, w: 700, a: 'right' });
+    let y = 110;
+    sec.forEach(s => {
+      const ac = s.k === 'ib' ? RAW_IB : s.k === 'ob' ? RAW_OB : '#5aa0ff', boxH = 46 + headH + s.n * rowH + 12;
+      rr(pad - 8, y - 6, Wd - pad * 2 + 16, 62 + boxH + 6, 16, 'rgba(255,255,255,.02)', /^#[0-9a-f]{6}$/i.test(ac) ? ac + '66' : 'rgba(255,255,255,.15)');
+      tx(s.title, pad + 8, y + 22, { w: 900, s: 26, c: '#ffffff' }); if (s.sub) tx(s.sub, pad + 8 + tw(s.title, 26, 900) + 16, y + 24, { s: 15, c: '#99a2b3' });
+      y += 56;
+      CFG.nodes.forEach((wh, k) => {
+        const x = pad + k * (colW + pad), nc = k ? NC : '#5aa0ff';
+        rr(x, y, colW, boxH, 12, '#141a24', 'rgba(255,255,255,.08)'); c.fillStyle = nc; c.fillRect(x + 14, y + 14, 4, 20); tx(wh, x + 26, y + 24, { w: 800, s: 19 });
+        const hy = y + 46 + headH / 2;
+        if (s.k === 'plan') {
+          const X = [x + 16, x + colW * .40, x + colW * .55, x + colW * .70, x + colW * .83, x + colW - 14];
+          [['Flujo', X[0], 'left'], ['Plan', X[1], 'right'], ['Esperado', X[2], 'right'], ['Actual', X[3], 'right'], ['Δ', X[4], 'right'], ['Status', X[5] - 42, 'center']].forEach(([l, xx, al]) => tx(l, xx, hy, { s: 14, c: '#99a2b3', a: al }));
+          c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(x + 12, y + 46 + headH - 1, colW - 24, 1);
+          const L = plans[k]; if (!L.length) tx('Sin datos', X[0], hy + rowH, { c: '#99a2b3' });
+          L.forEach((p, i) => { const yy = y + 46 + headH + i * rowH + rowH / 2, q = p.pace || {}, d = q.delta;
+            tx(p.label, X[0], yy, { s: 16, w: 600 }); tx(N(p.target), X[1], yy, { s: 16, a: 'right' }); tx(N(q.expected), X[2], yy, { s: 16, a: 'right' }); tx(N(p.actual), X[3], yy, { s: 16, a: 'right' });
+            if (d != null) { const dw = Math.max(80, tw((d >= 0 ? '+' : '') + N(d), 16, 700) + 16); rr(X[4] - dw + 6, yy - 14, dw, 28, 6, d >= 0 ? 'rgba(50,215,75,.14)' : 'rgba(255,69,58,.16)'); tx((d >= 0 ? '+' : '') + N(d), X[4], yy, { s: 16, w: 700, a: 'right', c: d >= 0 ? '#32d74b' : '#ff5a50' }); } else tx('—', X[4], yy, { a: 'right', c: '#99a2b3' });
+            pill(q.pct != null ? q.pct : (p.target ? (p.actual || 0) / p.target * 100 : null), X[5], yy); });
+        } else {
+          const X = [x + 16, x + colW * .55, x + colW * .66, x + colW * .78, x + colW - 14];
+          [['Proceso', X[0], 'left'], ['Rate', X[1], 'right'], ['Plan', X[2], 'right'], ['Var (h)', X[3], 'right'], ['% Plan', X[4] - 46, 'center']].forEach(([l, xx, al]) => tx(l, xx, hy, { s: 14, c: '#99a2b3', a: al }));
+          c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(x + 12, y + 46 + headH - 1, colW - 24, 1);
+          const L = rows(wh, s.k); if (!L.length) tx('Sin datos', X[0], hy + rowH, { c: '#99a2b3' });
+          L.forEach((r, i) => { const yy = y + 46 + headH + i * rowH + rowH / 2, tot = /total$/i.test(r.raw) && /^IB Total$/i.test(r.raw);
+            if (i % 2) { c.fillStyle = 'rgba(255,255,255,.03)'; c.fillRect(x + 8, yy - rowH / 2, colW - 16, rowH); }
+            let nm = r.name; while (tw(nm, 16, 600) > X[1] - X[0] - 70 && nm.length > 4) nm = nm.slice(0, -1); if (nm !== r.name) nm += '…';
+            tx(nm, X[0], yy, { s: 16, w: tot ? 800 : 600 }); tx(N(r.rate), X[1], yy, { s: 16, a: 'right' }); tx(r.plan ? N(r.plan) : '—', X[2], yy, { s: 16, a: 'right', c: r.plan ? '#eef1f6' : '#99a2b3' });
+            tx(r.delta == null ? '—' : (r.delta >= 0 ? '+' : '') + Number(r.delta).toFixed(2), X[3], yy, { s: 16, a: 'right', c: r.delta == null ? '#99a2b3' : r.delta >= 0 ? '#cfe9d6' : '#ffb4ae' });
+            if (r.plan) { pill(r.pct, X[4], yy); c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(X[4] - 92, yy + 14, 92, 3); c.fillStyle = col(r.pct); c.fillRect(X[4] - 92, yy + 14, 92 * Math.min(1, (r.pct || 0) / 100), 3); }
+            else tx('—', X[4] - 46, yy, { c: '#99a2b3', a: 'center' }); });
+        }
+      });
+      y += boxH + 22;
+    });
+    tx(CFG.nodes.join(' / ') + ' ' + t('title') + ' · ' + AUTHOR.split(' (')[0], Wd - pad, Ht - 14, { s: 12, c: '#6b7586', a: 'right' });
+    return cv;
+  }
+
   const ratesBase = RENDER.rates;
   RENDER.rates = function (sh) {
     const v = UI.ratesView || 'fit';
@@ -3380,9 +3444,9 @@
    * 13f. v1.5 — ONE-CLICK EOS REPORT (Slack text, Mexican Spanish, numbers filled in automatically)
    * ===================================================================== */
   const EOS_WIP = ['Jaulas para estiba', 'Jaulas Pick', 'Pallets Sort', 'Pallets en estaciones de recibo', 'Tarimas etiquetadas para CtC', 'Jaulas para dock'];
-  const EOS_DEF = () => ({ aa: '', ls: '', pa: '', ps: '', tin: '', tout: '', late: '', dest: '', wip: {}, wipx: '', ib: '', ob: '', dock: '', bridge: '', ibBridge: '', obBridge: '', q_empty: '', q_full: '', q_pend: '',
-    inc: { mgr: true, rates: true, plan: true, stg: true, cpt: true, top: false, img: true } });
-  function getEosR(sh) { const d = EOS_DEF(), s = store.get('eosr_' + sh.key, {}) || {}; const r = Object.assign(d, s, { wip: Object.assign({}, s.wip || {}), inc: Object.assign(d.inc, s.inc || {}) }); if (r.bridge && !r.obBridge) { r.obBridge = r.bridge; r.bridge = ''; } return r; }
+  const EOS_DEF = () => ({ aa: '', ls: '', pa: '', ps: '', tin: '', tout: '', late: '', dest: '', wip: {}, wipx: '', ib: '', ob: '', pick: '', dock: '', bridge: '', ibBridge: '', obBridge: '', q_empty: '', q_full: '', q_pend: '',
+    inc: { mgr: true, rates: false, plan: false, stg: true, cpt: true, top: false, img: true, tot: true } });
+  function getEosR(sh) { const d = EOS_DEF(), s = store.get('eosr_' + sh.key, {}) || {}; if (s.inc && !s.incV) { delete s.inc.rates; delete s.inc.plan; s.incV = 41; } const r = Object.assign(d, s, { wip: Object.assign({}, s.wip || {}), inc: Object.assign(d.inc, s.inc || {}) }); if (r.bridge && !r.obBridge) { r.obBridge = r.bridge; r.bridge = ''; } return r; }
   const setEosR = (sh, v) => store.set('eosr_' + sh.key, v);
   const dmy = d => pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
   const nlines = s => String(s == null ? '' : s).split(/\r?\n/).map(x => x.replace(/\s+$/, '')).filter(x => x.trim());
@@ -3451,8 +3515,8 @@
     res.forEach((r, i) => { r.ch.forEach(c => changes.push(t('pl_line') + ' ' + (i + 1) + ': ' + c)); if (r.en) english.push(i + 1); });
     return { text: res.map(r => r.out).filter(Boolean).join('\n'), changes, english, same: res.map(r => r.out).join('\n') === lines.map(x => x.trim()).join('\n') };
   }
-  const NOTE_FIELDS = ['ib', 'ibBridge', 'ob', 'dock', 'obBridge'];
-  const noteLabel = id => ({ ib: t('eos_notes_ib'), ibBridge: 'Bridge Inbound', ob: t('eos_notes_ob'), dock: 'Dock TLC1', obBridge: 'Bridge Outbound' }[id] || id);
+  const NOTE_FIELDS = ['ib', 'ibBridge', 'pick', 'ob', 'dock', 'obBridge'];
+  const noteLabel = id => ({ ib: t('eos_notes_ib'), ibBridge: 'Bridge Inbound', ob: t('eos_notes_ob'), dock: 'Dock TLC1', obBridge: 'Bridge Outbound', pick: 'Pick' }[id] || id);
   function reviewAll(sh) { const r = getEosR(sh), out = {}; NOTE_FIELDS.forEach(id => { if (!nlines(r[id]).length) return; const p = polishText(r[id]); if (!p.same || p.english.length) out[id] = p; }); return out; }
   function quickPrompt(sh) {
     const r = getEosR(sh), parts = NOTE_FIELDS.filter(id => nlines(r[id]).length).map(id => noteLabel(id) + ':\n' + nlines(r[id]).join('\n'));
@@ -3538,7 +3602,7 @@
   const dataToBlob = (d, type) => new Promise(res => { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; cv.getContext('2d').drawImage(im, 0, 0); cv.toBlob(res, type || 'image/png'); }; im.src = d; });
   function sendImages(sh) {  // [{name, get: () => Promise<Blob png>}]
     const r = getEosR(sh), out = [];
-    if (r.inc.img !== false) out.push({ name: 'Rates', get: () => new Promise(res => ratesPNG(sh).toBlob(res, 'image/png')) });
+    if (r.inc.img !== false) out.push({ name: 'Plan + Rates', get: () => new Promise(res => eosPNG(sh).toBlob(res, 'image/png')) });
     if (r.inc.tot !== false && totLog(sh).length) out.push({ name: 'TOT', get: () => new Promise(res => totPNG(sh).toBlob(res, 'image/png')) });
     getImgs(sh).forEach(x => out.push({ name: x.name, get: () => dataToBlob(x.data, 'image/png') }));
     return out;
@@ -3588,6 +3652,7 @@
     const opened = slackOpen();
     STATE.pop = 'eosGuide'; STATE.sendOpened = opened; renderPop(sh);
   }
+  POP.eosImg = () => ({ title: '📊 ' + t('eos_img_name'), html: `<img src="${STATE.eosPrev || ''}" style="width:100%;border-radius:10px">` });
   POP.eosReview = sh => {
     const rv = STATE.review || {}, ids = Object.keys(rv);
     return { title: '✔ ' + t('pl_review_title'), html: `<div class="hint">${t('pl_review_hint')}</div>` + ids.map(id => { const p = rv[id], cur = getEosR(sh)[id];
@@ -3606,15 +3671,17 @@
       ${wh ? `<div class="card" style="margin-top:.6em"><h3>⚡ Webhook</h3><div class="hint">${t('slack_wh_note')}</div><button data-act="eosWebhook">📤 ${t('slack_wh_send')}</button></div>` : ''}` };
   };
   function eosText(sh) {
+    // v1.41 — same order as the team template: title → head count → inbound → WIP → outbound (pick, dock) → stages → notes IB + bridge → notes OB + dock + bridge
     const r = getEosR(sh), a = eosAuto(sh), o = [], warn = [], H = s => o.push('', '*' + s + '*');
+    const N = v => v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
     const tipo = sh.type === 'day' ? 'Día' : 'Noche';
-    o.push('*FECHA:* ' + dmy(sh.date), '*SITIO:* ' + CFG.nodes.join(' / '), '*REPORTE:* EOS Turno ' + tipo + ' ' + dmy(sh.start) + ' ' + hm(sh.start) + ' - ' + dmy(sh.end) + ' ' + hm(sh.end));
-    // ===== NUMBERS =====
-    H('ASISTENCIA');
+    o.push('*EOS - Turno ' + tipo + ' ' + dmy(sh.start) + ' ' + hm(sh.start) + ' - ' + dmy(sh.end) + ' ' + hm(sh.end) + '*', '*FECHA:* ' + dmy(sh.date) + ' | *SITIO:* ' + CFG.nodes.join(' / '));
+    // HEAD COUNT
+    H('HEAD COUNT');
     const aa = pickV(r.aa, a.aa); if (blank(aa)) warn.push(t('eos_w_aa'));
-    o.push('• Total: ' + dv(aa) + ' AA' + (a.ib != null && blank(r.aa) ? ' (IB ' + a.ib + ' / OB ' + a.ob + (a.other ? ' / Otros ' + a.other : '') + ')' : ''));
+    o.push('• ' + dv(aa) + ' AA' + (a.ib != null && blank(r.aa) ? ' (IB ' + a.ib + ' / OB ' + a.ob + (a.other ? ' / Otros ' + a.other : '') + ')' : ''));
+    o.push('• ' + dv(pickV(r.ls, 0)) + ' LS ICQA', '• ' + dv(pickV(r.pa, a.pa)) + ' PA', '• ' + dv(pickV(r.ps, a.ps)) + ' PS');
     if (a.hc.ib != null || a.hc.ob != null) o.push('• HC planeado: ' + Math.round((a.hc.ib || 0) + (a.hc.ob || 0)) + ' (IB ' + fmt(a.hc.ib) + ' / OB ' + fmt(a.hc.ob) + ')');
-    o.push('• LS ICQA: ' + dv(pickV(r.ls, 0)), '• PA: ' + dv(pickV(r.pa, a.pa)), '• PS: ' + dv(pickV(r.ps, a.ps)));
     if (r.inc.mgr !== false && DATA.roster) {
       const M = mgrModel(sh).filter(g => g.name !== '—' && (g.exp || g.ck));
       if (M.length) {
@@ -3631,44 +3698,45 @@
       const ls = [];
       CFG.nodes.forEach(wh => { const pp = DATA.ppr[wh]; if (!pp) return; const ib = findItem(pp.items, 'IB Total'), pr = pp.prod || {};
         ls.push('• ' + wh + ' — IB: ' + fmtPct(ib && ib.pct) + ' | OB (DA): ' + fmtPct(pr.DA && pr.DA.pct) + ' | Throughput: ' + fmtPct(pr.THROUGHPUT && pr.THROUGHPUT.pct)); });
-      if (ls.length) { H('RATES (% AL PLAN)'); o.push(...ls); } else warn.push(t('eos_w_data'));
+      if (ls.length) { H('RATES (% AL PLAN)'); o.push(...ls); }
     }
     if (r.inc.plan) {
       const rows = planRows(sh).filter(x => x.target);
-      if (rows.length) { H('PLAN VS REAL'); rows.forEach(x => o.push('• ' + x.label + ' (' + x.wh + '): ' + fmt(x.actual) + ' / ' + fmt(x.target) + ' — ' + fmtPct(x.pace ? x.pace.pct : null) + ' — ' + ((x.actual || 0) >= x.target ? 'Cumplido' : 'No cumplido'))); }
+      if (rows.length) { H('PLAN VS REAL'); rows.forEach(x => o.push('• ' + x.label + ' (' + x.wh + '): ' + N(x.actual) + ' / ' + N(x.target) + ' — ' + fmtPct(x.pace ? x.pace.pct : null))); }
     }
+    // INBOUND
     H('INBOUND');
-    const tin = nlines(r.tin);
-    o.push('• Unidades recibidas: ' + dv(a.recv == null ? '' : fmt(a.recv)), '• Unidades estibadas (QYY7): ' + dv(a.stow == null ? '' : fmt(a.stow)) + (a.stow != null && a.stowUnit === 'CAJAS' ? ' cajas' : ''), '• Camiones descargados: ' + tin.length);
-    tin.forEach(x => o.push('   ' + x.trim()));
+    const tin = nlines(r.tin).map(x => x.trim()), ti = tin.filter(x => /QYY7/i.test(x)).length;
+    o.push('• Unidades recibidas: ' + N(a.recv) + ' UNIDADES', '• Unidades estibadas (QYY7): ' + N(a.stow) + ' ' + (a.stowUnit === 'CAJAS' ? 'CAJAS' : 'UNIDADES'));
+    o.push('• Camiones descargados: ' + tin.length + (tin.length ? ' (' + ti + ' TI y ' + (tin.length - ti) + ' NVF)' : ''));
+    tin.forEach(x => o.push('   ' + x));
+    // WIP (one section: next shift + QYY7 cages)
+    const wip = EOS_WIP.filter(l => !blank(r.wip[l])).map(l => '• ' + l + ': ' + String(r.wip[l]).trim())
+      .concat(!blank(r.q_empty) ? ['• Jaulas vacías QYY7: ' + r.q_empty] : [], !blank(r.q_full) ? ['• Jaulas con mercancía QYY7: ' + r.q_full] : [], !blank(r.q_pend) ? ['• Pendientes QYY7: ' + r.q_pend] : [], bullets(r.wipx));
+    H('WIP SIGUIENTE TURNO'); if (wip.length) o.push(...wip); else { o.push('• —'); warn.push(t('eos_w_wip')); }
+    // OUTBOUND
     H('OUTBOUND');
-    o.push('*Sort*');
-    if (a.sort) o.push('• RC Sort: ' + fmt(a.sort.vol) + ' unidades | Rate ' + fmt(a.sort.rate, 1) + (a.sort.plan ? ' / Plan ' + fmt(a.sort.plan, 1) + ' (' + fmtPct(a.sort.pct) + ')' : ''));
-    if (r.inc.cpt && a.pickPend != null) o.push('• Pendiente de pick QYY7 (Rodeo, próximas ' + CFG.cpt.windowH + ' h): ' + fmt(a.pickPend) + ' unidades');
-    const wip = EOS_WIP.filter(l => !blank(r.wip[l])).map(l => '• ' + l + ': ' + String(r.wip[l]).trim()).concat(bullets(r.wipx));
-    if (wip.length) { o.push('*WIP pendiente*'); o.push(...wip); } else warn.push(t('eos_w_wip'));
+    o.push('*Pick*');
+    if (r.inc.cpt && a.pickPend != null) o.push('• Pendiente de pick QYY7 (próximas ' + CFG.cpt.windowH + ' h): ' + N(a.pickPend) + ' unidades');
+    if (nlines(r.pick).length) o.push(...bullets(r.pick)); else if (!(r.inc.cpt && a.pickPend != null)) o.push('• —');
     const outs = parseOut(r.tout), pal = outs.reduce((s, x) => s + (x.pal || 0), 0), noPal = outs.map((x, i) => x.pal == null ? i + 1 : 0).filter(Boolean), noDest = outs.map((x, i) => /\?/.test(x.route) ? i + 1 : 0).filter(Boolean);
-    H('TRANSFER OUT');
-    o.push('• Unidades late: ' + dv(r.late), '• Cambios de destino: ' + dv(r.dest), '• Camiones cargados: ' + outs.length, '• Total de pallets: ' + pal);
-    if (outs.length) {
-      H('Camiones cargados (Ruta | VRID | Pallets)');
-      outs.forEach((x, i) => o.push((i + 1) + '. ' + x.route + ' | ' + dv(x.vrid) + ' | ' + (x.pal == null ? '—' : x.pal)));
-      o.push('*TOTAL: ' + pal + ' pallets*');
-    } else warn.push(t('eos_w_out'));
+    o.push('*Dock*', '• Cargamos ' + outs.length + ' OB' + (pal ? ' | ' + pal + ' pallets' : ''));
+    outs.forEach((x, i) => o.push((i + 1) + '. ' + x.route + ' | ' + dv(x.vrid) + (x.pal == null ? '' : ' | ' + x.pal)));
+    if (!blank(r.late)) o.push('• Unidades late: ' + r.late); if (!blank(r.dest)) o.push('• Cambios de destino: ' + r.dest);
+    if (!outs.length) warn.push(t('eos_w_out'));
     if (noPal.length) warn.push(t('eos_w_pal', { l: noPal.join(', ') }));
     if (noDest.length) warn.push(t('eos_w_dest', { l: noDest.join(', ') }));
+    // STAGES
     if (r.inc.stg && DATA.stg) ['TLC1', 'QYY7'].forEach(n => {
       const ds = Object.keys(DATA.stg).filter(d => DATA.stg[d][n] != null); if (!ds.length) return;
       H('STAGE OUTBOUND ' + n); ds.forEach(d => o.push('• ' + n + ' → ' + d + ': ' + DATA.stg[d][n]));
     });
-    H('QYY7');
-    o.push('• Jaulas vacías: ' + dv(r.q_empty), '• Jaulas con mercancía: ' + dv(r.q_full), '• Pendientes: ' + dv(r.q_pend));
     if (r.inc.top) {
       const bl = sh.blocks.filter(b => +b.start <= Date.now());
       if (bl.length) { H('MEJORES AA POR BLOQUE');
         bl.forEach(b => { o.push('_' + b.label + '_'); rankTop(CFG.site, b.i).filter(p => p.list.length).forEach(p => o.push('• ' + dn(p.name) + ': ' + p.list.slice(0, 3).map((e, i) => (i + 1) + ') ' + (fmtName(e.name) || e.id) + ' (' + (loginOf(e.id) || e.id) + ') ' + fmt(e.rate, 1) + ' ' + p.metric).join(' · '))); }); }
     }
-    // ===== NOTES (bottom) =====
+    // NOTES (bottom)
     H('NOTAS INBOUND');
     if (nlines(r.ib).length) o.push(...bullets(r.ib)); else { o.push('• —'); warn.push(t('eos_w_ib')); }
     bridgeLines(o, 'Bridge Inbound', r.ibBridge);
@@ -3679,6 +3747,7 @@
     const eng = NOTE_FIELDS.filter(id => nlines(r[id]).some(l => polishLine(l).en)); if (eng.length) warn.push(t('eos_w_en2', { f: eng.map(noteLabel).join(', ') }));
     return { text: o.join('\n').replace(/\n{3,}/g, '\n\n'), warn, outs, pal, tin: tin.length };
   }
+
   function eosReportUI(sh) {
     const r = getEosR(sh), a = eosAuto(sh), res = eosText(sh), imgs = getImgs(sh);
     const I = (id, ph, w) => `<input data-inp="eosr" data-id="${id}" value="${esc(r[id])}" placeholder="${esc(ph == null ? '' : ph)}" style="width:${w || 7}em">`;
@@ -3687,30 +3756,37 @@
     const auto = v => `<span class="src">${t('eos_auto')}: ${v == null || v === '' ? '—' : v}</span>`;
     const ch = String((CFG.slack || {}).channel || '').trim();
     const step = STATE.eosStep === sh.key;
-    let o = `<div class="chips"><button data-act="eosSend" class="send">🚀 ${t('slack_send')}</button><button data-act="eosCopyAll" class="on${step ? ' blink' : ''}" title="${esc(t('eos_all_h'))}">${step ? '🖼 ' + t('eos_all2') : '📋 ' + t('eos_all1')}</button><button data-act="eosDlAll" title="${esc(t('eos_dl_h'))}">⬇ ${t('eos_dl_all')}</button><button data-act="eosImgAll" title="${esc(t('eos_img_h'))}">🖼 ${t('eos_img_all')}</button><button data-act="eosCopy">📋 ${t('eos_copy')}</button><button data-act="eosReviewOpen">✨ ${t('pl_review_all')}</button><button data-act="eosTxt">⬇ .txt</button><button data-act="eosReset">↺ ${t('eos_reset')}</button>
+    const sec = (n, ic, title, cls) => `<div class="eosn ${cls || ''}"><span class="eosnum">${n}</span><b>${ic} ${title}</b></div>`;
+    let o = `<div class="eosbar"><button data-act="eosCopyAll" class="big on${step ? ' blink' : ''}" title="${esc(t('eos_all_h'))}">${step ? '🖼 ' + t('eos_all2') : '📋 ' + t('eos_all1')}</button><button data-act="eosDlAll" class="big" title="${esc(t('eos_dl_h'))}">⬇ ${t('eos_dl_all')}</button><button data-act="eosSend" class="send">🚀 ${t('slack_send')}</button><button data-act="eosReviewOpen">✨ ${t('pl_review_all')}</button>
+      <span class="mut">|</span><button data-act="eosCopy" class="sm">📋 ${t('eos_only_text')}</button><button data-act="eosImgAll" class="sm">🖼 ${t('eos_only_img')}</button><button data-act="eosReset" class="sm">↺ ${t('eos_reset')}</button>
       ${ch ? `<span class="tag mut" title="${esc(ch)}">💬 ${esc((CFG.slack || {}).name || t('slack_chan_set'))}</span>` : `<button data-act="tab" data-v="settings" class="sm">⚙ ${t('slack_set')}</button>`}</div>
-      <div class="chips"><span class="mut sm">${t('eos_include')}:</span>${CB('mgr', t('view_mgr'))}${CB('rates', t('tab_rates'))}${CB('plan', t('tab_plan'))}${CB('stg', 'Stages')}${CB('cpt', 'Pick QYY7')}${CB('top', t('tab_top'))}${CB('img', t('img_rates'))}</div><div class="hint">${t('eos_hint2')}</div>`;
+      <div class="hint">${t('eos_hint3')}</div>
+      <details class="sm" style="margin:.2em 0 .5em"><summary>⚙ ${t('eos_include')}</summary><div class="chips" style="margin-top:.3em">${CB('mgr', t('view_mgr'))}${CB('stg', 'Stages')}${CB('cpt', 'Pick QYY7')}${CB('img', t('eos_img_name'))}${CB('tot', 'TOT')}${CB('rates', t('tab_rates') + ' (' + t('eos_in_text') + ')')}${CB('plan', t('tab_plan') + ' (' + t('eos_in_text') + ')')}${CB('top', t('tab_top'))}</div></details>`;
     o += `<div class="eosw"><div class="eosf">`;
-    o += `<div class="card"><h3>👥 ${t('attendance')}</h3><div class="eosr"><label>AA ${I('aa', a.aa)}${auto(a.aa != null ? a.aa + ' (IB ' + a.ib + ' / OB ' + a.ob + ')' : '')}</label>
-      <label>LS ICQA ${I('ls', 0, 4)}</label><label>PA ${I('pa', a.pa, 4)}${auto(a.pa)}</label><label>PS ${I('ps', a.ps, 4)}${auto(a.ps)}</label></div></div>`;
-    o += `<div class="card ib"><h3 class="c-ib">📥 Inbound · ${t('eos_numbers')}</h3><div class="sm">${t('eos_received')}: <b>${dv(a.recv == null ? '' : fmt(a.recv))}</b> · ${t('eos_stowed')}: <b>${dv(a.stow == null ? '' : fmt(a.stow))}</b></div>
-      <label class="col1">${t('eos_trucks_in')} <span class="pill p-na sm" style="min-width:auto">${res.tin}</span></label>${TA('tin', t('eos_one_per_line'), 3)}</div>`;
-    o += `<div class="card ob"><h3 class="c-ob">📤 Outbound / Transfer Out · ${t('eos_numbers')}</h3>
-      <label class="col1">${t('eos_trucks_out')} <span class="pill p-na sm" style="min-width:auto">${res.outs.length}</span> <span class="pill p-na sm" style="min-width:auto">${res.pal} pallets</span></label>${TA('tout', 'TLC1->GDL1 | 115FWV91J | 12', 4)}
+    o += `<div class="card">${sec(1, '👥', 'HEAD COUNT')}<div class="eosr"><label>AA ${I('aa', a.aa)}${auto(a.aa != null ? a.aa + ' (IB ' + a.ib + ' / OB ' + a.ob + ')' : '')}</label>
+      <label>LS ICQA ${I('ls', 0, 4)}</label><label>PA ${I('pa', a.pa, 4)}${auto(a.pa)}</label><label>PS ${I('ps', a.ps, 4)}${auto(a.ps)}</label></div>
+      <div class="sm mut" style="margin-top:.3em">${r.inc.mgr !== false ? '✔ ' + t('eos_mgr_auto') : ''}</div></div>`;
+    o += `<div class="card ib">${sec(2, '📥', 'INBOUND', 'c-ib')}<div class="sm">${t('eos_received')}: <b>${dv(a.recv == null ? '' : fmt(a.recv))}</b> · ${t('eos_stowed')}: <b>${dv(a.stow == null ? '' : fmt(a.stow))}</b> <span class="src">${t('eos_auto')}</span></div>
+      <label class="col1">${t('eos_trucks_in')} <span class="pill p-na sm" style="min-width:auto">${res.tin}</span> <span class="mut sm">${t('eos_ti_hint')}</span></label>${TA('tin', t('eos_one_per_line'), 3)}</div>`;
+    o += `<div class="card">${sec(3, '📦', 'WIP SIGUIENTE TURNO')}<div class="eosr">${EOS_WIP.map(l => `<label>${esc(l)} <input data-inp="eoswip" data-id="${esc(l)}" value="${esc(r.wip[l] || '')}" style="width:5em"></label>`).join('')}
+      <label>${t('eos_q_empty')} ${I('q_empty', '', 5)}</label><label>${t('eos_q_full')} ${I('q_full', '', 5)}</label><label>${t('eos_q_pend')} ${I('q_pend', '', 10)}</label></div>
+      <label class="col1">${t('eos_wip_other')}</label>${TA('wipx', '', 2)}</div>`;
+    o += `<div class="card ob">${sec(4, '📤', 'OUTBOUND', 'c-ob')}
+      <label class="col1">Pick <span class="mut sm">${r.inc.cpt && a.pickPend != null ? t('eos_auto') + ': ' + fmt(a.pickPend) + ' ' + t('eos_units_pend') : ''}</span></label>${TA('pick', '', 2)}${noteTools('pick')}
+      <label class="col1">Dock — ${t('eos_trucks_out')} <span class="pill p-na sm" style="min-width:auto">${res.outs.length}</span> <span class="pill p-na sm" style="min-width:auto">${res.pal} pallets</span></label>${TA('tout', 'DD128 QYY7-TLC1/MEX6 VRID:113HGF4Q1 14', 4)}
       <details class="sm" ${UI.trkOpen ? 'open' : ''}><summary data-act="trkToggle">⚡ ${t('trk_auto')}</summary><div class="hint" style="margin:.3em 0">${t('trk_hint')}</div>
         <textarea id="tcc-trkpaste" rows="3" placeholder="${t('trk_ph')}"></textarea><div class="chips" style="margin-top:.3em"><button data-act="eosTrkParse" class="on">➕ ${t('trk_add')}</button><button data-act="eosTrkIdx">⟳ ${t('trk_idx')}</button><a class="vlink" href="${IDX_URL}" target="_blank" rel="noopener">IDX <span class="ext">↗</span></a><a class="vlink" href="https://trans-logistics.amazon.com/yms/shipclerk/#/yard?availability=false" target="_blank" rel="noopener">YMS <span class="ext">↗</span></a></div></details>
       <div class="eosr" style="margin-top:.4em"><label>${t('eos_late')} ${I('late', '', 6)}</label><label>${t('eos_dest')} ${I('dest', '', 6)}</label></div></div>`;
-    o += `<div class="card"><h3>📦 ${t('eos_wip')}</h3><div class="eosr">${EOS_WIP.map(l => `<label>${esc(l)} <input data-inp="eoswip" data-id="${esc(l)}" value="${esc(r.wip[l] || '')}" style="width:5em"></label>`).join('')}</div>
-      <label class="col1">${t('eos_wip_other')}</label>${TA('wipx', '', 2)}</div>`;
-    o += `<div class="card"><h3>🏭 QYY7</h3><div class="eosr"><label>${t('eos_q_empty')} ${I('q_empty', '', 5)}</label><label>${t('eos_q_full')} ${I('q_full', '', 5)}</label><label>${t('eos_q_pend')} ${I('q_pend', '', 10)}</label></div></div>`;
-    o += `<div class="card ib"><h3><span class="c-ib">📝 ${t('eos_notes_ib')}</span>${trBadge()}</h3><div class="hint" style="margin:0 0 .3em">${t('eos_lang_hint2')}</div>${TA('ib', t('eos_notes_hint'), 4)}${noteTools('ib')}
+    const stgN = DATA.stg ? ['TLC1', 'QYY7'].map(n => n + ': ' + Object.keys(DATA.stg).filter(d => DATA.stg[d][n] != null).length).join(' · ') : '—';
+    o += `<div class="card">${sec(5, '🚚', 'STAGE OUTBOUND TLC1 / QYY7')}<div class="sm">${r.inc.stg ? `✔ ${t('eos_stg_auto')} <b>${esc(stgN)}</b> ${t('eos_dest_n')}` : `<span class="mut">${t('eos_stg_off')}</span>`}</div></div>`;
+    o += `<div class="card ib">${sec(6, '📝', t('eos_notes_ib') + ' + Bridge', 'c-ib')}${trBadge()}<div class="hint" style="margin:0 0 .3em">${t('eos_lang_hint2')}</div>${TA('ib', t('eos_notes_hint'), 4)}${noteTools('ib')}
       <label class="col1">🌉 Bridge Inbound <span class="mut sm">${t('bridge_hint')}</span></label>${TA('ibBridge', '', 2)}${noteTools('ibBridge')}</div>`;
-    o += `<div class="card ob"><h3 class="c-ob">📝 ${t('eos_notes_ob')}</h3>${TA('ob', t('eos_notes_hint'), 4)}${noteTools('ob')}
+    o += `<div class="card ob">${sec(7, '📝', t('eos_notes_ob') + ' + Bridge', 'c-ob')}${TA('ob', t('eos_notes_hint'), 4)}${noteTools('ob')}
       <label class="col1">Dock TLC1</label>${TA('dock', '', 2)}${noteTools('dock')}
       <label class="col1">🌉 Bridge Outbound <span class="mut sm">${t('bridge_hint')}</span></label>${TA('obBridge', '', 2)}${noteTools('obBridge')}</div>`;
-    o += `<div class="card"><h3>🖼 ${t('img_title')} <span class="pill p-na sm" style="min-width:auto">${imgs.length + (r.inc.img !== false ? 1 : 0)}</span></h3>
+    o += `<div class="card">${sec(8, '🖼', t('img_title'))} <span class="pill p-na sm" style="min-width:auto">${sendImages(sh).length}</span>
       <div class="drop" data-drop="img" data-act="imgPick">📎 <b>${t('img_add')}</b><br><span class="sm">${t('img_drop')}</span></div><input type="file" id="tcc-eosimg" accept="image/*" multiple style="display:none">
-      <div class="thumbs">${r.inc.img !== false ? `<div class="th"><div class="thr">📈</div><span>${t('img_rates')} (auto)</span></div>` : ''}${totLog(sh).length ? `<div class="th" title="${esc(t('tot_log_h'))}"><div class="thr">⏱</div><span>TOT · ${totLog(sh).length} AA${totLog(sh).some(x => x.left > 0) ? ' ⚠' : ' ✔'}</span><button data-act="totLogClear" class="sm">✕</button></div>` : ''}${imgs.map((x, i) => `<div class="th"><img src="${x.data}" alt=""><span>${esc(x.name)}</span><button data-act="imgDel" data-v="${i}" class="sm">✕</button></div>`).join('')}</div></div>`;
+      <div class="thumbs">${r.inc.img !== false ? `<div class="th" data-act="eosImgView" title="${esc(t('eos_img_view'))}" style="cursor:zoom-in"><div class="thr">📊</div><span>${t('eos_img_name')} (auto)</span></div>` : ''}${totLog(sh).length ? `<div class="th" title="${esc(t('tot_log_h'))}"><div class="thr">⏱</div><span>TOT · ${totLog(sh).length} AA${totLog(sh).some(x => x.left > 0) ? ' ⚠' : ' ✔'}</span><button data-act="totLogClear" class="sm">✕</button></div>` : ''}${imgs.map((x, i) => `<div class="th"><img src="${x.data}" alt=""><span>${esc(x.name)}</span><button data-act="imgDel" data-v="${i}" class="sm">✕</button></div>`).join('')}</div></div>`;
     o += `</div><div class="eosp"><div class="card"><h3>👀 ${t('eos_preview')} <span class="tag mut">Slack · Español</span></h3><div id="tcc-eoswarn">${eosWarnHTML(res.warn)}</div><pre id="tcc-eospre" class="eospre">${esc(res.text)}</pre></div></div></div>`;
     return o;
   }
@@ -5269,6 +5345,7 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
       STATE.eosStep = null; render();
       try { const b = await allImagesBlob(sh); if (!b) return toast(t('no_data')); await copyBlob(b); toast('2/2 ✔ ' + t('eos_all_t2')); } catch (e) { toast(t('copy_img_fail')); }
     },
+    eosImgView: () => { try { const u = eosPNG(curShift()).toDataURL('image/png'); STATE.eosPrev = u; STATE.pop = 'eosImg'; renderPop(curShift()); } catch (e) { toast(e.message); } },
     eosImgAll: async () => { try { const b = await allImagesBlob(curShift()); if (!b) return toast(t('no_data')); await copyBlob(b); toast(t('img_copied')); } catch (e) { toast(t('copy_img_fail')); } },
     eosDlAll: async () => {
       const sh = curShift(), base = `EOS_${CFG.nodes.join('_')}_${sh.key}`;
