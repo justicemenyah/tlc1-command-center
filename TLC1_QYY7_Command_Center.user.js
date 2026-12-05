@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.25.1
+// @version      1.26.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere. Replaces: FCLM Employee Time Details - Hide Rows 1.7, Who edited? 4.0, FCLM Process Path Review 2.2, FCLM Job Level 1.0, Tot Batch Submission Tool 1.5.1, FCLM Intradays 3.4, FCLM Highlighter 2.0, Convert 24h to 12h 1.0, FCLM Roster Dashboard 1.3.0, OB FCLM Report 4.6, Rodeo CPT Monitor 4.1 / 4.1.2, TLC1 Inbound Hub Data Bridge 1.10.0.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/kwekutakyi/tlc1-command-center
@@ -79,7 +79,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.25.1';
+  const VERSION = '1.26.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -1686,7 +1686,9 @@
 .tcc-shift{display:flex;gap:.35em;align-items:center;cursor:default;flex:none}
 .tcc-hk{display:flex;gap:.35em;flex-wrap:nowrap;overflow:hidden;min-width:0;flex:1 1 auto}.tcc-sp{flex:0 0 0}
 .tcc-act{display:flex;gap:.25em;align-items:center;cursor:default;flex:none}#tcc-root .tcc-head button,#tcc-root .tcc-head select,#tcc-root .tcc-head input{padding:.25em .45em}
-#tcc-root .updbtn,#tcc-dock .updbtn{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important;font-weight:800;margin-right:.3em}
+#tcc-root .updbtn,#tcc-dock .updbtn{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important;font-weight:800;margin-right:.3em;animation:tccpulse 1.6s ease-in-out infinite}
+@keyframes tccpulse{50%{opacity:.75}}
+#tcc-root .updchk,#tcc-dock .updchk{font-size:.8em;opacity:.8;margin-right:.2em}
 #tcc-upd{color:var(--mut);font-size:.74em;margin-right:.2em;max-width:9.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tcc-tabs{display:flex;gap:.25em;padding:.4em .6em;border-bottom:1px solid var(--line);overflow-x:auto;background:#12151c}
 .tcc-tabs button{border-radius:999px!important;padding:.35em .85em!important}
@@ -2084,7 +2086,7 @@
     applyTheme();
     const s = STATE.shiftSel, sh = curShift();
     root.querySelector('.tcc-head').innerHTML =
-      `<div class="tcc-brand" title="${t('created_by')} ${AUTHOR}"><b>${esc(CFG.nodes.join(' / '))}</b><span>${t('title')}</span><span class="by">${t('by_short')} ${AUTHOR}</span></div>
+      `<div class="tcc-brand" title="${esc(t('title') + ' · ' + t('created_by') + ' ' + AUTHOR + ' · v' + VERSION)}"><b>${esc(CFG.nodes.join(' / '))}</b><span class="by">${esc(AUTHOR.split(' (')[0])}</span></div>
        <div class="tcc-shift"><select data-inp="shiftType" title="${t('shift_select')}">
          <option value="auto"${!s ? ' selected' : ''}>${t('auto')}</option><option value="prev">${t('prev_shift')}</option>
          <option value="day"${s && s.type === 'day' ? ' selected' : ''}>${t('day')}</option><option value="night"${s && s.type === 'night' ? ' selected' : ''}>${t('night')}</option></select>
@@ -2093,13 +2095,14 @@
        <div class="tcc-act"><span id="tcc-updb"></span><span id="tcc-upd"></span>
          <button data-act="linksPop" title="${t('tab_links')}">🔗</button><button data-act="tvOpen" title="${t('tv_view')}">📺</button><button data-act="simple" class="${UI.simple ? 'on' : ''}" title="${UI.simple ? t('full_mode') : t('simple_mode')}">◐</button><button data-act="tab" data-v="settings" class="${UI.tab === 'settings' ? 'on' : ''}" title="${t('tab_settings')}">⚙</button>
          <button data-act="refresh" title="${t('refresh')}">⟳</button>
-         <button data-act="theme" title="${t('theme_toggle')}">${isLight() ? '🌙' : '☀️'}</button><button data-act="lang" title="${t('language')}"><b style="opacity:${CFG.lang === 'en' ? 1 : .45}">EN</b> | <b style="opacity:${CFG.lang === 'es' ? 1 : .45}">ES</b></button>
+         <button data-act="theme" title="${t('theme_toggle')}">${isLight() ? '🌙' : '☀️'}</button><button data-act="lang" title="${t('language')}"><b style="opacity:${CFG.lang === 'en' ? 1 : .45}">EN</b>|<b style="opacity:${CFG.lang === 'es' ? 1 : .45}">ES</b></button>
          <button data-act="zoom" data-v="-1" title="${t('zoom')}">A−</button><button data-act="zoom" data-v="1" title="${t('zoom')}">A+</button>
          ${IS_FULL ? '' : `<button data-act="openTab" title="${t('open_tab')}">⧉</button>`}
          <button data-act="openWin" title="${t('open_window')}">🗗</button>
          ${IS_FULL ? '' : `<button data-act="max" title="${UI.max ? t('restore') : t('maximize')}">${UI.max ? '❐' : '▢'}</button><button data-act="min" title="${t('minimize')}">—</button>`}
        </div>`;
     root.querySelector('.tcc-head').innerHTML = markAdv(root.querySelector('.tcc-head').innerHTML);
+    setTimeout(() => { paintUpd(); fitRows(); }, 0);
     const _lg = `<span class="iblg" data-act="pop" data-v="colors" title="${esc(t('col_open'))}">🎨 <i style="background:var(--ibs)"></i><b class="c-ib">IB</b> Inbound <i style="background:var(--obs);margin-left:.6em"></i><b class="c-ob">OB</b> Outbound</span>`;
     root.querySelector('.tcc-tabs').innerHTML = _lg + TABS.map(k => `<button data-act="tab" data-v="${k}" class="${UI.tab === k ? 'on' : ''}">${TAB_ICON[k]} ${t('tab_' + k)}</button>`).join('');
     updateHead();
@@ -4153,7 +4156,7 @@
   const tm = d => CFG.time12 ? ((d.getHours() % 12 || 12) + (d.getMinutes() ? ':' + pad(d.getMinutes()) : '') + (d.getHours() < 12 ? 'a' : 'p')) : hm(d);
   function shiftBtnLabel(sh) {
     const d = sh.date, dw = (DOW[CFG.lang] || DOW.en)[d.getDay()];
-    return `${sh.type === 'day' ? '☀️' : '🌙'} ${dw} ${pad(d.getDate())}/${pad(d.getMonth() + 1)} · ${tm(sh.start)}–${tm(sh.end)}`;
+    return `${sh.type === 'day' ? '☀️' : '🌙'} ${dw} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}<span class="dkti"> · ${tm(sh.start)}–${tm(sh.end)}</span>`;
   }
   function dockShifts() {
     let cur = autoShift(new Date()); if (+cur.start > Date.now()) cur = prevShiftOf(cur);   // between 05:30 and 07:00 the day shift has not started yet
@@ -4190,7 +4193,7 @@
   }
   function applyIntraday(sh) {
     const a = sh.start, b = sh.end, sd = document.getElementById('startDateIntraday'), f = sd && sd.form;
-    toast(t('dk_loading') + ' ' + shiftBtnLabel(sh));
+    toast(t('dk_loading') + ' ' + shiftBtnLabel(sh).replace(/<[^>]+>/g, ''));
     if (f) {   // fill the visible form too, so you can see exactly what was asked
       const rb = f.querySelector('input[name=spanType][value=Intraday]') || [...f.querySelectorAll('input[name=spanType]')].find(x => /intraday/i.test(x.value)); if (rb) { rb.checked = true; rb.dispatchEvent(new Event('change', { bubbles: true })); }
       sd.value = ymd(a); const ed = document.getElementById('endDateIntraday'); if (ed) ed.value = ymd(b);
@@ -4297,7 +4300,7 @@
     } else if (root) root.classList.remove('bar');
     try { const pad = (dock.offsetHeight || 0) + ph + 6; document.body.style.paddingTop = pos === 'top' ? pad + 'px' : ''; document.body.style.paddingBottom = pos === 'bottom' ? pad + 'px' : ''; } catch (e) {}
   }
-  function renderDock() { if (!dock) return; dock.innerHTML = dockHTML(); applyTheme(); placeDock(); try { paintUpd(); } catch (e) {} }
+  function renderDock() { if (!dock) return; dock.innerHTML = dockHTML(); applyTheme(); placeDock(); try { paintUpd(); } catch (e) {} fitRows(); }
   function shiftDays(n) {                                        // Time Details: previous / next / today keeping the URL format
     const u = new URL(location.href), q = u.searchParams, keys = ['startTime', 'endTime', 'startDateDay', 'startDateIntraday', 'endDateIntraday', 'startDate', 'endDate'];
     const first = keys.map(k => q.get(k)).find(Boolean); if (!first) return toast('⛔ ' + t('no_data'));
@@ -4314,7 +4317,8 @@
       const b = e.target.closest('[data-dk]'); if (!b) return; e.preventDefault(); e.stopPropagation();
       const a = b.getAttribute('data-dk'), v = b.getAttribute('data-v');
       if (a === 'node') { if (v !== PAGE.wh) switchNode(v); return; }
-      if (a === 'updInstall') { if (STATE.upd) window.open(STATE.upd.url, '_blank'); return; }
+      if (a === 'updInstall') { if (STATE.upd) { window.open(STATE.upd.url, '_blank'); toast(t('upd_click')); } return; }
+      if (a === 'updCheck') { checkUpdate(true); return; }
       if (a === 'shift') { const s = dockShifts().find(x => x[0] === v); if (s) applyIntraday(s[3]); return; }
       if (a === 'pos') { CFG.dock.posBy = Object.assign({}, CFG.dock.posBy, { [PAGE.type]: v }); saveCfg(); renderDock(); if (root) applyGeom(); return; }
       if (a === 'drop') { if (!ensurePanel()) return toast(t('dk_no_panel')); UI.min = !UI.min; saveUI(); applyGeom(); if (!UI.min) render(); renderDock(); return; }
@@ -4503,6 +4507,16 @@
 #tcc-dock.dk-top .dksp,#tcc-dock.dk-bottom .dksp{display:none}#tcc-dock.dk-top .dkctl,#tcc-dock.dk-bottom .dkctl{order:99;margin-left:auto;padding-left:.5em}
 #tcc-dock.dk-top .dkg,#tcc-dock.dk-bottom .dkg{flex-wrap:nowrap;flex:0 0 auto}#tcc-dock.dk-top .dkkp,#tcc-dock.dk-bottom .dkkp{flex:0 0 auto}
 #tcc-dock.dk-top button,#tcc-dock.dk-bottom button{padding:.32em .65em;min-height:2.05em}#tcc-dock.dk-top .dkh,#tcc-dock.dk-bottom .dkh{flex:0 0 auto}
+
+/* v1.26 fit: no side scrolling */
+#tcc-root .tcc-head{overflow:hidden!important}#tcc-root .tcc-head>*{min-width:0}#tcc-root .tcc-hk{overflow:hidden}
+#tcc-root .tcc-head .tcc-act button{padding:.22em .38em}#tcc-root .tcc-brand .by{font-size:.62em!important;opacity:.7;display:inline!important}
+#tcc-root .tcc-head.fit1 #tcc-upd,#tcc-root .tcc-head.fit1 [data-act=openWin],#tcc-root .tcc-head.fit1 [data-act=openTab]{display:none!important}
+#tcc-root .tcc-head.fit2 .tcc-brand .by,#tcc-root .tcc-head.fit2 [data-act=zoom],#tcc-root .tcc-head.fit2 [data-act=tvOpen],#tcc-root .tcc-head.fit2 [data-act=simple]{display:none!important}
+#tcc-root .tcc-head.fit3 .tcc-hk .tag.mut,#tcc-root .tcc-head.fit3 [data-act=linksPop]{display:none!important}
+#tcc-dock.dk-top,#tcc-dock.dk-bottom{overflow:hidden!important}
+#tcc-dock.fit1 .dkti,#tcc-dock.fit1 .dkh b{display:none}#tcc-dock.fit2 .dkctl [data-dk=size],#tcc-dock.fit2 .dkctl [data-dk=barH],#tcc-dock.fit2 .dkk i{display:none}
+#tcc-dock.fit3 .dkctl [data-dk=pos]:not(.on),#tcc-dock.fit3 .dkkp .dkk:nth-child(n+4){display:none}
 #tcc-dock .dknow{color:#22c55e;font-size:.8em;margin-left:.15em}#tcc-dock button.on .dknow{color:#065f46}
 #tcc-dock::before{content:'';position:absolute;left:10px;right:10px;top:0;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--tcc-ib,#F26B00) 0 49%,var(--tcc-ob,#1F6FFF) 51% 100%);opacity:1}
 #tcc-dock .dkt,#tcc-dock .dkr{display:flex;flex-wrap:wrap;align-items:center;gap:.4em}#tcc-dock .dksp{flex:1}
@@ -4989,10 +5003,27 @@ dt.tcc-ei{color:#2563eb}
       onerror: () => { if (manual) toast('⛔ ' + t('upd_err')); }, ontimeout: () => { if (manual) toast('⛔ ' + t('upd_err')); } });
   }
   function paintUpd() {
-    const html = STATE.upd ? `<button data-act="updInstall" class="updbtn" title="${esc(t('upd_click'))}">⬆ ${t('upd_avail')} v${esc(STATE.upd.v)}</button>` : '';
+    const html = STATE.upd ? `<button data-act="updInstall" class="updbtn" title="${esc(t('upd_click'))}">⬆ ${t('upd_avail')} v${esc(STATE.upd.v)}</button>`
+      : `<button data-act="updCheck" class="updchk" title="${esc(t('upd_check') + ' — v' + VERSION)}">⬆ v${VERSION}</button>`;
     const el = root && root.querySelector('#tcc-updb'); if (el) el.innerHTML = html;
-    const d = typeof dock !== 'undefined' && dock && dock.querySelector('.dkupd'); if (d) d.innerHTML = html.replace('data-act="updInstall"', 'data-dk="updInstall"');
+    const d = typeof dock !== 'undefined' && dock && dock.querySelector('.dkupd'); if (d) d.innerHTML = html.replace(/data-act="(updInstall|updCheck)"/, 'data-dk="$1"');
+    fitRows();
   }
+  // v1.26: header + FCLM bar always fit the screen width — shrink text, then hide the less important parts
+  function fitRow(el, base, min) {
+    if (!el || !el.isConnected || !el.offsetWidth) return;
+    el.classList.remove('fit1', 'fit2', 'fit3'); el.style.fontSize = base + 'px';
+    let fs = base; const over = () => el.scrollWidth > el.clientWidth + 1;
+    while (over() && fs > min) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+    for (const c of ['fit1', 'fit2', 'fit3']) { if (!over()) break; el.classList.add(c); }
+  }
+  function fitRows() {
+    try {
+      if (root) { const hd = root.querySelector('.tcc-head'); if (hd) fitRow(hd, 13 * (CFG.zoom || 1), 9); }
+      if (typeof dock !== 'undefined' && dock && /dk-(top|bottom)/.test(dock.className)) fitRow(dock, 12.5 * clamp(+CFG.dock.scale || 1.1, 0.8, 1.8), 9);
+    } catch (e) {}
+  }
+  let fitT = 0; try { window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitRows, 120); }); } catch (e) {}
   function bootPanel() {
     if (root) return;
     if (IS_FULL) document.title = CFG.nodes.join(' / ') + ' ' + t('title') + (IS_TV ? ' · TV' : '');
