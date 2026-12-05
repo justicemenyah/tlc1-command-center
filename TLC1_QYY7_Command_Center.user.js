@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.29.0
+// @version      1.30.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere. Replaces: FCLM Employee Time Details - Hide Rows 1.7, Who edited? 4.0, FCLM Process Path Review 2.2, FCLM Job Level 1.0, Tot Batch Submission Tool 1.5.1, FCLM Intradays 3.4, FCLM Highlighter 2.0, Convert 24h to 12h 1.0, FCLM Roster Dashboard 1.3.0, OB FCLM Report 4.6, Rodeo CPT Monitor 4.1 / 4.1.2, TLC1 Inbound Hub Data Bridge 1.10.0.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/kwekutakyi/tlc1-command-center
@@ -79,7 +79,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.29.0';
+  const VERSION = '1.30.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -400,7 +400,7 @@
       dk_barh: 'Dashboard height (% of screen)', td_who_h: 'Show / hide who last edited each time segment', td_review_h: 'Open the time summary — click anywhere else to close', td_tot_h: 'Show / hide the TOT Quick Code panel (code many time-off-task bars at once)', td_wait: 'Time table not loaded yet — try again in a moment', td_close_h: 'click outside to close', we_none: 'No edited time segments on this page', tot_need: 'the edit time form (process list) was not found on this page', tot_none: 'panel could not be created', hl_mode: 'Process Path Rollup highlight', hl_goal: 'Green = goal met (≥100%) · Red = not met', hl_tiers: 'Green ≥95% · Yellow ≥85% · Red <85%', hl_off: 'Off',
       col_open: 'Change IB / OB colors', col_where: 'Colors are changed from the dashboard: click 🎨 in the header or the IB / OB legend.', col_hint2: 'Pick any color — words, bars and labels are adjusted automatically so they stay easy to read in day and night mode.', col_presets: 'Ready-made pairs', col_pick: 'Pick a color', col_close: 'IB and OB colors are too similar — pick colors that are easier to tell apart.', col_swap: 'Swap IB / OB', col_reset: 'Reset to default', col_preview: 'Preview', col_sample: 'Sample text', cfg_optional: 'No target-rate column on this pprConfig page — the PPR plan rate is used instead (OK).',
       src_explain: 'Data Sources = the FCLM, Rodeo and other pages the dashboard reads in the background to get its numbers. Green = loaded OK. Red = that page could not be read (usually not logged in / Midway expired, or the page changed) — the numbers that come from it stay empty until it works again. Press Re-test after logging in.', src_all_ok: 'all data loaded', src_some_bad: 'some pages could not be read — see Data Sources', fit_screen: 'Fit to screen', fit_hint: 'Shrink all 4 boxes so they fit on one screen (for screenshots). Click again to scroll instead.',
-      pid_missing_t: '{n} {wh} processes have no Function Rollup ID yet', pid_open: 'click to add them (optional)', pid_missing_h: 'FCLM does not put a link on these rows, so their top performers cannot load. Open Function Rollup, pick the process, copy the processId from the address bar (the long number) and paste it here. It is saved and used from now on.', pid_title: 'Process IDs typed by hand (warehouse → process → processId)', upd_title: 'Updates', upd_url: 'Update link (hosted .user.js file)', upd_check: 'Check for update now', upd_hint: 'Leave empty to use the link the script was installed from. Everyone who installed from that link sees “⬆ Update available” (and a small pop-up) within about 30 minutes of a new upload.', upd_nourl: 'No update link yet — install the script from your hosted link, or paste the link in Settings → Updates', upd_bad: 'The update link did not return a userscript', upd_err: 'Could not reach the update link', upd_avail: 'Update available', upd_latest: 'You have the latest version', upd_click: 'Opens the new version — click “Update” in the Tampermonkey screen, then reload the page',
+      pid_missing_t: '{n} {wh} processes have no Function Rollup ID yet', pid_open: 'click to add them (optional)', pid_missing_h: 'FCLM does not put a link on these rows, so their top performers cannot load. Open Function Rollup, pick the process, copy the processId from the address bar (the long number) and paste it here. It is saved and used from now on.', pid_title: 'Process IDs typed by hand (warehouse → process → processId)', upd_title: 'Updates', upd_url: 'Update link (hosted .user.js file)', upd_check: 'Check for update now', upd_hint: 'Leave empty to use the link the script was installed from. Everyone who installed from that link sees “⬆ Update available” (and a small pop-up) within about 30 minutes of a new upload.', upd_nourl: 'No update link yet — install the script from your hosted link, or paste the link in Settings → Updates', upd_bad: 'The update link did not return a userscript', upd_err: 'Could not reach the update link', upd_avail: 'Update available', upd_latest: 'You have the latest version', upd_latest_s: 'up to date:', upd_click: 'Opens the new version — click “Update” in the Tampermonkey screen, then reload the page',
       upd_pop_t: 'New version available', upd_pop_have: 'you have', upd_now: 'Update now', upd_later: 'Later', upd_pop_h: 'Update now opens the new version: click “Update” in Tampermonkey, then reload this page. Later hides this for 4 hours (the green button stays on the bar).', upd_snoozed: 'OK — reminder again in 4 hours',
       td_showing: 'Day shown on this page', td_yday: 'yesterday', tot_old: 'the old “Tot Batch Submission Tool” script is still on — turn it off in Tampermonkey (it is built in now)', close: 'Close',
       toth_h: 'Show / hide the list of associates on this page (does not open the dashboard)', toth_hint: '🕘 = open the associate’s Time Details (there you use ⚡ TOT Quick Code) · 📋 = copy login · ↪ = copy login + open Labor Transfer', toth_td: 'Open this associate’s Time Details (new tab)', copied: 'Copied',
@@ -557,7 +557,7 @@
       dk_barh: 'Altura del dashboard (% de pantalla)', td_who_h: 'Mostrar / ocultar quién editó cada segmento', td_review_h: 'Abrir el resumen de tiempo — clic afuera para cerrar', td_tot_h: 'Mostrar / ocultar el panel de TOT en lote', td_wait: 'La tabla de tiempo aún no carga — intenta en un momento', td_close_h: 'clic afuera para cerrar', we_none: 'No hay segmentos editados en esta página', tot_need: 'no se encontró el formulario de edición (lista de procesos) en esta página', tot_none: 'no se pudo crear el panel', hl_mode: 'Resaltado en Process Path Rollup', hl_goal: 'Verde = meta cumplida (≥100%) · Rojo = no cumplida', hl_tiers: 'Verde ≥95% · Amarillo ≥85% · Rojo <85%', hl_off: 'Apagado',
       col_open: 'Cambiar colores IB / OB', col_where: 'Los colores se cambian desde el dashboard: clic en 🎨 en el encabezado o en la leyenda IB / OB.', col_hint2: 'Elige cualquier color — las letras, barras y etiquetas se ajustan solas para que se lean bien en modo día y noche.', col_presets: 'Combinaciones listas', col_pick: 'Elige un color', col_close: 'Los colores de IB y OB se parecen mucho — elige colores más fáciles de distinguir.', col_swap: 'Intercambiar IB / OB', col_reset: 'Restablecer', col_preview: 'Vista previa', col_sample: 'Texto de ejemplo', cfg_optional: 'Esta página de pprConfig no tiene columna de rate meta — se usa el plan rate del PPR (OK).',
       src_explain: 'Fuentes de datos = las páginas de FCLM, Rodeo y otras que el dashboard lee en segundo plano para sacar sus números. Verde = cargó bien. Rojo = no se pudo leer esa página (casi siempre sesión vencida / Midway, o la página cambió) — los números que vienen de ahí se quedan vacíos hasta que funcione. Presiona Volver a probar después de iniciar sesión.', src_all_ok: 'todos los datos cargados', src_some_bad: 'algunas páginas no se pudieron leer — ver Fuentes de datos', fit_screen: 'Ajustar a pantalla', fit_hint: 'Reduce los 4 cuadros para que quepan en una pantalla (para capturas). Clic otra vez para usar scroll.',
-      pid_missing_t: '{n} procesos de {wh} todavía no tienen ID de Function Rollup', pid_open: 'clic para agregarlos (opcional)', pid_missing_h: 'FCLM no pone liga en estas filas, por eso no cargan sus top performers. Abre Function Rollup, elige el proceso, copia el processId de la barra de dirección (el número largo) y pégalo aquí. Se guarda y se usa desde ahora.', pid_title: 'Process IDs escritos a mano (almacén → proceso → processId)', upd_title: 'Actualizaciones', upd_url: 'Liga de actualización (archivo .user.js publicado)', upd_check: 'Buscar actualización ahora', upd_hint: 'Déjalo vacío para usar la liga desde donde se instaló el script. Todos los que instalaron desde esa liga ven “⬆ Actualización disponible” cuando subes una versión nueva.', upd_nourl: 'Todavía no hay liga de actualización — instala el script desde tu liga publicada, o pégala en Configuración → Actualizaciones', upd_bad: 'La liga no regresó un userscript', upd_err: 'No se pudo abrir la liga de actualización', upd_avail: 'Actualización disponible', upd_latest: 'Ya tienes la última versión', upd_click: 'Abre la versión nueva — da clic en “Actualizar” en la pantalla de Tampermonkey y recarga la página',
+      pid_missing_t: '{n} procesos de {wh} todavía no tienen ID de Function Rollup', pid_open: 'clic para agregarlos (opcional)', pid_missing_h: 'FCLM no pone liga en estas filas, por eso no cargan sus top performers. Abre Function Rollup, elige el proceso, copia el processId de la barra de dirección (el número largo) y pégalo aquí. Se guarda y se usa desde ahora.', pid_title: 'Process IDs escritos a mano (almacén → proceso → processId)', upd_title: 'Actualizaciones', upd_url: 'Liga de actualización (archivo .user.js publicado)', upd_check: 'Buscar actualización ahora', upd_hint: 'Déjalo vacío para usar la liga desde donde se instaló el script. Todos los que instalaron desde esa liga ven “⬆ Actualización disponible” cuando subes una versión nueva.', upd_nourl: 'Todavía no hay liga de actualización — instala el script desde tu liga publicada, o pégala en Configuración → Actualizaciones', upd_bad: 'La liga no regresó un userscript', upd_err: 'No se pudo abrir la liga de actualización', upd_avail: 'Actualización disponible', upd_latest: 'Ya tienes la última versión', upd_latest_s: 'al día:', upd_click: 'Abre la versión nueva — da clic en “Actualizar” en la pantalla de Tampermonkey y recarga la página',
       upd_pop_t: 'Hay una versión nueva', upd_pop_have: 'tienes', upd_now: 'Actualizar ahora', upd_later: 'Después', upd_pop_h: 'Actualizar ahora abre la versión nueva: da clic en “Actualizar” en Tampermonkey y recarga la página. Después oculta este aviso 4 horas (el botón verde sigue en la barra).', upd_snoozed: 'OK — te lo recuerdo en 4 horas',
       td_showing: 'Día que muestra esta página', td_yday: 'ayer', tot_old: 'el script viejo “Tot Batch Submission Tool” sigue activo — apágalo en Tampermonkey (ya viene incluido)', close: 'Cerrar',
       toth_h: 'Mostrar / ocultar la lista de asociados de esta página (no abre el dashboard)', toth_hint: '🕘 = abrir Time Details del asociado (ahí usas ⚡ TOT Código Rápido) · 📋 = copiar login · ↪ = copiar login + abrir Labor Transfer', toth_td: 'Abrir Time Details de este asociado (pestaña nueva)', copied: 'Copiado',
@@ -4259,8 +4259,8 @@
     const nodes = `<span class="dkg dk0">${CFG.nodes.map(n => B('node', n, n, n === wh, t('dk_switch') + ' ' + n)).join('')}</span>`;
     // top row: handle + title + position / size / minimize (always on top)
     const open = barMode() && root && !UI.min;
-    const top = `<div class="dkt"><span class="dkh" title="${esc(t('dk_drag'))}">⠿ 🧰 <b>${esc(PAGE_NAME[PAGE.type] || 'FCLM')}</b></span>${min ? nodes : ''}${barMode() ? barKpis() + B('drop', '', (open ? '▴ ' : '▾ ') + t('dk_open_dash'), open, t('dk_open'), 'drop') : ''}<span class="dksp"></span>
-      <span class="dkupd"></span><span class="dkctl">${[['inline', '📌', t('dk_pos_inline')], ['float', '⤢', t('dk_pos_float')], ['top', '⬆', t('dk_pos_top')], ['bottom', '⬇', t('dk_pos_bottom')]].map(([v, ic, l]) => B('pos', v, ic, pos === v, l, 'sm')).join('')}
+    const top = `<div class="dkt"><span class="dkh" title="${esc(t('dk_drag'))}">⠿</span><span class="dkupd"></span><span class="dkh dkn">🧰 <b>${esc(PAGE_NAME[PAGE.type] || 'FCLM')}</b></span>${min ? nodes : ''}${barMode() ? barKpis() + B('drop', '', (open ? '▴ ' : '▾ ') + t('dk_open_dash'), open, t('dk_open'), 'drop') : ''}<span class="dksp"></span>
+      <span class="dkctl">${[['inline', '📌', t('dk_pos_inline')], ['float', '⤢', t('dk_pos_float')], ['top', '⬆', t('dk_pos_top')], ['bottom', '⬇', t('dk_pos_bottom')]].map(([v, ic, l]) => B('pos', v, ic, pos === v, l, 'sm')).join('')}
       ${barMode() ? B('barH', '', '↕', false, t('dk_barh'), 'sm') : ''}${B('size', '-1', 'A−', false, t('dk_smaller'), 'sm')}${B('size', '1', 'A+', false, t('dk_bigger'), 'sm')}${B('min', '', min ? '▴' : '▾', false, min ? t('restore') : t('minimize'), 'sm')}</span></div>`;
     if (min) return top;
     let h = '<div class="dkr">' + nodes;
@@ -4485,7 +4485,7 @@
   // TOT Quick Code (bundled "Tot Batch Submission Tool 1.5.1") — lives in ONE panel: show / hide / minimize to a bar. Never duplicates.
   function totWrap(create) {
     let w = document.getElementById('tcc-totwrap'); if (w || !create) return w;
-    w = document.createElement('div'); w.id = 'tcc-totwrap'; w.style.display = 'none';
+    w = document.createElement('div'); w.id = 'tcc-totwrap'; w.style.display = 'none'; w.className = 'tcc-qc';
     w.innerHTML = `<div class="tqh"><span class="tqt">⚡ ${t('td_tot')}</span><span class="tqs" id="tcc-totsum"></span><span style="flex:1"></span>
       <button data-tq="min" title="${esc(t('minimize'))}">—</button><button data-tq="x" title="${esc(t('close'))}">✕</button></div><div id="tcc-totbody"></div>`;
     w.addEventListener('click', e => { const b = e.target.closest('[data-tq]'); if (!b) return; e.preventDefault(); e.stopPropagation();
@@ -4493,7 +4493,8 @@
       if (a === 'min' || (a === 'bar' && w.classList.contains('mini'))) { const m = !w.classList.contains('mini'); w.classList.toggle('mini', m); b.textContent = m ? '▢' : '—'; CFG.td.totMini = m; saveCfg(); return; }
       if (a === 'x') { w.style.display = 'none'; CFG.td.totOpen = false; saveCfg(); renderDock(); } });
     w.querySelector('.tqh').addEventListener('dblclick', () => w.querySelector('[data-tq=min]').click());
-    document.body.appendChild(w);
+    const g = document.querySelector('table.ganttChart');            // sits permanently right under the time table
+    if (g) g.insertAdjacentElement('afterend', w); else document.body.appendChild(w);
     if (CFG.td.totMini) { w.classList.add('mini'); w.querySelector('[data-tq=min]').textContent = '▢'; }
     return w;
   }
@@ -4545,8 +4546,10 @@
   function tdTotClick() {
     const w = totWrap(true);
     if (totOpen()) { w.style.display = 'none'; CFG.td.totOpen = false; saveCfg(); renderDock(); return; }
+    const g = document.querySelector('table.ganttChart'); if (g && w.previousElementSibling !== g) g.insertAdjacentElement('afterend', w);
     const r = tdTotBatch(); if (r.err) { toast('⛔ ' + t('td_tot') + ': ' + r.err); if (!w.querySelector('.tot-root')) { renderDock(); return; } }
     w.style.display = ''; CFG.td.totOpen = true; saveCfg(); renderDock();
+    try { w.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
   }
   function tdRun(k) {
     try {
@@ -4586,6 +4589,11 @@
 #tcc-dock.dk-top,#tcc-dock.dk-bottom{overflow:hidden!important}
 #tcc-dock.fit1 .dkti,#tcc-dock.fit1 .dkh b{display:none}#tcc-dock.fit2 .dkctl [data-dk=size],#tcc-dock.fit2 .dkctl [data-dk=barH],#tcc-dock.fit2 .dkk i{display:none}
 #tcc-dock.fit3 .dkctl [data-dk=pos]:not(.on),#tcc-dock.fit3 .dkkp .dkk:nth-child(n+4){display:none}
+#tcc-dock .updic,#tcc-root .updic{display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:.12em .42em!important;min-height:0!important;line-height:1!important;border-radius:8px!important;margin:0 .15em}
+#tcc-dock .updic .uI,#tcc-root .updic .uI{font-size:1.05em;line-height:1}#tcc-dock .updic small,#tcc-root .updic small{font-size:.58em;font-weight:700;opacity:.85;line-height:1.1;font-family:Consolas,monospace;letter-spacing:0}
+#tcc-dock .updic.new,#tcc-root .updic.new{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important;animation:tccblink 1s ease-in-out infinite}
+@keyframes tccblink{0%,100%{box-shadow:0 0 0 0 rgba(22,163,74,.9);opacity:1}50%{box-shadow:0 0 0 5px rgba(22,163,74,0);opacity:.55}}
+#tcc-dock .dkh.dkn{cursor:grab}
 #tcc-dock .dknow{color:#22c55e;font-size:.8em;margin-left:.15em}#tcc-dock button.on .dknow{color:#065f46}
 #tcc-dock::before{content:'';position:absolute;left:10px;right:10px;top:0;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--tcc-ib,#F26B00) 0 49%,var(--tcc-ob,#1F6FFF) 51% 100%);opacity:1}
 #tcc-dock .dkt,#tcc-dock .dkr{display:flex;flex-wrap:wrap;align-items:center;gap:.4em}#tcc-dock .dksp{flex:1}
@@ -4602,11 +4610,33 @@
 #tcc-dock.th-light button,#tcc-dock.th-light input{background:#f1f5f9;border-color:#cbd5e1}#tcc-dock.th-light button:hover{background:#e2e8f0}
 #tcc-dock.th-light button.on,#tcc-dock.th-light button.on:hover{background:#0f172a;border-color:#0f172a;color:#fff;box-shadow:none}
 .tcc-rowp{cursor:pointer;margin-right:.3em;font-size:.95em}
-#tcc-totwrap{position:fixed;right:14px;top:96px;z-index:2147482980;width:min(640px,calc(100vw - 28px));max-height:calc(100vh - 120px);display:flex;flex-direction:column;background:#fff;border-radius:12px;border:1px solid #cbd5e1;border-left:5px solid var(--tcc-obs,#1F6FFF);box-shadow:0 16px 40px rgba(0,0,0,.35);overflow:hidden;font:13px "Amazon Ember",Arial,sans-serif}
-#tcc-totwrap .tqh{display:flex;align-items:center;gap:.5em;padding:.45em .7em;background:#1b202b;color:#fff;cursor:pointer;user-select:none}#tcc-totwrap .tqt{font-weight:800}#tcc-totwrap .tqs{color:#ffb340;font-weight:700}
-#tcc-totwrap .tqh button{background:#171d29;color:#fff;border:2px solid #2f394b;border-radius:8px;padding:.15em .6em;font-weight:800;cursor:pointer;min-height:0}
-#tcc-totwrap #tcc-totbody{overflow:auto;flex:1}#tcc-totwrap .tot-root{margin:0!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}#tcc-totwrap .tot-hdr-left{display:none!important}#tcc-totwrap .tot-hdr{padding:4px 10px!important;justify-content:flex-end!important}
-#tcc-totwrap.mini{top:auto;bottom:14px;width:auto;max-width:calc(100vw - 28px)}#tcc-totwrap.mini #tcc-totbody{display:none}
+#tcc-totwrap{position:relative;display:block;margin:10px 0 16px;max-width:1100px;background:#11161f;color:#e6ebf3;border:1px solid #2a3242;border-left:5px solid var(--tcc-obs,#1F6FFF);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.30);overflow:hidden;font:13px/1.35 "Amazon Ember","Segoe UI",Roboto,Arial,sans-serif;text-align:left;clear:both}
+#tcc-totwrap .tqh{display:flex;align-items:center;gap:.6em;padding:.5em .8em;background:#1b202b;border-bottom:1px solid #283143;cursor:pointer;user-select:none}
+#tcc-totwrap .tqh::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--tcc-ibs,#F26B00) 0 50%,var(--tcc-obs,#1F6FFF) 50% 100%)}
+#tcc-totwrap .tqt{font-weight:800;color:#5aa0ff;text-transform:uppercase;letter-spacing:.04em}#tcc-totwrap .tqs{color:#ffb340;font-weight:800;font-family:Consolas,"Cascadia Mono",monospace}
+#tcc-totwrap .tqh button{background:#171d29;color:#fff;border:2px solid #2f394b;border-radius:8px;padding:.15em .6em;font-weight:800;cursor:pointer}
+#tcc-totwrap #tcc-totbody{overflow:visible}#tcc-totwrap.mini #tcc-totbody{display:none}
+/* restyle the bundled tool so it matches the Command Center (dark navy, blue titles, orange actions, mono numbers) */
+#tcc-totwrap .tot-root{margin:0!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#11161f!important;color:#e6ebf3!important;font-family:inherit!important}
+#tcc-totwrap .tot-hdr{background:#11161f!important;padding:6px 12px!important;justify-content:flex-end!important;border-bottom:1px solid #1f2736}#tcc-totwrap .tot-hdr-left{display:none!important}
+#tcc-totwrap .tot-hdr-btn{background:#171d29!important;border:2px solid #2f394b!important;color:#cbd5e1!important;border-radius:8px!important;padding:3px 9px!important}
+#tcc-totwrap .tot-shift-night{background:#1e2a4a!important;color:#9cc2ff!important;border:1px solid #3d5a99}#tcc-totwrap .tot-shift-day{background:#3a2a10!important;color:#ffcf7a!important;border:1px solid #8a5a10}
+#tcc-totwrap .tot-tot-bar,#tcc-totwrap .tot-tot-eos,#tcc-totwrap .tot-memory,#tcc-totwrap .tot-eos-summary,#tcc-totwrap .tot-status,#tcc-totwrap .tot-summary,#tcc-totwrap .tot-shortcuts{background:#11161f!important;color:#cbd5e1!important;border-color:#1f2736!important}
+#tcc-totwrap .tot-tot-eos{color:#3ddc84!important}#tcc-totwrap .tot-tot-bar-track{background:#1f2736!important}#tcc-totwrap .tot-tot-bar-label{color:#8a95a8!important}
+#tcc-totwrap .tot-memory{background:#13203a!important;color:#9cc2ff!important}#tcc-totwrap .tot-memory-btn{background:var(--tcc-obs,#1F6FFF)!important}
+#tcc-totwrap .tot-tbl-wrap{max-height:none!important;overflow:visible!important;background:#11161f!important}
+#tcc-totwrap .tot-tbl{background:#11161f!important;color:#e6ebf3!important}#tcc-totwrap .tot-tbl th{background:#171d29!important;color:#8a95a8!important;text-transform:uppercase;font-size:11px!important;letter-spacing:.04em;border-bottom:1px solid #283143!important}
+#tcc-totwrap .tot-tbl td{border-bottom:1px solid #1f2736!important;color:#e6ebf3!important;font-family:Consolas,"Cascadia Mono",monospace}#tcc-totwrap .tot-tbl tr:hover td{background:#171d29!important}
+#tcc-totwrap .tot-row-selected td{background:rgba(31,111,255,.16)!important}#tcc-totwrap .tot-row-tot td{background:rgba(255,159,10,.10)!important}#tcc-totwrap .tot-row-submitted td{background:rgba(61,220,132,.12)!important;color:#3ddc84!important}#tcc-totwrap .tot-row-failed td{background:rgba(255,92,92,.14)!important}
+#tcc-totwrap .tot-dur{color:#5aa0ff!important;font-weight:800}#tcc-totwrap .tot-break{background:#3a2a10!important;color:#ffcf7a!important}#tcc-totwrap .tot-tot-badge{background:#ff9f0a!important;color:#111!important}
+#tcc-totwrap .tot-summary-hl{color:#ffb340!important}#tcc-totwrap .tot-label{color:#5aa0ff!important;font-weight:800;text-transform:uppercase}
+#tcc-totwrap .tot-controls{background:#11161f!important;border-top:1px solid #1f2736!important}
+#tcc-totwrap .tot-select{background:#171d29!important;color:#e6ebf3!important;border:2px solid #2f394b!important;border-radius:8px!important}
+#tcc-totwrap .tot-btn{background:#171d29!important;color:#e6ebf3!important;border:2px solid #2f394b!important;border-radius:9px!important;font-weight:800!important}#tcc-totwrap .tot-btn:hover{background:#222a39!important}
+#tcc-totwrap .tot-btn-orange{color:#ffb340!important;border-color:#8a5a10!important}#tcc-totwrap .tot-btn-primary{background:#ff9f0a!important;border-color:#ff9f0a!important;color:#111!important}#tcc-totwrap .tot-btn:disabled{opacity:.45!important}
+#tcc-totwrap .tot-msg-ok{color:#3ddc84!important}#tcc-totwrap .tot-msg-err{color:#ff5c5c!important}#tcc-totwrap .tot-msg-info{color:#5aa0ff!important}#tcc-totwrap .tot-progress-wrap{background:#1f2736!important}
+#tcc-totwrap .tot-footer{background:#0c1017!important;color:#8a95a8!important;border-top:1px solid #1f2736!important}#tcc-totwrap .tot-kbd{background:#1f2736!important;color:#e6ebf3!important;border-color:#2f394b!important;box-shadow:none!important}
+#tcc-totwrap input[type=checkbox]{accent-color:#ff9f0a;width:15px;height:15px}
 #tcc-dock button.dkdate{cursor:default}
 #tcc-tothelp{position:fixed;right:14px;top:96px;z-index:2147482980;width:min(760px,calc(100vw - 28px));max-height:calc(100vh - 120px);display:flex;flex-direction:column;background:#fff;color:#0f172a;border-radius:12px;border:1px solid #cbd5e1;border-left:5px solid var(--tcc-ibs,#F26B00);box-shadow:0 16px 40px rgba(0,0,0,.35);overflow:hidden;font:12.5px "Amazon Ember",Arial,sans-serif;text-align:left}
 #tcc-tothelp .thh{display:flex;align-items:center;gap:.5em;padding:.45em .7em;background:#1b202b;color:#fff;user-select:none;cursor:pointer}#tcc-tothelp .tqt{font-weight:800}#tcc-tothelp .tqs{color:#ffb340;font-weight:700}
@@ -5107,8 +5137,8 @@ dt.tcc-ei{color:#2563eb}
     (document.body || document.documentElement).appendChild(d);
   }
   function paintUpd() {
-    const html = STATE.upd ? `<button data-act="updInstall" class="updbtn" title="${esc(t('upd_click'))}">⬆ ${t('upd_avail')} v${esc(STATE.upd.v)}</button>`
-      : `<button data-act="updCheck" class="updchk" title="${esc(t('upd_check') + ' — v' + VERSION)}">⬆ v${VERSION}</button>`;
+    const html = STATE.upd ? `<button data-act="updInstall" class="updic new" title="${esc(t('upd_avail') + ' v' + STATE.upd.v + ' — ' + t('upd_click'))}"><span class="uI">⬆</span><small>v${esc(STATE.upd.v)}</small></button>`
+      : `<button data-act="updCheck" class="updic" title="${esc(t('upd_check') + ' — ' + t('upd_latest_s') + ' v' + VERSION)}"><span class="uI">⟳</span><small>v${VERSION}</small></button>`;
     const el = root && root.querySelector('#tcc-updb'); if (el) el.innerHTML = html;
     const d = typeof dock !== 'undefined' && dock && dock.querySelector('.dkupd'); if (d) d.innerHTML = html.replace(/data-act="(updInstall|updCheck)"/, 'data-dk="$1"');
     fitRows(); try { updPopup(); } catch (e) {}
@@ -5720,7 +5750,7 @@ function __tccTotBatchRun(W, Vue) {
       </div>
     </div>
 
-    <div class="tot-footer">TLC1 / QYY7 Command Center \u00b7 based on Tot Batch 1.5.1 by delmkies &amp; Daniel</div>
+    <div class="tot-footer">\u26A1 TLC1 / QYY7 Command Center \u00b7 Justice Menyah \u00b7 thanks: delmkies, Daniel</div>
   </div>`
       }).$mount(root);
   })();
