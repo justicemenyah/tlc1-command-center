@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.27.0
+// @version      1.28.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere. Replaces: FCLM Employee Time Details - Hide Rows 1.7, Who edited? 4.0, FCLM Process Path Review 2.2, FCLM Job Level 1.0, Tot Batch Submission Tool 1.5.1, FCLM Intradays 3.4, FCLM Highlighter 2.0, Convert 24h to 12h 1.0, FCLM Roster Dashboard 1.3.0, OB FCLM Report 4.6, Rodeo CPT Monitor 4.1 / 4.1.2, TLC1 Inbound Hub Data Bridge 1.10.0.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/kwekutakyi/tlc1-command-center
@@ -79,7 +79,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.27.0';
+  const VERSION = '1.28.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -397,12 +397,13 @@
       ssd_r3: 'Mark SSD cages with magnets and do not mix SSD docking with other destinations.', ssd_r4: 'Audit Rodeo: after docking each SSD batch / CPT there must be 0 units in PickingPicked and all volume in Palletized. If not, inventory was left in the cage or bins (physically or virtually) — analyze and correct right away.',
       aud_title: 'SSD Rodeo audit', aud_hint: 'After each SSD CPT: PickingPicked must be 0 and all volume Palletized. While units stay in PickingPicked they do not leave the building but keep a delivery promise to the customer.',
       aud_fail: 'Units left in PickingPicked', aud_late: 'Still to pick after pick-by', aud_ok: 'Clean — all palletized', aud_open: 'In progress', aud_bad: 'to fix', emp_status: 'Status', agency: 'Temp agency', atoz_mgr: 'Manager A to Z profile link',
-      dk_barh: 'Dashboard height (% of screen)', td_who_h: 'Show / hide who last edited each time segment', td_review_h: 'Open the time summary — click anywhere else to close', td_tot_h: 'Show / hide the TOT batch coding panel', td_wait: 'Time table not loaded yet — try again in a moment', td_close_h: 'click outside to close', we_none: 'No edited time segments on this page', tot_need: 'the edit time form (process list) was not found on this page', tot_none: 'panel could not be created', hl_mode: 'Process Path Rollup highlight', hl_goal: 'Green = goal met (≥100%) · Red = not met', hl_tiers: 'Green ≥95% · Yellow ≥85% · Red <85%', hl_off: 'Off',
+      dk_barh: 'Dashboard height (% of screen)', td_who_h: 'Show / hide who last edited each time segment', td_review_h: 'Open the time summary — click anywhere else to close', td_tot_h: 'Show / hide the TOT Quick Code panel (code many time-off-task bars at once)', td_wait: 'Time table not loaded yet — try again in a moment', td_close_h: 'click outside to close', we_none: 'No edited time segments on this page', tot_need: 'the edit time form (process list) was not found on this page', tot_none: 'panel could not be created', hl_mode: 'Process Path Rollup highlight', hl_goal: 'Green = goal met (≥100%) · Red = not met', hl_tiers: 'Green ≥95% · Yellow ≥85% · Red <85%', hl_off: 'Off',
       col_open: 'Change IB / OB colors', col_where: 'Colors are changed from the dashboard: click 🎨 in the header or the IB / OB legend.', col_hint2: 'Pick any color — words, bars and labels are adjusted automatically so they stay easy to read in day and night mode.', col_presets: 'Ready-made pairs', col_pick: 'Pick a color', col_close: 'IB and OB colors are too similar — pick colors that are easier to tell apart.', col_swap: 'Swap IB / OB', col_reset: 'Reset to default', col_preview: 'Preview', col_sample: 'Sample text', cfg_optional: 'No target-rate column on this pprConfig page — the PPR plan rate is used instead (OK).',
       src_explain: 'Data Sources = the FCLM, Rodeo and other pages the dashboard reads in the background to get its numbers. Green = loaded OK. Red = that page could not be read (usually not logged in / Midway expired, or the page changed) — the numbers that come from it stay empty until it works again. Press Re-test after logging in.', src_all_ok: 'all data loaded', src_some_bad: 'some pages could not be read — see Data Sources', fit_screen: 'Fit to screen', fit_hint: 'Shrink all 4 boxes so they fit on one screen (for screenshots). Click again to scroll instead.',
       pid_missing_t: '{n} {wh} processes have no Function Rollup ID yet', pid_open: 'click to add them (optional)', pid_missing_h: 'FCLM does not put a link on these rows, so their top performers cannot load. Open Function Rollup, pick the process, copy the processId from the address bar (the long number) and paste it here. It is saved and used from now on.', pid_title: 'Process IDs typed by hand (warehouse → process → processId)', upd_title: 'Updates', upd_url: 'Update link (hosted .user.js file)', upd_check: 'Check for update now', upd_hint: 'Leave empty to use the link the script was installed from. Everyone who installed from that link sees “⬆ Update available” (and a small pop-up) within about 30 minutes of a new upload.', upd_nourl: 'No update link yet — install the script from your hosted link, or paste the link in Settings → Updates', upd_bad: 'The update link did not return a userscript', upd_err: 'Could not reach the update link', upd_avail: 'Update available', upd_latest: 'You have the latest version', upd_click: 'Opens the new version — click “Update” in the Tampermonkey screen, then reload the page',
       upd_pop_t: 'New version available', upd_pop_have: 'you have', upd_now: 'Update now', upd_later: 'Later', upd_pop_h: 'Update now opens the new version: click “Update” in Tampermonkey, then reload this page. Later hides this for 4 hours (the green button stays on the bar).', upd_snoozed: 'OK — reminder again in 4 hours',
-      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', td_tot: 'TOT batch', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
+      td_showing: 'Day shown on this page', td_yday: 'yesterday', tot_old: 'the old “Tot Batch Submission Tool” script is still on — turn it off in Tampermonkey (it is built in now)', close: 'Close',
+      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
       dk_title: 'Page tools', dk_drag: 'Drag to move', dk_switch: 'Switch to', dk_day_y: 'Day yesterday', dk_night_y: 'Night yesterday', dk_day_t: 'Day today', dk_night_t: 'Night today', dk_now: 'now',
       dk_only: 'Show only starred rows', dk_filter: 'Filter rows', dk_clear: 'Remove all stars on this page', dk_star: 'Star this row (saved)', dk_cfg_load: 'Load these targets into the dashboard', dk_tot: 'Time on Task helper',
       dk_t12: 'Show times in 12-hour format (AM/PM) on FCLM and TOT pages', dk_t12_off: '12-hour time off — reloading the page', dk_open: 'Open dashboard', dk_no_panel: 'Dashboard panel is off in Settings', dk_filled: 'Intraday filled — press Submit', dk_loading: 'Loading…',
@@ -557,7 +558,8 @@
       src_explain: 'Fuentes de datos = las páginas de FCLM, Rodeo y otras que el dashboard lee en segundo plano para sacar sus números. Verde = cargó bien. Rojo = no se pudo leer esa página (casi siempre sesión vencida / Midway, o la página cambió) — los números que vienen de ahí se quedan vacíos hasta que funcione. Presiona Volver a probar después de iniciar sesión.', src_all_ok: 'todos los datos cargados', src_some_bad: 'algunas páginas no se pudieron leer — ver Fuentes de datos', fit_screen: 'Ajustar a pantalla', fit_hint: 'Reduce los 4 cuadros para que quepan en una pantalla (para capturas). Clic otra vez para usar scroll.',
       pid_missing_t: '{n} procesos de {wh} todavía no tienen ID de Function Rollup', pid_open: 'clic para agregarlos (opcional)', pid_missing_h: 'FCLM no pone liga en estas filas, por eso no cargan sus top performers. Abre Function Rollup, elige el proceso, copia el processId de la barra de dirección (el número largo) y pégalo aquí. Se guarda y se usa desde ahora.', pid_title: 'Process IDs escritos a mano (almacén → proceso → processId)', upd_title: 'Actualizaciones', upd_url: 'Liga de actualización (archivo .user.js publicado)', upd_check: 'Buscar actualización ahora', upd_hint: 'Déjalo vacío para usar la liga desde donde se instaló el script. Todos los que instalaron desde esa liga ven “⬆ Actualización disponible” cuando subes una versión nueva.', upd_nourl: 'Todavía no hay liga de actualización — instala el script desde tu liga publicada, o pégala en Configuración → Actualizaciones', upd_bad: 'La liga no regresó un userscript', upd_err: 'No se pudo abrir la liga de actualización', upd_avail: 'Actualización disponible', upd_latest: 'Ya tienes la última versión', upd_click: 'Abre la versión nueva — da clic en “Actualizar” en la pantalla de Tampermonkey y recarga la página',
       upd_pop_t: 'Hay una versión nueva', upd_pop_have: 'tienes', upd_now: 'Actualizar ahora', upd_later: 'Después', upd_pop_h: 'Actualizar ahora abre la versión nueva: da clic en “Actualizar” en Tampermonkey y recarga la página. Después oculta este aviso 4 horas (el botón verde sigue en la barra).', upd_snoozed: 'OK — te lo recuerdo en 4 horas',
-      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', td_tot: 'TOT en lote', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
+      td_showing: 'Día que muestra esta página', td_yday: 'ayer', tot_old: 'el script viejo “Tot Batch Submission Tool” sigue activo — apágalo en Tampermonkey (ya viene incluido)', close: 'Cerrar',
+      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
       dk_title: 'Herramientas de página', dk_drag: 'Arrastra para mover', dk_switch: 'Cambiar a', dk_day_y: 'Día ayer', dk_night_y: 'Noche ayer', dk_day_t: 'Día hoy', dk_night_t: 'Noche hoy', dk_now: 'ahora',
       dk_only: 'Ver solo filas con estrella', dk_filter: 'Filtrar filas', dk_clear: 'Quitar todas las estrellas de esta página', dk_star: 'Marcar esta fila (se guarda)', dk_cfg_load: 'Cargar estas metas al dashboard', dk_tot: 'Ayuda Time on Task',
       dk_t12: 'Ver horas en formato 12 h (AM/PM) en FCLM y TOT', dk_t12_off: 'Formato 12 h apagado — recargando la página', dk_open: 'Abrir dashboard', dk_no_panel: 'El panel está apagado en Configuración', dk_filled: 'Intraday llenado — da clic en Submit', dk_loading: 'Cargando…',
@@ -4263,10 +4265,11 @@
     if (PAGE.isReport) { const shown = pageShiftKey(); h += `<span class="dkg">${dockShifts().map(([k, ic, l, sh]) => B('shift', k, shiftBtnLabel(sh) + (sh.key === cur ? ' <b class="dknow">●</b>' : ''), shown ? sh.key === shown : false, l + ' · ' + ymd(sh.start) + ' ' + hm(sh.start) + ' → ' + ymd(sh.end) + ' ' + hm(sh.end))).join('')}</span>`; }
     if (PAGE.type === 'td') {
       const T = CFG.td;
-      h += `<span class="dkg">${B('day', '-1', '◀ ' + t('td_prev'))}${B('day', '0', t('td_today'))}${B('day', '1', t('td_next') + ' ▶')}</span>`;
+      const pd = tdPageDate(), isT = pd && +sod(pd) === +sod(new Date()), isY = pd && +sod(pd) === +addDays(sod(new Date()), -1);
+      h += `<span class="dkg">${B('day', '-1', '◀ ' + t('td_prev'))}${pd ? `<button class="on dkdate" data-dk="noop" title="${esc(t('td_showing'))}">📅 ${(DOW[CFG.lang] || DOW.en)[pd.getDay()]} ${pad(pd.getDate())}/${pad(pd.getMonth() + 1)}${isT ? ' · ' + t('td_today') : isY ? ' · ' + t('td_yday') : ''}</button>` : ''}${B('day', '0', t('td_today'), isT)}${B('day', '1', t('td_next') + ' ▶')}</span>`;
       h += `<span class="dkg">${B('tdHide', '', '🙈 ' + t('td_hide'), T.hideOn !== false, t('td_hide_h'))}<input data-dki="hideMin" type="number" min="0" value="${esc(T.hideMin)}" style="width:4.2em"> min</span>`;
       const wt = document.querySelector('table.ganttChart.tcc-we-on');
-      h += `<span class="dkg">${B('tdWho', '', '✍ ' + t('td_who') + (STATE.weN != null ? ' (' + STATE.weN + ')' : ''), !!wt, t('td_who_h'))}${B('tdReview', '', '📊 ' + t('td_review') + ' ▾', !!STATE.rvOpen, t('td_review_h'))}${B('tdTot', '', '⚡ ' + t('td_tot'), !!(document.getElementById('tot-root') && document.getElementById('tot-root').style.display !== 'none'), t('td_tot_h'))}${B('tdTog', 'info', '🪪 ' + t('td_info'), T.info !== false)}</span>`;
+      h += `<span class="dkg">${B('tdWho', '', '✍ ' + t('td_who') + (STATE.weN != null ? ' (' + STATE.weN + ')' : ''), !!wt, t('td_who_h'))}${B('tdReview', '', '📊 ' + t('td_review') + ' ▾', !!STATE.rvOpen, t('td_review_h'))}${B('tdTot', '', '⚡ ' + t('td_tot'), totOpen(), t('td_tot_h'))}${B('tdTog', 'info', '🪪 ' + t('td_info'), T.info !== false)}</span>`;
     }
     if (PAGE.type === 'pprcfg') h += `<span class="dkg">${B('cfgLoad', '', '⬇ ' + t('dk_cfg_load'), false)}</span>`;
     if (PAGE.type === 'tot' || PAGE.type === 'ppatot' || PAGE.type === 'fr') h += `<span class="dkg">${B('tot', '', '⏱ ' + t('dk_tot'), false)}</span>`;
@@ -4304,6 +4307,14 @@
     try { const pad = (dock.offsetHeight || 0) + ph + 6; document.body.style.paddingTop = pos === 'top' ? pad + 'px' : ''; document.body.style.paddingBottom = pos === 'bottom' ? pad + 'px' : ''; } catch (e) {}
   }
   function renderDock() { if (!dock) return; dock.innerHTML = dockHTML(); applyTheme(); placeDock(); try { paintUpd(); } catch (e) {} fitRows(); }
+  function tdPageDate() {
+    const q = new URLSearchParams(location.search), v = ['startTime', 'startDateDay', 'startDateIntraday', 'startDate'].map(k => q.get(k)).find(Boolean);
+    let m = v && /(\d{4})[-\/](\d{2})[-\/](\d{2})(?:[T ](\d{2}))?/.exec(v);
+    if (!m) { const g = document.querySelector('table.ganttChart thead th'); m = g && /(\d{4})\/(\d{2})\/(\d{2})(?:\s+(\d{2}))?/.exec(g.textContent || ''); }
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 12);
+    return d.getHours() < 5 ? addDays(d, -1) : d;               // a night shift that starts after midnight belongs to the day before
+  }
   function shiftDays(n) {                                        // Time Details: previous / next / today keeping the URL format
     const u = new URL(location.href), q = u.searchParams, keys = ['startTime', 'endTime', 'startDateDay', 'startDateIntraday', 'endDateIntraday', 'startDate', 'endDate'];
     const first = keys.map(k => q.get(k)).find(Boolean); if (!first) return toast('⛔ ' + t('no_data'));
@@ -4335,6 +4346,7 @@
       if (a === 'open') { if (!ensurePanel()) return toast(t('dk_no_panel')); UI.min = false; saveUI(); applyGeom(); render(); return; }
       if (a === 'rvg') { if (!ensurePanel()) return; UI.min = false; UI.tab = 'rates'; UI.ratesSub = 'goal'; saveUI(); applyGeom(); render(); return; }
       if (a === 'tot') { if (!ensurePanel()) return; UI.min = false; saveUI(); applyGeom(); STATE.pop = 'tot'; renderPop(curShift()); return; }
+      if (a === 'noop') return;
       if (a === 'day') { shiftDays(+v); return; }
       if (a === 'tdHide') { CFG.td.hideOn = CFG.td.hideOn === false; saveCfg(); tdHideRows(); renderDock(); return; }
       if (a === 'tdTog') { CFG.td[v] = CFG.td[v] === false; saveCfg(); renderDock(); if (CFG.td[v]) { STATE.tdInfo = 0; tdRun(v); } else { document.querySelectorAll('.tcc-ei').forEach(x => x.remove()); STATE.tdInfo = 0; } return; }
@@ -4465,29 +4477,49 @@
     catch (e) { toast('⛔ ' + t('td_who') + ': ' + e.message); console.warn('[TLC1 CC] who edited', e); }
     STATE.weBusy = 0; renderDock();
   }
-  // TOT batch — runs the original "Tot Batch Submission Tool 1.5.1" (bundled below, Vue 2 from @require)
+  // TOT Quick Code (bundled "Tot Batch Submission Tool 1.5.1") — lives in ONE panel: show / hide / minimize to a bar. Never duplicates.
+  function totWrap(create) {
+    let w = document.getElementById('tcc-totwrap'); if (w || !create) return w;
+    w = document.createElement('div'); w.id = 'tcc-totwrap'; w.style.display = 'none';
+    w.innerHTML = `<div class="tqh"><span class="tqt">⚡ ${t('td_tot')}</span><span class="tqs" id="tcc-totsum"></span><span style="flex:1"></span>
+      <button data-tq="min" title="${esc(t('minimize'))}">—</button><button data-tq="x" title="${esc(t('close'))}">✕</button></div><div id="tcc-totbody"></div>`;
+    w.addEventListener('click', e => { const b = e.target.closest('[data-tq]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+      const a = b.getAttribute('data-tq');
+      if (a === 'min' || (a === 'bar' && w.classList.contains('mini'))) { const m = !w.classList.contains('mini'); w.classList.toggle('mini', m); b.textContent = m ? '▢' : '—'; CFG.td.totMini = m; saveCfg(); return; }
+      if (a === 'x') { w.style.display = 'none'; CFG.td.totOpen = false; saveCfg(); renderDock(); } });
+    w.querySelector('.tqh').addEventListener('dblclick', () => w.querySelector('[data-tq=min]').click());
+    document.body.appendChild(w);
+    if (CFG.td.totMini) { w.classList.add('mini'); w.querySelector('[data-tq=min]').textContent = '▢'; }
+    return w;
+  }
   function tdTotBatch() {
-    const el = document.getElementById('tot-root'); if (el) return { ok: true };
+    const w = totWrap(true);
+    if (w.querySelector('.tot-root')) return { ok: true };
+    const other = [...document.querySelectorAll('.tot-root')].find(x => !w.contains(x));
+    if (other) return { err: t('tot_old') };
     if (!document.getElementById('newLaborProcessId')) return { err: t('tot_need') };
-    if (!document.getElementById('content-panel')) return { err: t('tot_need') };
     const W = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
     const V = typeof Vue !== 'undefined' ? Vue : W.Vue;            // eslint-disable-line no-undef
     if (!V) return { err: 'Vue library not loaded' };
-    try { __tccTotBatchRun(W, V); } catch (e) { console.warn('[TOT batch]', e); return { err: e.message }; }  // eslint-disable-line no-undef
-    return document.getElementById('tot-root') ? { ok: true } : { err: t('tot_none') };
+    try { __tccTotBatchRun(W, V); } catch (e) { console.warn('[TOT quick code]', e); return { err: e.message }; }  // eslint-disable-line no-undef
+    if (!w.querySelector('.tot-root')) return { err: t('tot_none') };
+    totSum(); setInterval(totSum, 3000);
+    return { ok: true };
   }
+  function totSum() { const w = totWrap(false), s = document.getElementById('tcc-totsum'); if (!w || !s) return; const h = w.querySelector('.tot-hdr-left'); s.textContent = h ? h.textContent.replace(/^\W*TOT Quick Code/i, '').trim() : ''; }
+  const totOpen = () => { const w = totWrap(false); return !!(w && w.style.display !== 'none'); };
   function tdTotClick() {
-    let el = document.getElementById('tot-root');
-    if (el) { const show = el.style.display === 'none'; el.style.display = show ? '' : 'none'; if (show) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); renderDock(); return; }
-    const r = tdTotBatch(); if (r.err) { toast('⛔ ' + t('td_tot') + ': ' + r.err); return; }
-    el = document.getElementById('tot-root'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); renderDock();
+    const w = totWrap(true);
+    if (totOpen()) { w.style.display = 'none'; CFG.td.totOpen = false; saveCfg(); renderDock(); return; }
+    const r = tdTotBatch(); if (r.err) { toast('⛔ ' + t('td_tot') + ': ' + r.err); if (!w.querySelector('.tot-root')) { renderDock(); return; } }
+    w.style.display = ''; CFG.td.totOpen = true; saveCfg(); renderDock();
   }
   function tdRun(k) {
     try {
       if (!k || k === 'hide') tdHideRows();
       if ((!k || k === 'info') && CFG.td.info !== false && (document.querySelector('.employeeInfo,.empDetailCard'))) tdInfo();
       if ((!k || k === 'who') && CFG.td.who !== false && PAGE.type === 'td' && document.querySelector('table.ganttChart') && !STATE.weAuto) { STATE.weAuto = 1; tdWho().then(() => renderDock()).catch(e => console.warn('[TLC1 CC] who edited', e)); }
-      if ((!k || k === 'totBatch') && CFG.td.totBatch !== false && PAGE.type === 'td' && document.querySelector('table.ganttChart') && !STATE.totAuto) { STATE.totAuto = 1; const r = tdTotBatch(); if (r.err) console.warn('[TLC1 CC] TOT batch:', r.err); renderDock(); }
+      if ((!k || k === 'totBatch') && CFG.td.totOpen && PAGE.type === 'td' && document.querySelector('table.ganttChart') && !STATE.totAuto) { STATE.totAuto = 1; tdTotClick(); }
     } catch (e) { console.warn('[TLC1 CC] time details tools', e); }
   }
   // wait for the FCLM time table (it can load after the page), then run the tools
@@ -4536,6 +4568,12 @@
 #tcc-dock.th-light button,#tcc-dock.th-light input{background:#f1f5f9;border-color:#cbd5e1}#tcc-dock.th-light button:hover{background:#e2e8f0}
 #tcc-dock.th-light button.on,#tcc-dock.th-light button.on:hover{background:#0f172a;border-color:#0f172a;color:#fff;box-shadow:none}
 .tcc-rowp{cursor:pointer;margin-right:.3em;font-size:.95em}
+#tcc-totwrap{position:fixed;right:14px;top:96px;z-index:2147482980;width:min(640px,calc(100vw - 28px));max-height:calc(100vh - 120px);display:flex;flex-direction:column;background:#fff;border-radius:12px;border:1px solid #cbd5e1;border-left:5px solid var(--tcc-obs,#1F6FFF);box-shadow:0 16px 40px rgba(0,0,0,.35);overflow:hidden;font:13px "Amazon Ember",Arial,sans-serif}
+#tcc-totwrap .tqh{display:flex;align-items:center;gap:.5em;padding:.45em .7em;background:#1b202b;color:#fff;cursor:pointer;user-select:none}#tcc-totwrap .tqt{font-weight:800}#tcc-totwrap .tqs{color:#ffb340;font-weight:700}
+#tcc-totwrap .tqh button{background:#171d29;color:#fff;border:2px solid #2f394b;border-radius:8px;padding:.15em .6em;font-weight:800;cursor:pointer;min-height:0}
+#tcc-totwrap #tcc-totbody{overflow:auto;flex:1}#tcc-totwrap .tot-root{margin:0!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}#tcc-totwrap .tot-hdr-left{display:none!important}#tcc-totwrap .tot-hdr{padding:4px 10px!important;justify-content:flex-end!important}
+#tcc-totwrap.mini{top:auto;bottom:14px;width:auto;max-width:calc(100vw - 28px)}#tcc-totwrap.mini #tcc-totbody{display:none}
+#tcc-dock button.dkdate{cursor:default}
 td.tcc-hl-g{background:#dcfce7!important;color:#14532d!important}td.tcc-hl-y{background:#fef3c7!important;color:#713f12!important}td.tcc-hl-r{background:#fee2e2!important;color:#7f1d1d!important}
 td.tcc-pc-g{background:#16a34a!important;color:#fff!important;font-weight:800}td.tcc-pc-y{background:#ca8a04!important;color:#fff!important;font-weight:800}td.tcc-pc-r{background:#dc2626!important;color:#fff!important;font-weight:800}
 table.ganttChart:not(.tcc-we-on) .tcc-we{display:none}
@@ -5273,7 +5311,7 @@ function __tccTotBatchRun(W, Vue) {
       ].join('\n');
       document.head.appendChild(styleEl);
 
-      var contentPanel = document.getElementById('content-panel');
+      var contentPanel = document.getElementById('tcc-totbody') || document.getElementById('content-panel');   // TLC1 CC: mount inside the Quick Code panel
       var root = document.createElement('div');
       root.id = 'tot-root';
       contentPanel.append(root);
@@ -5515,7 +5553,7 @@ function __tccTotBatchRun(W, Vue) {
           template: `
   <div class="tot-root">
     <div class="tot-hdr">
-      <div class="tot-hdr-left">\u{1F527} ToT Batch v1.5.1{{ allTotDuration() }}</div>
+      <div class="tot-hdr-left">\u26A1 TOT Quick Code{{ allTotDuration() }}</div>
       <div class="tot-hdr-right">
         <button :class="['tot-hdr-btn', showShortcuts ? 'tot-hdr-btn-active' : '']" @click="toggleShortcuts()" title="Keyboard shortcuts">\u2328</button>
         <button :class="['tot-hdr-btn', soundMuted ? 'tot-hdr-btn-muted' : '']" @click="toggleSound()" :title="soundMuted ? 'Sound OFF' : 'Sound ON'">{{ soundMuted ? '\u{1F507}' : '\u{1F50A}' }}</button>
@@ -5639,7 +5677,7 @@ function __tccTotBatchRun(W, Vue) {
       </div>
     </div>
 
-    <div class="tot-footer">v1.5.1 \u00b7 Original by delmkies \u00b7 Features by Daniel</div>
+    <div class="tot-footer">TLC1 / QYY7 Command Center \u00b7 based on Tot Batch 1.5.1 by delmkies &amp; Daniel</div>
   </div>`
       }).$mount(root);
   })();
