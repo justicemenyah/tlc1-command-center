@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.35.0
+// @version      1.36.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/justicemenyah/tlc1-command-center
@@ -20,7 +20,6 @@
 // @require      https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js
 // @require      https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js
 // @require      https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js
-// @require      https://cdnjs.cloudflare.com/ajax/libs/vue/2.7.16/vue.min.js
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -64,7 +63,6 @@
 // @connect      phonetool.amazon.com
 // @connect      ekarulf.corp.amazon.com
 // @connect      sspot.iad.corp.amazon.com
-// @connect      v2.vuejs.org
 // @connect      raw.githubusercontent.com
 // @connect      gist.githubusercontent.com
 // @connect      github.com
@@ -79,7 +77,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.35.0';
+  const VERSION = '1.36.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -406,7 +404,7 @@
       td_showing: 'Day shown on this page', td_yday: 'yesterday', tot_old: 'another TOT coding script is still on — turn it off in Tampermonkey (this one is built in)', close: 'Close',
       toth_h: 'Show / hide the list of associates on this page (does not open the dashboard)', toth_hint: '🕘 = open the associate’s Time Details (there you use ⚡ TOT Quick Code) · 📋 = copy login · ↪ = copy login + open Labor Transfer', toth_td: 'Open this associate’s Time Details (new tab)', copied: 'Copied',
       cpt_prog_t: 'Pick progress by CPT (QYY7)', to_pick: 'To pick', left_s: 'left', ob_t: 'Outbound by destination', ob_chart: 'Picked → Palletized → Loaded by destination', ob_waiting: 'Waiting to palletize', ob_staged: 'Palletized (staged)', ob_next: 'Next CPT', ob_hint: 'From Rodeo (QYY7). PickingPicked = picked but not palletized yet — must be 0 after each CPT. Pallets are an estimate (units ÷ units per pallet).', ob_upp: 'Set “units per pallet” in Settings → CPT to see pallet estimates.',
-      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
+      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', qc_now: 'now', qc_left: 'TOT left', qc_coded: 'Coded now', qc_selected: 'Selected', qc_bars: 'bars', qc_clean: 'Clean time', qc_sel_tot: 'Select TOT', qc_sel_all: 'Select all', qc_clear: 'Clear', qc_only_tot: 'Only TOT', qc_reload: 'Refresh page', qc_reload_h: 'Reload FCLM to see the saved codes on the time table', qc_empty: 'No bars to show', qc_proc: 'Process', qc_func: 'Function', qc_pick_proc: 'Choose process…', qc_pick_func: 'Choose function…', qc_loading: 'Loading functions…', qc_prev: 'Last used', qc_prev_h: 'Use the process and function of the last bar coded on this page', qc_noprev: 'No coded bar found on this page', qc_submit: 'Code', qc_sending: 'Saving', qc_hint: 'Pick bars, choose process + function, then Code (Ctrl+Enter).', qc_none_sel: 'Select at least one bar', qc_pick: 'Choose process and function first', qc_nojq: 'FCLM page not ready — refresh', qc_ok_n: 'saved', qc_bad_n: 'failed (hover ✖ for reason)', qc_done: 'saved', qc_unknown: 'Unknown error', qc_nomatch: 'FCLM did not confirm — refresh and check', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
       dk_title: 'Page tools', dk_drag: 'Drag to move', dk_switch: 'Switch to', dk_day_y: 'Day yesterday', dk_night_y: 'Night yesterday', dk_day_t: 'Day today', dk_night_t: 'Night today', dk_now: 'now',
       dk_only: 'Show only starred rows', dk_filter: 'Filter rows', dk_clear: 'Remove all stars on this page', dk_star: 'Star this row (saved)', dk_cfg_load: 'Load these targets into the dashboard', dk_tot: 'TOT Helper',
       dk_t12: 'Show times in 12-hour format (AM/PM) on FCLM and TOT pages', dk_t12_off: '12-hour time off — reloading the page', dk_open: 'Open dashboard', dk_no_panel: 'Dashboard panel is off in Settings', dk_filled: 'Intraday filled — press Submit', dk_loading: 'Loading…',
@@ -564,7 +562,7 @@
       td_showing: 'Día que muestra esta página', td_yday: 'ayer', tot_old: 'otro script de TOT sigue activo — apágalo en Tampermonkey (este ya viene incluido)', close: 'Cerrar',
       toth_h: 'Mostrar / ocultar la lista de asociados de esta página (no abre el dashboard)', toth_hint: '🕘 = abrir Time Details del asociado (ahí usas ⚡ TOT Código Rápido) · 📋 = copiar login · ↪ = copiar login + abrir Labor Transfer', toth_td: 'Abrir Time Details de este asociado (pestaña nueva)', copied: 'Copiado',
       cpt_prog_t: 'Avance de pick por CPT (QYY7)', to_pick: 'Por pickear', left_s: 'faltan', ob_t: 'Outbound por destino', ob_chart: 'Pickeado → Paletizado → Cargado por destino', ob_waiting: 'Por paletizar', ob_staged: 'Paletizado (staging)', ob_next: 'Siguiente CPT', ob_hint: 'Datos de Rodeo (QYY7). PickingPicked = pickeado pero aún no paletizado — debe quedar en 0 después de cada CPT. Los pallets son estimado (unidades ÷ unidades por pallet).', ob_upp: 'Pon “unidades por pallet” en Configuración → CPT para ver el estimado de pallets.',
-      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
+      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', qc_now: 'ahora', qc_left: 'TOT pendiente', qc_coded: 'Codificado', qc_selected: 'Seleccionado', qc_bars: 'barras', qc_clean: 'Tiempo limpio', qc_sel_tot: 'Seleccionar TOT', qc_sel_all: 'Seleccionar todo', qc_clear: 'Limpiar', qc_only_tot: 'Solo TOT', qc_reload: 'Recargar página', qc_reload_h: 'Recarga FCLM para ver los códigos guardados en la tabla', qc_empty: 'No hay barras', qc_proc: 'Proceso', qc_func: 'Función', qc_pick_proc: 'Elige proceso…', qc_pick_func: 'Elige función…', qc_loading: 'Cargando funciones…', qc_prev: 'Último usado', qc_prev_h: 'Usa el proceso y función de la última barra codificada en esta página', qc_noprev: 'No hay barra codificada en esta página', qc_submit: 'Codificar', qc_sending: 'Guardando', qc_hint: 'Elige barras, proceso + función y luego Codificar (Ctrl+Enter).', qc_none_sel: 'Selecciona al menos una barra', qc_pick: 'Elige proceso y función primero', qc_nojq: 'La página de FCLM no está lista — recarga', qc_ok_n: 'guardadas', qc_bad_n: 'fallaron (pasa el mouse sobre ✖)', qc_done: 'guardado', qc_unknown: 'Error desconocido', qc_nomatch: 'FCLM no confirmó — recarga y revisa', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
       dk_title: 'Herramientas de página', dk_drag: 'Arrastra para mover', dk_switch: 'Cambiar a', dk_day_y: 'Día ayer', dk_night_y: 'Noche ayer', dk_day_t: 'Día hoy', dk_night_t: 'Noche hoy', dk_now: 'ahora',
       dk_only: 'Ver solo filas con estrella', dk_filter: 'Filtrar filas', dk_clear: 'Quitar todas las estrellas de esta página', dk_star: 'Marcar esta fila (se guarda)', dk_cfg_load: 'Cargar estas metas al dashboard', dk_tot: 'Ayuda TOT',
       dk_t12: 'Ver horas en formato 12 h (AM/PM) en FCLM y TOT', dk_t12_off: 'Formato 12 h apagado — recargando la página', dk_open: 'Abrir dashboard', dk_no_panel: 'El panel está apagado en Configuración', dk_filled: 'Intraday llenado — da clic en Submit', dk_loading: 'Cargando…',
@@ -1989,6 +1987,17 @@
   const GLOW_CSS = `
 /* ===== v1.18 SOLID IB / OB — no glow: solid color bar + solid title color, same in day and night ===== */
 #tcc-root .card.ib{border-left:5px solid var(--ibs)!important}#tcc-root .card.ob{border-left:5px solid var(--obs)!important}
+/* ===== v1.36 faint IB / OB ring around every box + clearer day background ===== */
+#tcc-root .card.ib,#tcc-root .acard.ib{border-color:color-mix(in srgb,var(--ibs) 38%,var(--line))!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--ibs) 22%,transparent),0 4px 14px -8px color-mix(in srgb,var(--ibs) 70%,transparent)!important}
+#tcc-root .card.ob,#tcc-root .acard.ob{border-color:color-mix(in srgb,var(--obs) 38%,var(--line))!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--obs) 22%,transparent),0 4px 14px -8px color-mix(in srgb,var(--obs) 70%,transparent)!important}
+#tcc-root .acard.ib{border-left:4px solid var(--ibs)!important}#tcc-root .acard.ob{border-left:4px solid var(--obs)!important}
+#tcc-root:not(.th-light){--bg:#0c1017}
+#tcc-root:not(.th-light) .card{border:1px solid rgba(148,163,184,.16)}
+#tcc-root.th-light{--bg:#d9dfe8;--card:#ffffff;--card2:#eef2f7;--line:rgba(15,23,42,.14);--tabs:#cfd6e1;--btnH:#d3dbe6}
+#tcc-root.th-light .card{border:1px solid rgba(15,23,42,.13);box-shadow:0 1px 3px rgba(15,23,42,.10)}
+#tcc-root.th-light .card.ib,#tcc-root.th-light .acard.ib{background:linear-gradient(180deg,color-mix(in srgb,var(--ibs) 6%,#fff),#fff 60%)}
+#tcc-root.th-light .card.ob,#tcc-root.th-light .acard.ob{background:linear-gradient(180deg,color-mix(in srgb,var(--obs) 6%,#fff),#fff 60%)}
+
 #tcc-root .card.ib>h3,#tcc-root .card.ob>h3{border-bottom:1px solid rgba(127,127,127,.18);padding-bottom:.35em}
 #tcc-root .c-ib{color:var(--ib)!important;text-shadow:none!important}#tcc-root .c-ob{color:var(--ob)!important;text-shadow:none!important}
 #tcc-root .tcc-head{position:relative}
@@ -4584,72 +4593,182 @@
     catch (e) { toast('⛔ ' + t('td_who') + ': ' + e.message); console.warn('[TLC1 CC] who edited', e); }
     STATE.weBusy = 0; renderDock();
   }
-  // TOT Quick Code — lives in ONE panel: show / hide / minimize to a bar. Never duplicates.
+  /* ---------- TOT Quick Code (v1.36, own engine) — code many time-off-task bars at once on FCLM Time Details ----------
+   * Reads the bars FCLM draws on the page, lets you pick bars + process + function, and saves them one by one
+   * through the same edit form FCLM uses when you click a bar. Lives in ONE panel under the time table. */
+  const QC = { ready: false, bars: [], sel: new Set(), done: new Set(), fail: new Map(), busy: false, procs: [], funcs: [], proc: '', func: '', msg: '', mcls: '', onlyTot: false };
+  const qcWin = () => (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window);
+  const qcPPA = () => /ppa/i.test(location.pathname);
+  function qcParse(oc) {
+    const inner = String(oc).replace(/^\s*firePopup\s*\(/, '').replace(/\)\s*;?\s*$/, '').replace(/[\t\n]/g, ' ');
+    try { const a = qcWin().Function('return [' + inner + ']')(); if (Array.isArray(a)) return a; } catch (e) {}
+    const out = [], rx = /'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"|(-?\d+(?:\.\d+)?)|\b(true|false|null)\b/g; let m;
+    while ((m = rx.exec(inner))) out.push(m[1] != null ? m[1].replace(/\\(.)/g, '$1') : m[2] != null ? m[2].replace(/\\(.)/g, '$1') : m[3] != null ? +m[3] : m[4] === 'true' ? true : m[4] === 'false' ? false : null);
+    return out;
+  }
+  function qcRead(doc) {
+    const out = [];
+    (doc || document).querySelectorAll('.editable').forEach(ed => {
+      const p = ed.parentNode; if (!p || !p.getAttribute || /example/.test(ed.className)) return;
+      const oc = p.getAttribute('onclick') || ''; if (!/^\s*firePopup/.test(oc)) return;
+      const a = qcParse(oc); if (!a || a.length < 4) return;
+      out.push({ a, start: a[1], end: a[3] || '', ds: a[0] || a[1], de: a[2] || a[3] || '', proc: a[4] || '', func: a[5] || '', edited: /edited/.test(((p.parentElement || {}).className) || ''),
+        tot: String(a[4] || '').toLowerCase().trim() === 'time off task' });
+    });
+    return out;
+  }
+  const qcMin = b => { const s = new Date(b.start), e = b.end ? new Date(b.end) : new Date(); const m = (e - s) / 60000; return isNaN(m) ? 0 : Math.max(0, m); };
+  const qcT = s => { if (!s) return t('qc_now'); const d = new Date(s); return isNaN(d) ? String(s).slice(0, 16) : tm(d); };
+  const qcD = s => { const d = new Date(s); return isNaN(d) ? '' : pad(d.getDate()) + '/' + pad(d.getMonth() + 1); };
+  function qcBreak(b) {
+    const s = new Date(b.start), e = b.end ? new Date(b.end) : new Date(); if (isNaN(s)) return '';
+    const md = d => d.getHours() * 60 + d.getMinutes(); let bs = md(s), be = md(e); if (be <= bs) be += 1440;
+    for (const k of ['day', 'night']) for (const [x, y] of ((CFG.shifts[k] || {}).breaks || [])) {
+      let a1 = hm2m(x), a2 = hm2m(y); if (a2 <= a1) a2 += 1440;
+      for (const off of [0, 1440]) if (bs < a2 + off && be > a1 + off) return x;
+    }
+    return '';
+  }
+  function qcMsg(m, c) { QC.msg = m; QC.mcls = c || ''; const el = document.getElementById('tcc-qcmsg'); if (el) { el.textContent = m; el.className = 'qcm ' + (c || ''); } }
+  function qcLoadFuncs(cb) {
+    const P = qcWin(), lbl = (QC.procs.find(p => p.v === QC.proc) || {}).l;
+    QC.funcs = []; if (!QC.proc || QC.proc === '-1') return cb();
+    if (qcPPA()) { try { QC.funcs = (((P.processes || {})[lbl] || {}).attributes.job_role || []).slice().sort().map(x => ({ v: x, l: x })); } catch (e) {} return cb(); }
+    try {
+      P.jediClient.getAllNonDirectLaborFunctionsForLaborProcessId({ ServiceName: 'FCLMJobEntryDomainInformationService', data: { warehouseId: P.command.warehouseId, processId: QC.proc }, Method: 'GetAllNonDirectLaborFunctionsForLaborProcessId',
+        success: r => { QC.funcs = ((r && r.laborFunctions) || []).slice().sort((x, y) => x.laborFunctionName > y.laborFunctionName ? 1 : -1).map(f => ({ v: String(f.laborFunctionId), l: f.laborFunctionName })); cb(); } });
+    } catch (e) { qcMsg('⛔ ' + e.message, 'err'); cb(); }
+  }
+  const qcMemKey = () => 'qcMem';
+  function qcRemember() { const id = tdEmpId(); if (!id) return; const m = store.get(qcMemKey(), {}); m[id] = { proc: QC.proc, func: QC.func, ts: Date.now() }; const ks = Object.keys(m); if (ks.length > 250) ks.sort((a, b) => m[a].ts - m[b].ts).slice(0, ks.length - 250).forEach(k => delete m[k]); store.set(qcMemKey(), m); store.set('qcLast', { proc: QC.proc, func: QC.func }); }
+  function qcInit() {
+    QC.bars = qcRead(); QC.sel.clear(); QC.done.clear(); QC.fail.clear();
+    QC.procs = [...((document.getElementById('newLaborProcessId') || {}).options || [])].filter(o => o.value !== '' && o.value !== '-1').map(o => ({ v: String(o.value), l: clean(o.text) }));
+    const mem = (store.get(qcMemKey(), {}) || {})[tdEmpId()] || store.get('qcLast', null) || {};
+    QC.proc = mem.proc && QC.procs.some(p => p.v === String(mem.proc)) ? String(mem.proc) : ''; QC.func = mem.func ? String(mem.func) : '';
+    QC.ready = true; qcRender(); qcLoadFuncs(() => { if (!QC.funcs.some(f => f.v === QC.func)) QC.func = ''; qcRender(); });
+  }
+  function qcStats() {
+    let tot = 0, totN = 0, coded = 0, all = 0, selM = 0;
+    QC.bars.forEach((b, i) => { const m = qcMin(b); all += m; if (QC.done.has(i)) coded += m; else if (b.tot) { tot += m; totN++; } if (QC.sel.has(i)) selM += m; });
+    return { tot, totN, coded, all, selM, selN: QC.sel.size };
+  }
+  function qcRender() {
+    const box = document.getElementById('tcc-totbody'); if (!box || !QC.ready) return;
+    const S = qcStats(), mx = Math.max(1, ...QC.bars.map(qcMin)), pc = S.all ? Math.round((S.all - S.tot) / S.all * 100) : 100;
+    const opt = (arr, v, ph) => `<option value="">${esc(ph)}</option>` + arr.map(o => `<option value="${esc(o.v)}"${o.v === v ? ' selected' : ''}>${esc(o.l)}</option>`).join('');
+    const rows = QC.bars.map((b, i) => ({ b, i })).filter(({ b, i }) => !QC.onlyTot || b.tot || QC.done.has(i)).map(({ b, i }) => {
+      const m = qcMin(b), dn = QC.done.has(i), fl = QC.fail.get(i), brk = qcBreak(b), st = dn ? 'ok' : fl ? 'bad' : b.tot ? 'tot' : '';
+      return `<label class="qcr ${st} ${QC.sel.has(i) ? 'sel' : ''}"><input type="checkbox" data-qcb="${i}"${QC.sel.has(i) ? ' checked' : ''}${dn || QC.busy ? ' disabled' : ''}>
+        <span class="qct"><b>${esc(qcT(b.start))}</b> → <b>${esc(qcT(b.end))}</b><small>${esc(qcD(b.start))}</small></span>
+        <span class="qcbar"><i style="width:${Math.max(3, m / mx * 100).toFixed(0)}%"></i><em>${Math.round(m)}m</em></span>
+        <span class="qcc">${b.proc ? `${esc(b.proc)}<small>${esc(b.func || '')}</small>` : `<span class="mut">—</span>`}</span>
+        <span class="qcf">${dn ? `<span class="qtag ok">✔ ${t('qc_done')}</span>` : ''}${fl ? `<span class="qtag bad" title="${esc(fl)}">✖ ${esc(String(fl).slice(0, 40))}</span>` : ''}${!dn && b.tot ? `<span class="qtag tot">TOT</span>` : ''}${brk ? `<span class="qtag brk">☕ ${esc(brk)}</span>` : ''}</span></label>`; }).join('');
+    box.innerHTML = `<div class="qck">
+        <div class="qkp ${S.tot > 0 ? 'bad' : 'ok'}"><span>${t('qc_left')}</span><b>${Math.round(S.tot)}m</b><small>${S.totN} ${t('qc_bars')}</small></div>
+        <div class="qkp ok"><span>${t('qc_coded')}</span><b>${Math.round(S.coded)}m</b><small>${QC.done.size} ${t('qc_bars')}</small></div>
+        <div class="qkp"><span>${t('qc_selected')}</span><b>${Math.round(S.selM)}m</b><small>${S.selN} ${t('qc_bars')}</small></div>
+        <div class="qkp wide"><span>${t('qc_clean')} ${pc}%</span><div class="qprog"><i style="width:${pc}%"></i></div><small>${QC.bars.length} ${t('qc_bars')} · ${Math.round(S.all)}m</small></div></div>
+      <div class="qca"><button data-qc="tot">◆ ${t('qc_sel_tot')} (${QC.bars.filter((b, i) => b.tot && !QC.done.has(i)).length})</button><button data-qc="all">${t('qc_sel_all')}</button><button data-qc="none">${t('qc_clear')}</button>
+        <button data-qc="only" class="${QC.onlyTot ? 'on' : ''}">${t('qc_only_tot')}</button><span style="flex:1"></span><button data-qc="reload" title="${esc(t('qc_reload_h'))}">⟳ ${t('qc_reload')}</button></div>
+      <div class="qcl">${rows || `<div class="qce">✔ ${t('qc_empty')}</div>`}</div>
+      <div class="qcx"><label><span>${t('qc_proc')}</span><select data-qcs="proc"${QC.busy ? ' disabled' : ''}>${opt(QC.procs, QC.proc, t('qc_pick_proc'))}</select></label>
+        <label><span>${t('qc_func')}</span><select data-qcs="func"${QC.busy || !QC.proc ? ' disabled' : ''}>${opt(QC.funcs, QC.func, QC.proc && !QC.funcs.length ? t('qc_loading') : t('qc_pick_func'))}</select></label>
+        <button data-qc="prev" title="${esc(t('qc_prev_h'))}">↺ ${t('qc_prev')}</button>
+        <button data-qc="go" class="qgo"${QC.busy || !S.selN ? ' disabled' : ''}>${QC.busy ? '⏳ ' + t('qc_sending') : '✔ ' + t('qc_submit') + ' (' + S.selN + ')'}</button></div>
+      <div id="tcc-qcmsg" class="qcm ${QC.mcls}">${esc(QC.msg || t('qc_hint'))}</div>`;
+    totSum();
+  }
+  function qcCheck(r, b, ppa) {
+    if (ppa) {
+      const loc = ts => { const d = new Date(ts), o = d.getTimezoneOffset(), l = new Date(d.getTime() - o * 60000), h = String(Math.abs(Math.floor(o / 60))).padStart(2, '0'), mm = String(Math.abs(o % 60)).padStart(2, '0'); return l.toISOString().slice(0, -5) + '.' + String(l.getMilliseconds()).padStart(3, '0') + (o < 0 ? '+' : '-') + h + mm; };
+      if (r && typeof r === 'object' && r.errors == null) { try { if (loc(r.laborFuncStartTime) !== b.start || loc(r.laborFuncEndTime) !== b.end) return true; } catch (e) {} return true; }
+      return (r && r.errors) ? String(r.errors) : t('qc_unknown');
+    }
+    if (r && typeof r === 'object') return r.errors == null ? true : String(r.errors);
+    const doc = new DOMParser().parseFromString(String(r || ''), 'text/html'), same = qcRead(doc).some(x => x.a.length === b.a.length && x.a.every((v, k) => v === b.a[k]));
+    if (same) return true;
+    const m = /<div class=" error-message message">([\s\S]*?)<\/div>/.exec(String(r || ''));
+    return m ? clean(m[1]).split(' ').slice(1).join(' ') || t('qc_unknown') : t('qc_nomatch');
+  }
+  function qcSubmit() {
+    if (QC.busy) return;
+    const list = QC.bars.map((b, i) => i).filter(i => QC.sel.has(i) && !QC.done.has(i));
+    if (!list.length) return qcMsg(t('qc_none_sel'), 'err');
+    if (!QC.proc || !QC.func) return qcMsg(t('qc_pick'), 'err');
+    const P = qcWin(), J = P.jQuery || P.$; if (!J || !J.ajax) return qcMsg('⛔ ' + t('qc_nojq'), 'err');
+    const g = id => (document.getElementById(id) || {}).value || '', enc = encodeURIComponent, ppa = qcPPA();
+    const base = ['startDate', 'startHour', 'startMinute', 'endDate', 'endHour', 'endMinute'].map(k => k + '=' + enc(g(k))).join('&') + '&employeeId=' + enc(g('employeeId'));
+    const wh = g('warehouseId'), pl = (QC.procs.find(p => p.v === QC.proc) || {}).l || '', fl = (QC.funcs.find(f => f.v === QC.func) || {}).l || QC.func;
+    QC.busy = true; let k = 0, ok = 0, mins = 0; qcRender();
+    const next = () => {
+      if (k >= list.length) {
+        QC.busy = false; const bad = list.length - ok; if (ok) qcRemember();
+        qcMsg(bad ? `⚠ ${ok} ${t('qc_ok_n')} · ${bad} ${t('qc_bad_n')}` : `✔ ${ok}/${list.length} ${t('qc_ok_n')} · ${Math.round(mins)}m`, bad ? 'err' : 'ok'); qcRender(); renderDock(); return;
+      }
+      const i = list[k], b = QC.bars[i]; qcMsg(`⏳ ${t('qc_sending')} ${k + 1}/${list.length}…`, 'info');
+      const body = ppa
+        ? base + '&oldWarehouseId=' + enc(wh) + '&laborFuncStartTime=' + enc(b.start) + '&laborFuncEndTime=' + enc(b.end) + '&warehouseId=' + enc(wh) + '&newLaborProcessId=' + enc(QC.proc) + '&newJobRole=' + String(QC.func).replace(/ /g, '+') + '&previousLaborProcess=' + enc(b.proc) + '&previousJobRole=' + enc(b.func)
+        : base + '&warehouseId=' + enc(wh) + '&laborFuncStartTime=' + enc(b.start) + '&laborFuncEndTime=' + enc(b.end) + '&newLaborProcessId=' + enc(QC.proc) + '&newLaborFunctionId=' + enc(QC.func);
+      const done = res => { if (res === true) { ok++; mins += qcMin(b); QC.done.add(i); QC.sel.delete(i); QC.fail.delete(i); b.proc = pl; b.func = fl; b.tot = false; } else QC.fail.set(i, res); k++; qcRender(); setTimeout(next, 150); };
+      J.ajax({ type: 'POST', url: ppa ? '/ajax//employee/updatePPATimeSegment' : location.href, data: body, timeout: 15000,
+        success: r => done(qcCheck(r, b, ppa)), error: (x, s) => done('HTTP ' + ((x && x.status) || s || '?')) });
+    };
+    next();
+  }
+  function qcBind(box) {
+    if (box._qc) return; box._qc = 1;
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-qc]'); if (!b || b.disabled) return; e.preventDefault(); const a = b.getAttribute('data-qc');
+      if (a === 'tot') { QC.bars.forEach((x, i) => { if (x.tot && !QC.done.has(i)) QC.sel.add(i); }); }
+      else if (a === 'all') { QC.bars.forEach((x, i) => { if (!QC.done.has(i)) QC.sel.add(i); }); }
+      else if (a === 'none') QC.sel.clear();
+      else if (a === 'only') QC.onlyTot = !QC.onlyTot;
+      else if (a === 'reload') { location.reload(); return; }
+      else if (a === 'go') { qcSubmit(); return; }
+      else if (a === 'prev') { const last = [...QC.bars].reverse().find(x => x.edited && x.proc); if (!last) { qcMsg(t('qc_noprev'), 'err'); return; }
+        const p = QC.procs.find(o => o.l === last.proc); if (!p) { qcMsg(t('qc_noprev'), 'err'); return; } QC.proc = p.v; QC.func = '';
+        qcLoadFuncs(() => { const f = QC.funcs.find(o => o.l === last.func || o.v === last.func); QC.func = f ? f.v : ''; qcMsg('↺ ' + last.proc + ' › ' + (last.func || ''), 'info'); qcRender(); }); qcRender(); return; }
+      qcRender();
+    });
+    box.addEventListener('change', e => {
+      const el = e.target;
+      if (el.hasAttribute('data-qcb')) { const i = +el.getAttribute('data-qcb'); if (el.checked) QC.sel.add(i); else QC.sel.delete(i); qcRender(); return; }
+      const s = el.getAttribute('data-qcs'); if (s === 'proc') { QC.proc = el.value; QC.func = ''; qcRender(); qcLoadFuncs(() => qcRender()); } else if (s === 'func') { QC.func = el.value; qcRender(); }
+    });
+    document.addEventListener('keydown', e => { if (totOpen() && e.ctrlKey && e.key === 'Enter') { e.preventDefault(); qcSubmit(); } });
+  }
   function totWrap(create) {
     let w = document.getElementById('tcc-totwrap'); if (w || !create) return w;
-    w = document.createElement('div'); w.id = 'tcc-totwrap'; w.style.display = 'none'; w.className = 'tcc-qc';
+    w = document.createElement('div'); w.id = 'tcc-totwrap'; w.style.display = 'none';
     w.innerHTML = `<div class="tqh"><span class="tqt">⚡ ${t('td_tot')}</span><span class="tqs" id="tcc-totsum"></span><span style="flex:1"></span>
       <button data-tq="min" title="${esc(t('minimize'))}">—</button><button data-tq="x" title="${esc(t('close'))}">✕</button></div><div id="tcc-totbody"></div>`;
     w.addEventListener('click', e => { const b = e.target.closest('[data-tq]'); if (!b) return; e.preventDefault(); e.stopPropagation();
       const a = b.getAttribute('data-tq');
-      if (a === 'min' || (a === 'bar' && w.classList.contains('mini'))) { const m = !w.classList.contains('mini'); w.classList.toggle('mini', m); b.textContent = m ? '▢' : '—'; CFG.td.totMini = m; saveCfg(); return; }
+      if (a === 'min') { const m = !w.classList.contains('mini'); w.classList.toggle('mini', m); b.textContent = m ? '▢' : '—'; CFG.td.totMini = m; saveCfg(); return; }
       if (a === 'x') { w.style.display = 'none'; CFG.td.totOpen = false; saveCfg(); renderDock(); } });
-    w.querySelector('.tqh').addEventListener('dblclick', () => w.querySelector('[data-tq=min]').click());
-    const g = document.querySelector('table.ganttChart');            // sits permanently right under the time table
+    w.querySelector('.tqh').addEventListener('dblclick', e => { if (!e.target.closest('button')) w.querySelector('[data-tq=min]').click(); });
+    const g = document.querySelector('table.ganttChart');
     if (g) g.insertAdjacentElement('afterend', w); else document.body.appendChild(w);
     if (CFG.td.totMini) { w.classList.add('mini'); w.querySelector('[data-tq=min]').textContent = '▢'; }
+    qcBind(w.querySelector('#tcc-totbody'));
     return w;
   }
   function tdTotBatch() {
-    const w = totWrap(true);
-    if (w.querySelector('.tot-root')) return { ok: true };
-    const other = [...document.querySelectorAll('.tot-root')].find(x => !w.contains(x));
-    if (other) return { err: t('tot_old') };
+    totWrap(true); if (QC.ready) return { ok: true };
+    if (document.querySelector('.tot-root')) return { err: t('tot_old') };
     if (!document.getElementById('newLaborProcessId')) return { err: t('tot_need') };
-    const W = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
-    const V = typeof Vue !== 'undefined' ? Vue : W.Vue;            // eslint-disable-line no-undef
-    if (!V) return { err: 'Vue library not loaded' };
-    try { __tccTotBatchRun(W, V); } catch (e) { console.warn('[TOT quick code]', e); return { err: e.message }; }  // eslint-disable-line no-undef
-    if (!w.querySelector('.tot-root')) return { err: t('tot_none') };
-    totSum(); setInterval(totSum, 3000);
+    try { qcInit(); } catch (e) { console.warn('[TLC1 CC] quick code', e); return { err: e.message }; }
     return { ok: true };
   }
-  function totSum() { const w = totWrap(false), s = document.getElementById('tcc-totsum'); if (!w || !s) return; try { const vi = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).vueInstance; s.textContent = vi && vi.allTotDuration ? String(vi.allTotDuration()).trim() : ''; } catch (e) { s.textContent = ''; } }
+  function totSum() { const s = document.getElementById('tcc-totsum'); if (!s || !QC.ready) return; const S = qcStats(); s.textContent = `${Math.round(S.tot)}m TOT · ${S.totN} ${t('qc_bars')}`; }
   const totOpen = () => { const w = totWrap(false); return !!(w && w.style.display !== 'none'); };
-  // v1.29: TOT Helper = its own small floating panel on Time on Task / Function Rollup pages (the dashboard is NOT opened)
-  function totHelpHTML() {
-    const L = liveRows(), q = norm(STATE.totQ || ''), rs = L.rows.filter(r => !q || norm(r.cells.join(' ')).includes(q)).slice(0, 400);
-    const wh = PAGE.wh || CFG.site, d = tdPageDate() || autoShift().date;
-    const cols = L.heads.slice(0, 7);
-    return `<div class="thh"><span class="tqt">⏱ ${t('dk_tot')}</span><span class="tqs">${esc(PAGE_NAME[PAGE.type])} · ${esc(wh)} · ${rs.length}/${L.rows.length}</span><span style="flex:1"></span>
-        <button data-th="min" title="${esc(t('minimize'))}">${CFG.td.helpMini ? '▢' : '—'}</button><button data-th="x" title="${esc(t('close'))}">✕</button></div>
-      <div class="thb"><div class="thf"><input data-th="q" value="${esc(STATE.totQ || '')}" placeholder="🔎 ${esc(t('search'))}"><span class="ths">${t('toth_hint')}</span></div>
-      <table><thead><tr><th></th>${cols.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rs.map(r => { const lg = (rosterIdx().get(r.id) || {}).login || '';
-        return `<tr><td class="tha"><a href="${esc(tdURL(wh, r.id, { date: d }))}" target="_blank" rel="noopener" title="${esc(t('toth_td'))}">🕘</a><button data-th="cp" data-v="${esc(lg || r.id)}" title="${esc(t('emp_copy_login'))}">📋</button><button data-th="lt" data-v="${esc(lg || r.id)}" title="${esc(t('chg_transfer'))}">↪</button></td>${r.cells.slice(0, 7).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`; }).join('') || `<tr><td colspan="8" class="mut">${t('no_data')}</td></tr>`}</tbody></table></div>`;
-  }
-  function totHelpToggle(force) {
-    let w = document.getElementById('tcc-tothelp');
-    const open = w && w.style.display !== 'none';
-    if (open && force !== true) { w.style.display = 'none'; CFG.td.helpOpen = false; saveCfg(); renderDock(); return; }
-    if (!w) {
-      w = document.createElement('div'); w.id = 'tcc-tothelp'; document.body.appendChild(w);
-      w.addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (!b || b.tagName === 'INPUT') return; e.preventDefault(); e.stopPropagation(); const a = b.getAttribute('data-th'), v = b.getAttribute('data-v');
-        if (a === 'x') { totHelpToggle(); return; }
-        if (a === 'min') { CFG.td.helpMini = !CFG.td.helpMini; saveCfg(); w.classList.toggle('mini', CFG.td.helpMini); b.textContent = CFG.td.helpMini ? '▢' : '—'; return; }
-        if (a === 'cp') { copyText(v, t('copied')); return; }
-        if (a === 'lt') { copyText(v, t('chg_copied')); window.open(FCLM + '/laborTransfer/schedule?&warehouseId=' + (PAGE.wh || CFG.site), '_blank', 'noopener'); } });
-      w.addEventListener('dblclick', e => { if (e.target.closest('.thh') && !e.target.closest('button')) w.querySelector('[data-th=min]').click(); });
-      w.addEventListener('input', e => { if (e.target.getAttribute('data-th') !== 'q') return; STATE.totQ = e.target.value; clearTimeout(STATE.thT);
-        STATE.thT = setTimeout(() => { const pos = e.target.selectionStart; w.innerHTML = totHelpHTML(); const n = w.querySelector('[data-th=q]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } }, 200); });
-    }
-    w.innerHTML = totHelpHTML(); w.classList.toggle('mini', !!CFG.td.helpMini); w.style.display = ''; CFG.td.helpOpen = true; saveCfg(); renderDock();
-  }
-  const totHelpOpen = () => { const w = document.getElementById('tcc-tothelp'); return !!(w && w.style.display !== 'none'); };
   function tdTotClick() {
     const w = totWrap(true);
     if (totOpen()) { w.style.display = 'none'; CFG.td.totOpen = false; saveCfg(); renderDock(); return; }
     const g = document.querySelector('table.ganttChart'); if (g && w.previousElementSibling !== g) g.insertAdjacentElement('afterend', w);
-    const r = tdTotBatch(); if (r.err) { toast('⛔ ' + t('td_tot') + ': ' + r.err); if (!w.querySelector('.tot-root')) { renderDock(); return; } }
+    w.classList.toggle('th-light', isLight());
+    const r = tdTotBatch(); if (r.err) { toast('⛔ ' + t('td_tot') + ': ' + r.err); renderDock(); return; }
     w.style.display = ''; CFG.td.totOpen = true; saveCfg(); renderDock();
     try { w.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
   }
@@ -4712,33 +4831,37 @@
 #tcc-dock.th-light button,#tcc-dock.th-light input{background:#f1f5f9;border-color:#cbd5e1}#tcc-dock.th-light button:hover{background:#e2e8f0}
 #tcc-dock.th-light button.on,#tcc-dock.th-light button.on:hover{background:#0f172a;border-color:#0f172a;color:#fff;box-shadow:none}
 .tcc-rowp{cursor:pointer;margin-right:.3em;font-size:.95em}
-#tcc-totwrap{position:relative;display:block;margin:10px 0 16px;max-width:1100px;background:#11161f;color:#e6ebf3;border:1px solid #2a3242;border-left:5px solid var(--tcc-obs,#1F6FFF);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.30);overflow:hidden;font:13px/1.35 "Amazon Ember","Segoe UI",Roboto,Arial,sans-serif;text-align:left;clear:both}
-#tcc-totwrap .tqh{display:flex;align-items:center;gap:.6em;padding:.5em .8em;background:#1b202b;border-bottom:1px solid #283143;cursor:pointer;user-select:none}
+#tcc-totwrap{--q0:#11161f;--q1:#171d29;--q2:#1f2736;--qt:#e6ebf3;--qm:#8a95a8;--ql:#283143;position:relative;display:block;margin:12px 0 18px;max-width:1100px;background:var(--q0);color:var(--qt);border:1px solid var(--ql);border-left:5px solid var(--tcc-obs,#1F6FFF);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.28);overflow:hidden;font:13px/1.35 "Amazon Ember","Segoe UI",Roboto,Arial,sans-serif;text-align:left;clear:both}
+#tcc-totwrap.th-light{--q0:#ffffff;--q1:#f1f4f8;--q2:#e3e8ef;--qt:#0f172a;--qm:#5b6476;--ql:#d3dae4;box-shadow:0 6px 18px rgba(15,23,42,.12)}
+#tcc-totwrap .tqh{display:flex;align-items:center;gap:.6em;padding:.55em .9em;background:#1b202b;color:#fff;cursor:pointer;user-select:none;position:relative}
 #tcc-totwrap .tqh::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--tcc-ibs,#F26B00) 0 50%,var(--tcc-obs,#1F6FFF) 50% 100%)}
-#tcc-totwrap .tqt{font-weight:800;color:#5aa0ff;text-transform:uppercase;letter-spacing:.04em}#tcc-totwrap .tqs{color:#ffb340;font-weight:800;font-family:Consolas,"Cascadia Mono",monospace}
+#tcc-totwrap .tqt{font-weight:800;letter-spacing:.04em;text-transform:uppercase}#tcc-totwrap .tqs{color:#ffb340;font-weight:800;font-family:Consolas,"Cascadia Mono",monospace}
 #tcc-totwrap .tqh button{background:#171d29;color:#fff;border:2px solid #2f394b;border-radius:8px;padding:.15em .6em;font-weight:800;cursor:pointer}
-#tcc-totwrap #tcc-totbody{overflow:visible}#tcc-totwrap.mini #tcc-totbody{display:none}
-/* restyle the bundled tool so it matches the Command Center (dark navy, blue titles, orange actions, mono numbers) */
-#tcc-totwrap .tot-root{margin:0!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#11161f!important;color:#e6ebf3!important;font-family:inherit!important}
-#tcc-totwrap .tot-hdr{background:#11161f!important;padding:6px 12px!important;justify-content:flex-end!important;border-bottom:1px solid #1f2736}#tcc-totwrap .tot-hdr-left{display:none!important}
-#tcc-totwrap .tot-hdr-btn{background:#171d29!important;border:2px solid #2f394b!important;color:#cbd5e1!important;border-radius:8px!important;padding:3px 9px!important}
-#tcc-totwrap .tot-shift-night{background:#1e2a4a!important;color:#9cc2ff!important;border:1px solid #3d5a99}#tcc-totwrap .tot-shift-day{background:#3a2a10!important;color:#ffcf7a!important;border:1px solid #8a5a10}
-#tcc-totwrap .tot-tot-bar,#tcc-totwrap .tot-tot-eos,#tcc-totwrap .tot-memory,#tcc-totwrap .tot-eos-summary,#tcc-totwrap .tot-status,#tcc-totwrap .tot-summary,#tcc-totwrap .tot-shortcuts{background:#11161f!important;color:#cbd5e1!important;border-color:#1f2736!important}
-#tcc-totwrap .tot-tot-eos{color:#3ddc84!important}#tcc-totwrap .tot-tot-bar-track{background:#1f2736!important}#tcc-totwrap .tot-tot-bar-label{color:#8a95a8!important}
-#tcc-totwrap .tot-memory{background:#13203a!important;color:#9cc2ff!important}#tcc-totwrap .tot-memory-btn{background:var(--tcc-obs,#1F6FFF)!important}
-#tcc-totwrap .tot-tbl-wrap{max-height:none!important;overflow:visible!important;background:#11161f!important}
-#tcc-totwrap .tot-tbl{background:#11161f!important;color:#e6ebf3!important}#tcc-totwrap .tot-tbl th{background:#171d29!important;color:#8a95a8!important;text-transform:uppercase;font-size:11px!important;letter-spacing:.04em;border-bottom:1px solid #283143!important}
-#tcc-totwrap .tot-tbl td{border-bottom:1px solid #1f2736!important;color:#e6ebf3!important;font-family:Consolas,"Cascadia Mono",monospace}#tcc-totwrap .tot-tbl tr:hover td{background:#171d29!important}
-#tcc-totwrap .tot-row-selected td{background:rgba(31,111,255,.16)!important}#tcc-totwrap .tot-row-tot td{background:rgba(255,159,10,.10)!important}#tcc-totwrap .tot-row-submitted td{background:rgba(61,220,132,.12)!important;color:#3ddc84!important}#tcc-totwrap .tot-row-failed td{background:rgba(255,92,92,.14)!important}
-#tcc-totwrap .tot-dur{color:#5aa0ff!important;font-weight:800}#tcc-totwrap .tot-break{background:#3a2a10!important;color:#ffcf7a!important}#tcc-totwrap .tot-tot-badge{background:#ff9f0a!important;color:#111!important}
-#tcc-totwrap .tot-summary-hl{color:#ffb340!important}#tcc-totwrap .tot-label{color:#5aa0ff!important;font-weight:800;text-transform:uppercase}
-#tcc-totwrap .tot-controls{background:#11161f!important;border-top:1px solid #1f2736!important}
-#tcc-totwrap .tot-select{background:#171d29!important;color:#e6ebf3!important;border:2px solid #2f394b!important;border-radius:8px!important}
-#tcc-totwrap .tot-btn{background:#171d29!important;color:#e6ebf3!important;border:2px solid #2f394b!important;border-radius:9px!important;font-weight:800!important}#tcc-totwrap .tot-btn:hover{background:#222a39!important}
-#tcc-totwrap .tot-btn-orange{color:#ffb340!important;border-color:#8a5a10!important}#tcc-totwrap .tot-btn-primary{background:#ff9f0a!important;border-color:#ff9f0a!important;color:#111!important}#tcc-totwrap .tot-btn:disabled{opacity:.45!important}
-#tcc-totwrap .tot-msg-ok{color:#3ddc84!important}#tcc-totwrap .tot-msg-err{color:#ff5c5c!important}#tcc-totwrap .tot-msg-info{color:#5aa0ff!important}#tcc-totwrap .tot-progress-wrap{background:#1f2736!important}
-#tcc-totwrap .tot-footer{background:#0c1017!important;color:#8a95a8!important;border-top:1px solid #1f2736!important}#tcc-totwrap .tot-kbd{background:#1f2736!important;color:#e6ebf3!important;border-color:#2f394b!important;box-shadow:none!important}
-#tcc-totwrap input[type=checkbox]{accent-color:#ff9f0a;width:15px;height:15px}
+#tcc-totwrap.mini #tcc-totbody{display:none}
+#tcc-totwrap button{font:inherit;font-weight:700;color:var(--qt);background:var(--q1);border:2px solid var(--ql);border-radius:9px;padding:.4em .85em;cursor:pointer}#tcc-totwrap button:hover{background:var(--q2)}#tcc-totwrap button:disabled{opacity:.45;cursor:default}
+#tcc-totwrap button.on{background:#ff9f0a;border-color:#ff9f0a;color:#111}
+#tcc-totwrap .qck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.6fr);gap:.55em;padding:.8em .9em .4em}
+#tcc-totwrap .qkp{background:var(--q1);border:1px solid var(--ql);border-radius:10px;padding:.45em .7em;display:flex;flex-direction:column;gap:.1em}#tcc-totwrap .qkp span{font-size:.75em;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--qm)}
+#tcc-totwrap .qkp b{font:800 1.45em Consolas,"Cascadia Mono",monospace}#tcc-totwrap .qkp small{color:var(--qm)}#tcc-totwrap .qkp.bad b{color:#ef4444}#tcc-totwrap .qkp.ok b{color:#22c55e}
+#tcc-totwrap .qprog{height:.6em;border-radius:6px;background:var(--q2);overflow:hidden;margin:.35em 0 .1em}#tcc-totwrap .qprog i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#22c55e)}
+#tcc-totwrap .qca,#tcc-totwrap .qcx{display:flex;flex-wrap:wrap;gap:.45em;align-items:flex-end;padding:.5em .9em}
+#tcc-totwrap .qcl{margin:0 .9em;border:1px solid var(--ql);border-radius:10px;overflow:hidden}
+#tcc-totwrap .qcr{display:grid;grid-template-columns:22px minmax(10em,1.1fr) minmax(8em,1fr) minmax(10em,1.4fr) minmax(6em,auto);gap:.7em;align-items:center;padding:.45em .7em;border-bottom:1px solid var(--ql);cursor:pointer}
+#tcc-totwrap .qcr:last-child{border-bottom:0}#tcc-totwrap .qcr:hover{background:var(--q1)}#tcc-totwrap .qcr.sel{background:color-mix(in srgb,var(--tcc-obs,#1F6FFF) 14%,transparent)}
+#tcc-totwrap .qcr.tot{box-shadow:inset 4px 0 0 #ff9f0a}#tcc-totwrap .qcr.ok{box-shadow:inset 4px 0 0 #22c55e;opacity:.8}#tcc-totwrap .qcr.bad{box-shadow:inset 4px 0 0 #ef4444}
+#tcc-totwrap .qcr input{width:16px;height:16px;accent-color:#ff9f0a;margin:0}
+#tcc-totwrap .qct{font-family:Consolas,"Cascadia Mono",monospace}#tcc-totwrap .qct small{margin-left:.5em;color:var(--qm)}
+#tcc-totwrap .qcbar{position:relative;height:1.3em;background:var(--q2);border-radius:6px;overflow:hidden}#tcc-totwrap .qcbar i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--tcc-obs,#1F6FFF) 70%,transparent);border-radius:6px}
+#tcc-totwrap .qcr.tot .qcbar i{background:#ff9f0a}#tcc-totwrap .qcr.ok .qcbar i{background:#22c55e}#tcc-totwrap .qcbar em{position:relative;font:700 .85em Consolas,monospace;font-style:normal;padding-left:.45em;line-height:1.55em;color:var(--qt)}
+#tcc-totwrap .qcc{display:flex;flex-direction:column;min-width:0}#tcc-totwrap .qcc small{color:var(--qm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tcc-totwrap .qcf{display:flex;flex-wrap:wrap;gap:.25em;justify-content:flex-end}#tcc-totwrap .qtag{font-size:.75em;font-weight:800;padding:.1em .5em;border-radius:6px;border:1px solid var(--ql)}
+#tcc-totwrap .qtag.tot{background:#ff9f0a;border-color:#ff9f0a;color:#111}#tcc-totwrap .qtag.ok{color:#22c55e;border-color:#22c55e}#tcc-totwrap .qtag.bad{color:#ef4444;border-color:#ef4444}#tcc-totwrap .qtag.brk{color:#eab308;border-color:#eab308}
+#tcc-totwrap .qce{padding:1em;text-align:center;color:#22c55e;font-weight:700}
+#tcc-totwrap .qcx label{display:flex;flex-direction:column;gap:.2em;flex:1 1 16em}#tcc-totwrap .qcx label span{font-size:.75em;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#5aa0ff}
+#tcc-totwrap select{font:inherit;color:var(--qt);background:var(--q1);border:2px solid var(--ql);border-radius:9px;padding:.4em .5em;width:100%}
+#tcc-totwrap .qgo{background:#ff9f0a!important;border-color:#ff9f0a!important;color:#111!important;font-weight:800;padding:.5em 1.2em}
+#tcc-totwrap .qcm{padding:.45em .9em .7em;color:var(--qm);font-size:.92em}#tcc-totwrap .qcm.ok{color:#22c55e;font-weight:700}#tcc-totwrap .qcm.err{color:#ef4444;font-weight:700}#tcc-totwrap .qcm.info{color:#5aa0ff;font-weight:700}
+@media (max-width:900px){#tcc-totwrap .qck{grid-template-columns:repeat(2,minmax(0,1fr))}#tcc-totwrap .qcr{grid-template-columns:22px 1fr 1fr}#tcc-totwrap .qcc,#tcc-totwrap .qcf{grid-column:2 / -1}}
 #tcc-dock button.dkdate{cursor:default}
 #tcc-tothelp{position:fixed;right:14px;top:96px;z-index:2147482980;width:min(760px,calc(100vw - 28px));max-height:calc(100vh - 120px);display:flex;flex-direction:column;background:#fff;color:#0f172a;border-radius:12px;border:1px solid #cbd5e1;border-left:5px solid var(--tcc-ibs,#F26B00);box-shadow:0 16px 40px rgba(0,0,0,.35);overflow:hidden;font:12.5px "Amazon Ember",Arial,sans-serif;text-align:left}
 #tcc-tothelp .thh{display:flex;align-items:center;gap:.5em;padding:.45em .7em;background:#1b202b;color:#fff;user-select:none;cursor:pointer}#tcc-tothelp .tqt{font-weight:800}#tcc-tothelp .tqs{color:#ffb340;font-weight:700}
@@ -5281,542 +5404,3 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
-
-/* =====================================================================
- * TOT Quick Code engine — code many time-off-task bars at once (FCLM Time Details).
- * ===================================================================== */
-/* eslint-disable */
-function __tccTotBatchRun(W, Vue) {
-  var command = W.command, jediClient = W.jediClient;
-  const break1 = "22:00-22:30";
-  const break2 = "02:00-02:30";
-  const break3 = "04:30-04:45";
-  const breaksEnabled = true;
-
-  window.globalThat = {};
-
-  /* ═══ [#7] SOUND ═══ */
-  var audioCtx = null;
-  function playSound(type) {
-      try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          var osc = audioCtx.createOscillator();
-          var gain = audioCtx.createGain();
-          osc.connect(gain); gain.connect(audioCtx.destination); gain.gain.value = 0.15;
-          if (type === 'success') { osc.frequency.value = 880; osc.type = 'sine'; osc.start(); osc.stop(audioCtx.currentTime + 0.2); }
-          else { osc.frequency.value = 440; osc.type = 'square'; osc.start(); gain.gain.setValueAtTime(0.15, audioCtx.currentTime + 0.12); gain.gain.setValueAtTime(0, audioCtx.currentTime + 0.15); gain.gain.setValueAtTime(0.15, audioCtx.currentTime + 0.2); osc.stop(audioCtx.currentTime + 0.35); }
-      } catch(e) {}
-  }
-
-  /* ═══ [#5] EMPLOYEE MEMORY ═══ */
-  var MEMORY_KEY = 'totEmployeeMemory';
-  function getEmployeeMemory(empId) { try { var all = JSON.parse(localStorage.getItem(MEMORY_KEY) || '{}'); return all[empId] || null; } catch(e) { return null; } }
-  function saveEmployeeMemory(empId, processId, functionId, processLabel, functionLabel) {
-      try {
-          var all = JSON.parse(localStorage.getItem(MEMORY_KEY) || '{}');
-          all[empId] = { process: processId, function: functionId, processLabel: processLabel, functionLabel: functionLabel, ts: Date.now() };
-          var keys = Object.keys(all);
-          if (keys.length > 200) { keys.sort(function(a, b) { return all[a].ts - all[b].ts; }); for (var i = 0; i < keys.length - 200; i++) delete all[keys[i]]; }
-          localStorage.setItem(MEMORY_KEY, JSON.stringify(all));
-      } catch(e) {}
-  }
-
-  function sublist(code, cb) {
-      var warehouseId = command.warehouseId;
-      jediClient.getAllNonDirectLaborFunctionsForLaborProcessId({ ServiceName: 'FCLMJobEntryDomainInformationService', data: { warehouseId: warehouseId, processId: code }, Method: 'GetAllNonDirectLaborFunctionsForLaborProcessId', success: cb });
-  }
-
-  function submitTot(tots) {
-      var newProcess = window.vueInstance.selectedLaborProcess;
-      var newFunction = window.vueInstance.selectedLaborFunction;
-      var empId = document.getElementById("employeeId").value;
-      var whId = document.getElementById("warehouseId").value;
-      var startDate = document.getElementById("startDate").value;
-      var startHour = document.getElementById("startHour").value;
-      var startMinute = document.getElementById("startMinute").value;
-      var endDate = document.getElementById("endDate").value;
-      var endHour = document.getElementById("endHour").value;
-      var endMinute = document.getElementById("endMinute").value;
-      var isPPA = window.location.pathname.includes("ppa");
-      var formUrl = isPPA ? "/ajax//employee/updatePPATimeSegment" : undefined;
-
-      var sendIndex = 0;
-      var total = tots.length;
-
-      function sendNext() {
-          if (sendIndex >= total) {
-              window.vueInstance.isSending = false;
-              var failCount = window.vueInstance.failedBars.length;
-              var okCount = total - failCount;
-              var batchMinutes = 0;
-              tots.forEach(function(t) { var idx = t[t.length - 1]; if (window.vueInstance.submittedlist.indexOf(idx) > -1) batchMinutes += window.vueInstance.getDuration(t[1], t[3]); });
-              window.vueInstance.lastBatchMinutes = Math.round(batchMinutes);
-              if (failCount === 0) {
-                  window.vueInstance.message = '\u2705 Batch complete: ' + total + '/' + total + ' sent (' + Math.round(batchMinutes) + 'm coded)';
-                  if (!window.vueInstance.soundMuted) playSound('success');
-              } else {
-                  window.vueInstance.message = '\u26a0\ufe0f Done: ' + okCount + ' sent, ' + failCount + ' failed';
-                  if (!window.vueInstance.soundMuted) playSound('error');
-              }
-              if (okCount > 0) {
-                  var procLabel = '', funcLabel = '';
-                  try { procLabel = window.vueInstance.processOptions.filter(x => x.value == newProcess)[0].label; } catch(e) {}
-                  try { if (isPPA) funcLabel = newFunction; else funcLabel = window.vueInstance.functionOptions.filter(x => x.laborFunctionId == Number(newFunction))[0].laborFunctionName; } catch(e) {}
-                  saveEmployeeMemory(empId, newProcess, newFunction, procLabel, funcLabel);
-              }
-              return;
-          }
-          var tot = tots[sendIndex];
-          window.vueInstance.message = '\u23f3 Sending ' + (sendIndex + 1) + '/' + total + '...';
-          var enc = encodeURIComponent;
-          var line = "startDate=" + enc(startDate) + "&startHour=" + enc(startHour) + "&startMinute=" + enc(startMinute) + "&endDate=" + enc(endDate) + "&endHour=" + enc(endHour) + "&endMinute=" + enc(endMinute) + "&employeeId=" + enc(empId) + "&warehouseId=" + enc(whId) + "&laborFuncStartTime=" + enc(tot[1]) + "&laborFuncEndTime=" + enc(tot[3]) + "&newLaborProcessId=" + enc(newProcess) + "&newLaborFunctionId=" + enc(newFunction);
-          var urlVal = formUrl;
-          if (isPPA) { line = line.replace("warehouseId", "oldWarehouseId"); var loc = line.search("&newLaborProcessId"); line = line.slice(0, loc) + "&warehouseId=" + enc(whId) + line.slice(loc); loc = line.search("&newLaborFunctionId"); line = line.slice(0, loc) + "&newJobRole=" + newFunction.replaceAll(" ", "+"); line += "&previousLaborProcess=" + enc(tot[4]) + "&previousJobRole=" + enc(tot[5]); }
-          var ajaxOpts = { type: 'POST', data: line, timeout: 15000,
-              success: function(response) { window.vueInstance.processResponse(response, tot[tot.length - 1], newProcess, newFunction); sendIndex++; setTimeout(sendNext, 150); },
-              error: function(xhr, status, err) { window.vueInstance.failedBars.push(tot[tot.length - 1]); window.vueInstance.addDebug('AJAX_ERROR', { barIndex: tot[tot.length - 1], status: status, httpStatus: xhr ? xhr.status : 'N/A' }); sendIndex++; setTimeout(sendNext, 150); }
-          };
-          if (urlVal !== undefined) ajaxOpts.url = urlVal;
-          $.ajax(ajaxOpts);
-      }
-      sendNext();
-  }
-
-  window.globalThat.sublist = sublist;
-  window.globalThat.submitTot = submitTot;
-
-  (function() {
-      'use strict';
-
-      var editables = document.getElementsByClassName('editable');
-      var i, editablesArray = [];
-      for (i = 0; i < editables.length; i++) {
-          if (!editables[i].className.includes("example") && editables[i].parentNode.hasAttribute("onclick") && editables[i].parentNode.attributes.onclick.nodeValue.startsWith("firePopup")) editablesArray.push(editables[i]);
-      }
-      var parseFire = function(args) { return eval(args.replace('firePopup(', '[').replace(');', ']').replace('\t', '').replace('\n', '')); };
-      var totParams = editablesArray.map(ed => parseFire(ed.parentNode.attributes.onclick.nodeValue));
-      window.globalThat.totParams = totParams;
-      var totFlags = totParams.map(function(params) { return (params[4] || '').toLowerCase().trim() === 'time off task'; });
-      var currentShift = (function() { var h = new Date().getHours(); return (h >= 7 && h < 19) ? 'day' : 'night'; })();
-      var empId = document.getElementById("employeeId") ? document.getElementById("employeeId").value : '';
-      var empMemory = getEmployeeMemory(empId);
-
-      var styleEl = document.createElement('style');
-      styleEl.textContent = [
-          '.tot-root{font-family:"Amazon Ember",Arial,Helvetica,sans-serif;max-width:820px;margin:16px auto;background:#fff;border:1px solid #d5d5d5;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);overflow:hidden}',
-          '.tot-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#232f3e;color:#fff;font-size:14px;font-weight:600}',
-          '.tot-hdr-left{display:flex;align-items:center;gap:8px}',
-          '.tot-hdr-right{display:flex;align-items:center;gap:8px}',
-          '.tot-hdr-btn{background:none;border:1px solid rgba(255,255,255,.3);color:rgba(255,255,255,.6);padding:2px 8px;border-radius:4px;cursor:pointer;font-size:11px;transition:all .15s}',
-          '.tot-hdr-btn:hover{border-color:#fff;color:#fff}',
-          '.tot-hdr-btn-active{border-color:#ff5722;color:#ff5722}',
-          '.tot-hdr-btn-muted{border-color:#f44336;color:#f44336;text-decoration:line-through}',
-          '.tot-shift-badge{font-size:11px;padding:2px 10px;border-radius:12px;font-weight:400}',
-          '.tot-shift-night{background:#8e44ad;color:#fff}',
-          '.tot-shift-day{background:#f39c12;color:#232f3e}',
-          '.tot-tot-bar{padding:8px 16px;border-bottom:1px solid #e0e0e0}',
-          '.tot-tot-bar-label{font-size:11px;font-weight:600;color:#555;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}',
-          '.tot-tot-bar-track{height:10px;background:#e8e8e8;border-radius:5px;overflow:hidden;display:flex}',
-          '.tot-tot-bar-coded{background:linear-gradient(90deg,#27ae60,#2ecc71);height:100%;transition:width .5s}',
-          '.tot-tot-bar-tot{background:linear-gradient(90deg,#ff9800,#ffb74d);height:100%;transition:width .5s}',
-          '.tot-tot-eos{font-size:12px;font-weight:700;color:#27ae60;padding:8px 16px;border-bottom:1px solid #e0e0e0;display:flex;align-items:center;gap:6px}',
-          '.tot-memory{padding:6px 16px;background:#e3f2fd;border-bottom:1px solid #bbdefb;font-size:11px;color:#1565c0;display:flex;align-items:center;justify-content:space-between}',
-          '.tot-memory-btn{background:#1976d2;color:#fff;border:none;padding:3px 10px;border-radius:3px;cursor:pointer;font-size:10px;font-weight:600;margin-left:8px}',
-          '.tot-memory-btn:hover{background:#1565c0}',
-          '.tot-memory-dismiss{background:none;border:none;color:#90a4ae;cursor:pointer;font-size:14px;padding:0 4px}',
-          '.tot-eos-summary{padding:8px 16px;background:#e8f5e9;border-top:1px solid #c8e6c9;font-size:12px;color:#2e7d32;display:flex;align-items:center;gap:8px}',
-          '.tot-eos-summary-clean{background:#e8f5e9;color:#1b5e20;font-weight:700}',
-          '.tot-tbl-wrap{max-height:340px;overflow-y:auto}',
-          '.tot-tbl{width:100%;border-collapse:collapse;font-size:12px}',
-          '.tot-tbl th{background:#f7f7f7;padding:6px 10px;text-align:left;font-weight:600;color:#555;border-bottom:2px solid #e0e0e0;font-size:11px;text-transform:uppercase;letter-spacing:.3px;position:sticky;top:0;z-index:1}',
-          '.tot-tbl td{padding:5px 10px;border-bottom:1px solid #f0f0f0;color:#333;vertical-align:middle}',
-          '.tot-tbl tr.tot-row:hover{background:#f5f8ff}',
-          '.tot-row-selected{background:#e8f4fd !important}',
-          '.tot-row-submitted{background:#e8fde8 !important}',
-          '.tot-row-submitted td{color:#27ae60}',
-          '.tot-row-failed{background:#fde8e8 !important}',
-          '.tot-row-failed td{color:#c0392b}',
-          '.tot-row-tot{background:#fff3e0 !important;border-left:3px solid #ff9800}',
-          '.tot-row-tot:hover{background:#ffe0b2 !important}',
-          '.tot-row-tot td{color:#1a1a1a}',
-          '.tot-row-tot td:first-child{padding-left:7px}',
-          '.tot-tot-badge{display:inline-block;font-size:10px;padding:1px 6px;background:#ff9800;color:#fff;border-radius:4px;font-weight:700;letter-spacing:.3px}',
-          '.tot-cb{width:15px;height:15px;cursor:pointer;accent-color:#0073bb}',
-          '.tot-break{display:inline-block;font-size:10px;padding:1px 6px;background:#fff3cd;color:#856404;border-radius:4px;font-weight:600}',
-          '.tot-dur{font-weight:600;color:#0073bb}',
-          '.tot-summary{padding:8px 16px;background:#f7f7f7;font-size:12px;color:#555;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e0e0e0;border-bottom:1px solid #e0e0e0}',
-          '.tot-summary-hl{font-weight:600;color:#232f3e}',
-          '.tot-controls{padding:12px 16px}',
-          '.tot-sel-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}',
-          '.tot-label{font-size:11px;font-weight:600;color:#555;min-width:68px;text-transform:uppercase}',
-          '.tot-select{flex:1;padding:6px 10px;border:1px solid #d5d5d5;border-radius:4px;font-size:12px;font-family:inherit;background:#fff;color:#333}',
-          '.tot-select:focus{border-color:#0073bb;outline:none;box-shadow:0 0 0 2px rgba(0,115,187,.15)}',
-          '.tot-btn-row{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}',
-          '.tot-btn{padding:6px 14px;border:1px solid #d5d5d5;border-radius:4px;font-size:12px;font-family:inherit;cursor:pointer;font-weight:500;background:#fff;color:#333;transition:all .15s}',
-          '.tot-btn:hover{background:#f0f0f0;border-color:#bbb}',
-          '.tot-btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}',
-          '.tot-btn-primary{background:#0073bb;color:#fff;border-color:#0073bb;font-weight:600}',
-          '.tot-btn-primary:hover{background:#005d99}',
-          '.tot-btn-orange{border-color:#ff9800;color:#e65100;font-weight:600}',
-          '.tot-btn-orange:hover{background:#fff3e0}',
-          '.tot-spacer{flex:1}',
-          '.tot-status{padding:10px 16px;border-top:1px solid #e0e0e0}',
-          '.tot-msg{font-size:12px;margin-bottom:6px;font-weight:500}',
-          '.tot-msg-ok{color:#27ae60}',
-          '.tot-msg-err{color:#e74c3c}',
-          '.tot-msg-info{color:#0073bb}',
-          '.tot-progress-wrap{height:6px;background:#e0e0e0;border-radius:3px;overflow:hidden}',
-          '.tot-progress-fill{height:100%;background:linear-gradient(90deg,#0073bb,#00a8e8);border-radius:3px;transition:width .3s}',
-          '.tot-footer{padding:6px 16px;font-size:10px;color:#999;text-align:right;border-top:1px solid #f0f0f0}',
-          /* Shortcuts hint */
-          '.tot-shortcuts{padding:4px 16px;font-size:10px;color:#888;border-top:1px solid #f0f0f0;display:flex;gap:12px;flex-wrap:wrap}',
-          '.tot-kbd{display:inline-block;background:#f0f0f0;border:1px solid #ccc;border-radius:3px;padding:0 4px;font-family:monospace;font-size:9px;color:#555;box-shadow:0 1px 0 #aaa;margin:0 1px}',
-          /* Debug */
-          '.tot-debug-panel{border-top:2px solid #ff5722;background:#fff8f0;max-height:280px;overflow-y:auto}',
-          '.tot-debug-hdr{display:flex;align-items:center;justify-content:space-between;padding:6px 16px;background:#ff5722;color:#fff;font-size:11px;font-weight:600;cursor:pointer}',
-          '.tot-debug-body{padding:8px 16px;font-family:monospace;font-size:10px;color:#333;white-space:pre-wrap;word-break:break-all}',
-          '.tot-debug-entry{border-bottom:1px dashed #ffccbc;padding:6px 0}',
-          '.tot-debug-tag{display:inline-block;padding:1px 6px;border-radius:3px;font-weight:700;font-size:9px;margin-right:6px}',
-          '.tot-debug-tag-ok{background:#4caf50;color:#fff}',
-          '.tot-debug-tag-fail{background:#f44336;color:#fff}',
-          '.tot-debug-tag-info{background:#2196f3;color:#fff}',
-          '.tot-debug-tag-warn{background:#ff9800;color:#fff}',
-          '.tot-debug-dim{color:#999}'
-      ].join('\n');
-      document.head.appendChild(styleEl);
-
-      var contentPanel = document.getElementById('tcc-totbody') || document.getElementById('content-panel');   // TLC1 CC: mount inside the Quick Code panel
-      var root = document.createElement('div');
-      root.id = 'tot-root';
-      contentPanel.append(root);
-
-      window.vueInstance = new Vue({
-          data: {
-              totParams: totParams.map(params => params.concat(false)),
-              totFlags: totFlags,
-              processOptions: [...document.getElementById('newLaborProcessId')].map((option) => { return { value: option.value, label: option.text }; }),
-              sublist: sublist, submitTot: submitTot,
-              selectedLaborProcess: -1,
-              functionOptions: [{ laborFunctionId: -1, laborFunctionName: 'Choose Function' }],
-              selectedLaborFunction: -1,
-              message: "", message2: "",
-              submittedlist: [], failedBars: [],
-              now: Date.now(),
-              lastCodedProcess: "", lastCodedFunction: "", loadLastCoded: false,
-              isSending: false,
-              currentShift: currentShift,
-              debugLogs: [], debugOpen: false, debugVisible: false,
-              lastBatchMinutes: 0,
-              empMemory: empMemory, memoryDismissed: false, memoryApplied: false,
-              soundMuted: localStorage.getItem('totSoundMuted') === 'true',
-              showShortcuts: false
-          },
-          watch: {
-              selectedLaborProcess: function() { this.newSubList; },
-              totParams: { handler: function() { this.updateTotalDuration; }, deep: true }
-          },
-          created: function() {
-              var savedProcess = window.localStorage.getItem("totProcess");
-              if (savedProcess != null) this.selectedLaborProcess = savedProcess;
-              var total = 0;
-              this.totParams.forEach(bar => (total += this.getDuration(bar[1], bar[3])));
-              var title = document.getElementsByClassName("title")[0];
-              if (title) title.innerText = title.innerText + " (" + Math.round(total) + "m)";
-              this.addDebug('INIT', { totalBars: totParams.length, totBars: totFlags.filter(f => f).length, memory: empMemory ? empMemory.processLabel + ' > ' + empMemory.functionLabel : 'none' });
-          },
-          mounted: function() {
-              /* ═══ KEYBOARD SHORTCUTS ═══ */
-              var vm = this;
-              document.addEventListener('keydown', function(e) {
-                  /* Don't capture if typing in an input/select/textarea */
-                  var tag = (e.target.tagName || '').toLowerCase();
-                  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-
-                  /* Ctrl+Enter → Submit selected */
-                  if (e.ctrlKey && e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      vm.fireTots();
-                      return;
-                  }
-                  /* Ctrl+Shift+Enter → Select ToT + Submit (combo) */
-                  if (e.ctrlKey && e.shiftKey && e.key === 'Enter') {
-                      e.preventDefault();
-                      vm.selectTotBars();
-                      vm.$nextTick(function() { vm.fireTots(); });
-                      return;
-                  }
-                  /* Ctrl+T → Select ToT bars */
-                  if (e.ctrlKey && e.key.toLowerCase() === 't' && !e.shiftKey && !e.altKey) {
-                      e.preventDefault();
-                      vm.selectTotBars();
-                      return;
-                  }
-                  /* Ctrl+A → Select All (override browser select-all only inside our tool) */
-                  if (e.ctrlKey && e.key.toLowerCase() === 'a' && !e.shiftKey && !e.altKey) {
-                      e.preventDefault();
-                      vm.selectAllBars();
-                      return;
-                  }
-                  /* Ctrl+D → Deselect all */
-                  if (e.ctrlKey && e.key.toLowerCase() === 'd' && !e.shiftKey && !e.altKey) {
-                      e.preventDefault();
-                      vm.deselectAllBars();
-                      return;
-                  }
-                  /* Ctrl+M → Apply memory */
-                  if (e.ctrlKey && e.key.toLowerCase() === 'm' && !e.shiftKey && !e.altKey) {
-                      e.preventDefault();
-                      if (vm.showMemory) vm.applyMemory();
-                      return;
-                  }
-              });
-          },
-          computed: {
-              newSubList() {
-                  if (window.location.pathname.includes("ppaTimeDetails")) {
-                      var selectedLabel = this.processOptions.filter(x => x.value == this.selectedLaborProcess)[0].label;
-                      var funclist = processes[selectedLabel].attributes.job_role.sort();
-                      this.functionOptions = [this.functionOptions[0]];
-                      funclist.forEach(x => this.functionOptions.push({ laborFunctionId: x, laborFunctionName: x }));
-                      if (this.loadLastCoded) { this.selectedLaborFunction = this.functionOptions.find(obj => obj.laborFunctionName === this.lastCodedFunction).laborFunctionId.toString(); this.loadLastCoded = false; }
-                      var savedFunction = window.localStorage.getItem("totFunction");
-                      if (savedFunction != null) this.selectedLaborFunction = savedFunction;
-                  } else {
-                      this.seekFunctions(false);
-                      return sublist(this.selectedLaborProcess, (result) => { this.functionOptions = result.laborFunctions.sort((a, b) => (a.laborFunctionName > b.laborFunctionName) ? 1 : -1); this.seekFunctions(true); });
-                  }
-                  return 0;
-              },
-              updateTotalDuration() { var t = 0; this.totParams.filter(p => p[p.length - 1] == true).forEach(bar => (t += this.getDuration(bar[1], bar[3]))); this.message2 = t > 0 ? (Math.round(t * 10) / 10) + " minutes selected" : ""; },
-              selectedCount() { return this.totParams.filter(p => p[p.length - 1] === true).length; },
-              selectedDuration() { var t = 0; this.totParams.filter(p => p[p.length - 1] === true).forEach(bar => (t += this.getDuration(bar[1], bar[3]))); return Math.round(t); },
-              allBarDuration() { var t = 0; this.totParams.forEach(bar => (t += this.getDuration(bar[1], bar[3]))); return Math.round(t); },
-              progressPercent() { if (!this.isSending) return 0; var done = this.submittedlist.length + this.failedBars.length; var total = this.totParams.filter(p => p[p.length - 1] === true).length; return total > 0 ? Math.round(done / total * 100) : 0; },
-              totCount() { var c = 0; for (var i = 0; i < this.totFlags.length; i++) { if (this.totFlags[i] && this.submittedlist.indexOf(i) === -1) c++; } return c; },
-              totMinutes() { var m = 0; for (var i = 0; i < this.totFlags.length; i++) { if (this.totFlags[i] && this.submittedlist.indexOf(i) === -1) m += this.getDuration(this.totParams[i][1], this.totParams[i][3]); } return Math.round(m); },
-              codedMinutes() { return this.allBarDuration - this.totMinutes; },
-              totPercent() { return this.allBarDuration > 0 ? Math.round(this.totMinutes / this.allBarDuration * 100) : 0; },
-              codedPercent() { return this.allBarDuration > 0 ? Math.round(this.codedMinutes / this.allBarDuration * 100) : 0; },
-              isTotClean() { return this.totMinutes === 0; },
-              memoryTimeAgo() { if (!this.empMemory) return ''; var d = Date.now() - this.empMemory.ts; var m = Math.floor(d / 60000); if (m < 60) return m + 'm ago'; var h = Math.floor(m / 60); if (h < 24) return h + 'h ago'; return Math.floor(h / 24) + 'd ago'; },
-              showMemory() { return this.empMemory && !this.memoryDismissed && !this.memoryApplied; },
-              shiftLabel() { return this.currentShift === 'night' ? '\uD83C\uDF19 Night' : '\u2600\uFE0F Day'; },
-              shiftClass() { return this.currentShift === 'night' ? 'tot-shift-night' : 'tot-shift-day'; }
-          },
-          methods: {
-              addDebug(tag, data) { var ts = new Date().toLocaleTimeString('es-MX', { hour12: false }); this.debugLogs.push({ time: ts, tag: tag, data: typeof data === 'string' ? data : JSON.stringify(data, null, 1) }); if (this.debugLogs.length > 50) this.debugLogs.splice(0, this.debugLogs.length - 50); },
-              clearDebug() { this.debugLogs = []; },
-              debugTagClass(tag) { if (tag === 'OK' || tag === 'MATCH') return 'tot-debug-tag-ok'; if (tag === 'FAIL' || tag === 'AJAX_ERROR' || tag === 'MISMATCH') return 'tot-debug-tag-fail'; if (tag === 'WARN' || tag === 'ERROR_HTML') return 'tot-debug-tag-warn'; return 'tot-debug-tag-info'; },
-              copyDebug() { navigator.clipboard.writeText(this.debugLogs.map(d => '[' + d.time + '] ' + d.tag + ': ' + d.data).join('\n')).then(() => { this.message = "Debug copied!"; }); },
-              toggleDebug() { this.debugVisible = !this.debugVisible; if (this.debugVisible) this.debugOpen = true; },
-              toggleSound() { this.soundMuted = !this.soundMuted; localStorage.setItem('totSoundMuted', this.soundMuted); },
-              toggleShortcuts() { this.showShortcuts = !this.showShortcuts; },
-
-              applyMemory() {
-                  if (!this.empMemory) return;
-                  this.loadLastCoded = false;
-                  this.selectedLaborProcess = this.empMemory.process;
-                  this._pendingMemoryFunc = this.empMemory.function;
-                  this.memoryApplied = true;
-                  this.addDebug('MEMORY', 'Applied: ' + this.empMemory.processLabel + ' > ' + this.empMemory.functionLabel);
-              },
-
-              fireTots() {
-                  if (this.isSending) return;
-                  window.localStorage.setItem("totProcess", this.selectedLaborProcess);
-                  window.localStorage.setItem("totFunction", this.selectedLaborFunction);
-                  var totSend = []; this.totParams.forEach(function(tot) { totSend.push([...tot]); });
-                  for (var i = 0; i < totSend.length; i++) totSend[i].push(i);
-                  var filtered = totSend.filter(p => p[p.length - 2] == true);
-                  if (filtered.length === 0) { this.message = "No bars selected!"; return; }
-                  this.addDebug('SUBMIT', { process: this.selectedLaborProcess, function: this.selectedLaborFunction, bars: filtered.length });
-                  if (this.selectedLaborProcess > 0 && (this.selectedLaborFunction.length == 0 || this.selectedLaborFunction > 0 || (window.location.pathname.includes("ppa") && this.selectedLaborFunction.length > 0))) {
-                      this.isSending = true; this.failedBars = []; this.message = "\u23f3 Starting batch...";
-                      this.submitTot(filtered);
-                      this.logUsage(document.getElementById("warehouseId").value, filtered.length);
-                  } else { this.message = "\u26a0\ufe0f Selecciona Process y Function antes de enviar"; }
-              },
-
-              loadLastCodedBar() {
-                  var lcp = "", lcf = "", found = false;
-                  for (var j = editablesArray.length - 1; j >= 0; j--) { if (editablesArray[j].parentElement.parentElement.className == "function-seg edited") { lcp = totParams[j][4]; lcf = totParams[j][5]; found = true; break; } }
-                  if (found) {
-                      this.lastCodedProcess = lcp; this.lastCodedFunction = lcf;
-                      var code = this.processOptions.find(obj => obj.label === lcp).value;
-                      if (code == this.selectedLaborProcess && this.functionOptions.some(f => f.laborFunctionName === lcf)) this.selectedLaborFunction = this.functionOptions.find(obj => obj.laborFunctionName === this.lastCodedFunction).laborFunctionId.toString();
-                      else { this.loadLastCoded = true; this.selectedLaborProcess = code; }
-                  } else { this.message2 = "No previously edited bar found."; }
-              },
-
-              processResponse(response, totIndex, procId, funcId) {
-                  this.message = "";
-                  if (window.location.pathname.includes("ppa")) {
-                      var toLocalTime = function(ts) { const d = new Date(ts); const o = d.getTimezoneOffset(); const ld = new Date(d.getTime()-(o*60000)); const h = Math.abs(Math.floor(o/60)).toString().padStart(2,'0'); const m = Math.abs(o%60).toString().padStart(2,'0'); const ms = ld.getMilliseconds().toString().padStart(3,'0'); return ld.toISOString().slice(0,-5)+'.'+ms+((o<0?'+':'-')+h+m); };
-                      if (response && response.errors == null && toLocalTime(response.laborFuncStartTime) == totParams[totIndex][1] && toLocalTime(response.laborFuncEndTime) == totParams[totIndex][3]) {
-                          var proc = this.processOptions.filter(x => x.value == procId)[0].label;
-                          this.totParams[totIndex][4] = proc; this.totParams[totIndex][5] = funcId;
-                          this.submittedlist.push(totIndex); this.$set(this.totFlags, totIndex, false); this.$forceUpdate();
-                          this.addDebug('OK', 'PPA bar ' + totIndex); this.message = "Submission Successful!"; this.message2 = "";
-                      } else {
-                          var es = response && response.errors ? response.errors.toString() : "Unknown";
-                          this.failedBars.push(totIndex); this.addDebug('FAIL', 'PPA: ' + es); this.message = "Error bar " + totIndex + ": " + es;
-                      }
-                  } else {
-                      if (typeof response !== 'string' && response && typeof response === 'object' && response.errors == null) {
-                          var p2 = this.processOptions.filter(x => x.value == procId)[0].label;
-                          this.totParams[totIndex][4] = p2; this.totParams[totIndex][5] = funcId;
-                          this.submittedlist.push(totIndex); this.$set(this.totFlags, totIndex, false); this.$forceUpdate(); this.message = "Submission Successful!"; return;
-                      }
-                      var doc = (new DOMParser()).parseFromString(response, 'text/html');
-                      var edits = doc.getElementsByClassName('editable'); var editArr = [];
-                      for (var n = 0; n < edits.length; n++) { if (!edits[n].className.includes("example") && edits[n].parentNode.hasAttribute("onclick") && edits[n].parentNode.attributes.onclick.nodeValue.startsWith("firePopup")) editArr.push(edits[n]); }
-                      var respParams = editArr.map(ed => parseFire(ed.parentNode.attributes.onclick.nodeValue));
-                      var expected = totParams[totIndex]; var matchFound = false;
-                      for (var r = 0; r < respParams.length; r++) { if (respParams[r].length === expected.length && respParams[r].every((el, idx) => el === expected[idx])) { matchFound = true; break; } }
-                      if (matchFound) {
-                          var proc = this.processOptions.filter(x => x.value == procId)[0].label;
-                          var func = this.functionOptions.filter(x => x.laborFunctionId == Number(funcId))[0].laborFunctionName;
-                          this.totParams[totIndex][4] = proc; this.totParams[totIndex][5] = func;
-                          this.submittedlist.push(totIndex); this.$set(this.totFlags, totIndex, false); this.$forceUpdate();
-                          this.addDebug('OK', 'Bar ' + totIndex + ' \u2192 ' + proc + ' > ' + func);
-                          this.message = "Submission Successful!"; this.message2 = "";
-                      } else {
-                          var errStr = "No matching bar";
-                          if (typeof response === 'string' && response.indexOf("<div class=\" error-message message\">") > -1) { try { errStr = response.split("<div class=\" error-message message\">")[1].split("</div>")[0].trim().split(" ").slice(1).join(" "); } catch(e) {} }
-                          this.failedBars.push(totIndex); this.addDebug('FAIL', 'Bar ' + totIndex + ': ' + errStr);
-                          this.message = "Error bar " + totIndex + ": " + errStr; console.log('[ToT] Response:', response);
-                      }
-                  }
-              },
-
-              seekFunctions(isDone) {
-                  if (!isDone) { this.functionOptions = [{ laborFunctionId: -1, laborFunctionName: '-= Getting Functions =-' }]; this.message = "Getting Functions..."; }
-                  else {
-                      this.message = ""; this.message2 = "";
-                      var sf = null;
-                      if (!this.loadLastCoded) { if (this._pendingMemoryFunc) { sf = this._pendingMemoryFunc; this._pendingMemoryFunc = null; } else if (this.selectedLaborProcess == window.localStorage.getItem("totProcess")) sf = window.localStorage.getItem("totFunction"); }
-                      else { sf = this.functionOptions.find(obj => obj.laborFunctionName === this.lastCodedFunction).laborFunctionId.toString(); }
-                      if (sf != null) this.selectedLaborFunction = sf;
-                      this.loadLastCoded = false;
-                  }
-              },
-              getDuration(date1, date2) { date1 = new Date(date1); date2 = date2.length > 0 ? new Date(date2) : this.now; return Math.abs((date2 - date1) / 60000); },
-              breakIntersection(totStart, totEnd) {
-                  if (!breaksEnabled) return "";
-                  var breaks = [break1.split('-'), break2.split('-'), break3.split('-')];
-                  totStart = new Date(totStart); totEnd = totEnd.length > 0 ? new Date(totEnd) : new Date();
-                  var toMin = function(d) { return d.getHours() * 60 + d.getMinutes(); };
-                  var barS = toMin(totStart); var barE = toMin(totEnd); if (barE <= barS) barE += 1440;
-                  for (var b = 0; b < breaks.length; b++) { var bp = breaks[b]; var bs = bp[0].split(':').map(Number); var be = bp[1].split(':').map(Number); var brkS = bs[0]*60+bs[1]; var brkE = be[0]*60+be[1]; if (brkE <= brkS) brkE += 1440; var brkDur = brkE - brkS; for (var o = 0; o < 2; o++) { var aS = brkS+o*1440; var oS = Math.max(barS, aS); var oE = Math.min(barE, aS+brkDur); if (oE > oS && (oE-oS) >= (brkDur-5)) return "Break " + bp[0]; } }
-                  return "";
-              },
-              fmtTime(dateStr) { if (!dateStr || dateStr.length === 0) return '(now)'; try { var d = new Date(dateStr); return (d.getMonth()+1).toString().padStart(2,'0')+'/'+d.getDate().toString().padStart(2,'0')+' '+d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0'); } catch(e) { return dateStr.substring(0,16); } },
-              rowClass(idx) {
-                  var cls = ['tot-row'];
-                  if (this.submittedlist.indexOf(idx) > -1) cls.push('tot-row-submitted');
-                  else if (this.failedBars.indexOf(idx) > -1) cls.push('tot-row-failed');
-                  else { if (this.totFlags[idx]) cls.push('tot-row-tot'); if (this.totParams[idx][this.totParams[idx].length-1]===true) cls.push('tot-row-selected'); }
-                  return cls.join(' ');
-              },
-              selectAllBars() { for (var s=0;s<this.totParams.length;s++) { if (this.submittedlist.indexOf(s)===-1) this.$set(this.totParams[s],this.totParams[s].length-1,true); } },
-              deselectAllBars() { for (var d=0;d<this.totParams.length;d++) this.$set(this.totParams[d],this.totParams[d].length-1,false); },
-              selectTotBars() { for (var u=0;u<this.totParams.length;u++) { if (this.totFlags[u]&&this.submittedlist.indexOf(u)===-1) this.$set(this.totParams[u],this.totParams[u].length-1,true); } },
-              allTotDuration() { var t=0; this.totParams.forEach(bar=>(t+=this.getDuration(bar[1],bar[3]))); return t>0?" "+(Math.round(t*10)/10)+"m in "+this.totParams.length+" bars":" No editable time."; },
-              logUsage(warehouseId, segmentCount) { fetch('https://hooks.slack.com/triggers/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', { method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({warehouseId:warehouseId,barsCoded:segmentCount.toString()}) }); }
-          },
-          template: `
-  <div class="tot-root">
-    <!-- MEMORY BANNER -->
-    <div v-if="showMemory" class="tot-memory">
-      <span>\u{1F4A1} Last: <strong>{{ empMemory.processLabel }} &gt; {{ empMemory.functionLabel }}</strong> <span style="opacity:.6">({{ memoryTimeAgo }})</span></span>
-      <span>
-        <button class="tot-memory-btn" @click="applyMemory()">\u2714 Apply <span class="tot-kbd" style="background:#1565c0;border-color:#0d47a1;color:#fff;box-shadow:none">Ctrl+M</span></button>
-        <button class="tot-memory-dismiss" @click="memoryDismissed = true" title="Dismiss">\u2715</button>
-      </span>
-    </div>
-
-    <!-- TOT PROGRESS BAR -->
-    <div v-if="totParams.length > 0 && !isTotClean" class="tot-tot-bar">
-      <div class="tot-tot-bar-label">
-        <span>ToT: <strong style="color:#e65100">{{ totMinutes }}m</strong> / {{ allBarDuration }}m ({{ totPercent }}%)</span>
-        <span>Coded: <strong style="color:#27ae60">{{ codedMinutes }}m</strong> ({{ codedPercent }}%)</span>
-      </div>
-      <div class="tot-tot-bar-track">
-        <div class="tot-tot-bar-coded" :style="{ width: codedPercent + '%' }"></div>
-        <div class="tot-tot-bar-tot" :style="{ width: totPercent + '%' }"></div>
-      </div>
-    </div>
-    <div v-if="totParams.length > 0 && isTotClean" class="tot-tot-eos">
-      \u{1F3AF} 0 ToT \u2014 Ready for EOS
-    </div>
-
-    <!-- TABLE -->
-    <div v-if="totParams.length > 0" class="tot-tbl-wrap">
-      <table class="tot-tbl">
-        <thead><tr><th style="width:30px">\u2610</th><th>Start</th><th>End</th><th>Dur.</th><th>Note</th><th>Process</th><th>Function</th></tr></thead>
-        <tbody>
-          <tr v-for="(tot, idx) in totParams" :key="idx" :class="rowClass(idx)">
-            <td><input type="checkbox" class="tot-cb" v-model="totParams[idx][totParams[idx].length - 1]" :disabled="submittedlist.indexOf(idx) > -1 || isSending"></td>
-            <td>{{ fmtTime(tot[0].length > 0 ? tot[0] : tot[1]) }}</td>
-            <td>{{ fmtTime(tot[2].length > 0 ? tot[2] : tot[3]) }}</td>
-            <td><span class="tot-dur">{{ Math.round(getDuration(tot[1], tot[3])) }}m</span></td>
-            <td>
-              <span v-if="breakIntersection(tot[1], tot[3])" class="tot-break">{{ breakIntersection(tot[1], tot[3]) }}</span>
-              <span v-if="totFlags[idx] && submittedlist.indexOf(idx) === -1" class="tot-tot-badge">ToT</span>
-            </td>
-            <td>{{ tot[4] || "-" }}</td>
-            <td>{{ tot[5] || "-" }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="tot-summary">
-      <span><span class="tot-summary-hl">{{ selectedCount }}</span> selected \u00b7 <span class="tot-summary-hl">{{ selectedDuration }}m</span></span>
-      <span>{{ totParams.length }} bars \u00b7 {{ allBarDuration }}m total</span>
-    </div>
-
-    <div class="tot-controls">
-      <div class="tot-sel-row">
-        <span class="tot-label">Process</span>
-        <select class="tot-select" v-model="selectedLaborProcess" :disabled="isSending">
-          <option v-for="process in processOptions" :value="process.value">{{ process.label }}</option>
-        </select>
-      </div>
-      <div class="tot-sel-row">
-        <span class="tot-label">Function</span>
-        <select class="tot-select" v-model="selectedLaborFunction" :disabled="isSending">
-          <option v-for="func in functionOptions" :value="func.laborFunctionId">{{ func.laborFunctionName }}</option>
-        </select>
-      </div>
-      <div class="tot-btn-row">
-        <button type="button" class="tot-btn" @click="selectAllBars()" :disabled="isSending">Select All</button>
-        <button type="button" class="tot-btn tot-btn-orange" @click="selectTotBars()" :disabled="isSending || totCount === 0">\u{1F536} Select ToT ({{ totCount }})</button>
-        <button type="button" class="tot-btn" @click="deselectAllBars()" :disabled="isSending">Deselect</button>
-        <button type="button" class="tot-btn" @click="loadLastCodedBar()" :disabled="isSending">Prev. Task</button>
-        <span class="tot-spacer"></span>
-        <button type="button" class="tot-btn tot-btn-primary" @click="fireTots()" :disabled="isSending || selectedCount === 0">
-          {{ isSending ? "\u23f3 Sending..." : "\u2714 Submit (" + selectedCount + ")" }}
-        </button>
-      </div>
-    </div>
-
-    <div v-if="message || isSending" class="tot-status">
-      <div :class="['tot-msg', message.includes('complete') || message.includes('Successful') ? 'tot-msg-ok' : message.includes('error') || message.includes('Error') || message.includes('failed') || message.includes('Selecciona') ? 'tot-msg-err' : 'tot-msg-info']">{{ message }}</div>
-      <div v-if="isSending" class="tot-progress-wrap"><div class="tot-progress-fill" :style="{ width: progressPercent + '%' }"></div></div>
-    </div>
-
-    <!-- EOS SUMMARY -->
-    <div v-if="message && (message.includes('complete') || message.includes('Done'))" :class="['tot-eos-summary', isTotClean ? 'tot-eos-summary-clean' : '']">
-      <span v-if="isTotClean">\u{1F3AF} \u00a10 ToT! Listo para EOS \u2014 {{ codedMinutes }}m coded ({{ codedPercent }}%)</span>
-      <span v-else>\u{1F4CA} Coded: {{ lastBatchMinutes }}m this batch \u00b7 ToT restante: {{ totMinutes }}m \u00b7 Turno {{ codedPercent }}% cubierto</span>
-    </div>
-
-    <div v-if="message2" style="padding:4px 16px;font-size:11px;color:#555">{{ message2 }}</div>
-
-  
-  </div>`
-      }).$mount(root);
-  })();
-}
-/* eslint-enable */
