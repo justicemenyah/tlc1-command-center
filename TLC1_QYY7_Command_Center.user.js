@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.37.0
+// @version      1.38.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/justicemenyah/tlc1-command-center
@@ -77,7 +77,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.37.0';
+  const VERSION = '1.38.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -404,7 +404,7 @@
       td_showing: 'Day shown on this page', td_yday: 'yesterday', tot_old: 'another TOT coding script is still on — turn it off in Tampermonkey (this one is built in)', close: 'Close',
       toth_h: 'Show / hide the list of associates on this page (does not open the dashboard)', toth_hint: '🕘 = open the associate’s Time Details (there you use ⚡ TOT Quick Code) · 📋 = copy login · ↪ = copy login + open Labor Transfer', toth_td: 'Open this associate’s Time Details (new tab)', copied: 'Copied',
       cpt_prog_t: 'Pick progress by CPT (QYY7)', to_pick: 'To pick', left_s: 'left', ob_t: 'Outbound by destination', ob_chart: 'Picked → Palletized → Loaded by destination', ob_waiting: 'Waiting to palletize', ob_staged: 'Palletized (staged)', ob_next: 'Next CPT', ob_hint: 'From Rodeo (QYY7). PickingPicked = picked but not palletized yet — must be 0 after each CPT. Pallets are an estimate (units ÷ units per pallet).', ob_upp: 'Set “units per pallet” in Settings → CPT to see pallet estimates.',
-      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', qc_now: 'now', qc_left: 'TOT left', qc_coded: 'Coded now', qc_selected: 'Selected', qc_bars: 'bars', qc_clean: 'Clean time', qc_sel_tot: 'Select TOT', qc_sel_all: 'Select all', qc_clear: 'Clear', qc_only_tot: 'Only TOT', qc_reload: 'Refresh page', qc_reload_h: 'Reload FCLM to see the saved codes on the time table', qc_empty: 'No bars to show', qc_proc: 'Process', qc_func: 'Function', qc_pick_proc: 'Choose process…', qc_pick_func: 'Choose function…', qc_loading: 'Loading functions…', qc_prev: 'Last used', qc_prev_h: 'Use the process and function of the last bar coded on this page', qc_noprev: 'No coded bar found on this page', qc_submit: 'Code', qc_sending: 'Saving', qc_hint: 'Pick bars, choose process + function, then Code (Ctrl+Enter).', qc_none_sel: 'Select at least one bar', qc_pick: 'Choose process and function first', qc_nojq: 'FCLM page not ready — refresh', qc_ok_n: 'saved', qc_bad_n: 'failed (hover ✖ for reason)', qc_done: 'saved', qc_unknown: 'Unknown error', qc_nomatch: 'FCLM did not confirm — refresh and check', sh_prev: 'Previous shift', sh_next: 'Next shift', sh_date: 'Go to a date (keeps Day/Night)', sh_now: 'Now', sh_now_h: 'Back to the current shift', sh_future: 'not started', sh_prev_days: 'Earlier shifts', sh_next_days: 'Later shifts', sh_on_page: 'This shift is on the FCLM page', sh_click_h: 'click = dashboard changes at once · Shift+click = also reload the FCLM page', sh_load_page: 'Load in page', sh_load_page_h: 'Also show this shift in the FCLM table below (reloads the page)', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
+      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', qc_now: 'now', qc_left: 'TOT left', qc_coded: 'Coded now', qc_selected: 'Selected', qc_bars: 'bars', qc_clean: 'Clean time', qc_sel_tot: 'Select TOT', qc_sel_all: 'Select all', qc_clear: 'Clear', qc_only_tot: 'Only TOT', qc_reload: 'Refresh page', qc_reload_h: 'Reload FCLM to see the saved codes on the time table', qc_empty: 'No bars to show', qc_proc: 'Process', qc_func: 'Function', qc_pick_proc: 'Choose process…', qc_pick_func: 'Choose function…', qc_loading: 'Loading functions…', qc_prev: 'Last used', qc_prev_h: 'Use the process and function of the last bar coded on this page', qc_noprev: 'No coded bar found on this page', qc_submit: 'Code', qc_sending: 'Saving', qc_hint: 'Pick bars, choose process + function, then Code (Ctrl+Enter).', qc_none_sel: 'Select at least one bar', qc_pick: 'Choose process and function first', qc_nojq: 'FCLM page not ready — refresh', qc_ok_n: 'saved', qc_bad_n: 'failed (hover ✖ for reason)', qc_done: 'saved', qc_unknown: 'Unknown error', qc_nomatch: 'FCLM did not confirm — refresh and check', sh_prev: 'Previous shift', sh_next: 'Next shift', sh_date: 'Go to a date (keeps Day/Night)', sh_now: 'Now', sh_now_h: 'Back to the current shift', sh_future: 'not started', sh_prev_days: 'Earlier shifts', sh_next_days: 'Later shifts', sh_on_page: 'This shift is on the FCLM page', sh_click_h: 'click = dashboard changes at once · Shift+click = also reload the FCLM page', sh_load_page: 'Load in page', sh_load_page_h: 'Also show this shift in the FCLM table below (reloads the page)', zm_open: 'Open big', zm_prev: 'Previous', zm_next: 'Next', zm_keys: 'to move', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
       dk_title: 'Page tools', dk_drag: 'Drag to move', dk_switch: 'Switch to', dk_day_y: 'Day yesterday', dk_night_y: 'Night yesterday', dk_day_t: 'Day today', dk_night_t: 'Night today', dk_now: 'now',
       dk_only: 'Show only starred rows', dk_filter: 'Filter rows', dk_clear: 'Remove all stars on this page', dk_star: 'Star this row (saved)', dk_cfg_load: 'Load these targets into the dashboard', dk_tot: 'TOT Helper',
       dk_t12: 'Show times in 12-hour format (AM/PM) on FCLM and TOT pages', dk_t12_off: '12-hour time off — reloading the page', dk_open: 'Open dashboard', dk_no_panel: 'Dashboard panel is off in Settings', dk_filled: 'Intraday filled — press Submit', dk_loading: 'Loading…',
@@ -562,7 +562,7 @@
       td_showing: 'Día que muestra esta página', td_yday: 'ayer', tot_old: 'otro script de TOT sigue activo — apágalo en Tampermonkey (este ya viene incluido)', close: 'Cerrar',
       toth_h: 'Mostrar / ocultar la lista de asociados de esta página (no abre el dashboard)', toth_hint: '🕘 = abrir Time Details del asociado (ahí usas ⚡ TOT Código Rápido) · 📋 = copiar login · ↪ = copiar login + abrir Labor Transfer', toth_td: 'Abrir Time Details de este asociado (pestaña nueva)', copied: 'Copiado',
       cpt_prog_t: 'Avance de pick por CPT (QYY7)', to_pick: 'Por pickear', left_s: 'faltan', ob_t: 'Outbound por destino', ob_chart: 'Pickeado → Paletizado → Cargado por destino', ob_waiting: 'Por paletizar', ob_staged: 'Paletizado (staging)', ob_next: 'Siguiente CPT', ob_hint: 'Datos de Rodeo (QYY7). PickingPicked = pickeado pero aún no paletizado — debe quedar en 0 después de cada CPT. Los pallets son estimado (unidades ÷ unidades por pallet).', ob_upp: 'Pon “unidades por pallet” en Configuración → CPT para ver el estimado de pallets.',
-      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', qc_now: 'ahora', qc_left: 'TOT pendiente', qc_coded: 'Codificado', qc_selected: 'Seleccionado', qc_bars: 'barras', qc_clean: 'Tiempo limpio', qc_sel_tot: 'Seleccionar TOT', qc_sel_all: 'Seleccionar todo', qc_clear: 'Limpiar', qc_only_tot: 'Solo TOT', qc_reload: 'Recargar página', qc_reload_h: 'Recarga FCLM para ver los códigos guardados en la tabla', qc_empty: 'No hay barras', qc_proc: 'Proceso', qc_func: 'Función', qc_pick_proc: 'Elige proceso…', qc_pick_func: 'Elige función…', qc_loading: 'Cargando funciones…', qc_prev: 'Último usado', qc_prev_h: 'Usa el proceso y función de la última barra codificada en esta página', qc_noprev: 'No hay barra codificada en esta página', qc_submit: 'Codificar', qc_sending: 'Guardando', qc_hint: 'Elige barras, proceso + función y luego Codificar (Ctrl+Enter).', qc_none_sel: 'Selecciona al menos una barra', qc_pick: 'Elige proceso y función primero', qc_nojq: 'La página de FCLM no está lista — recarga', qc_ok_n: 'guardadas', qc_bad_n: 'fallaron (pasa el mouse sobre ✖)', qc_done: 'guardado', qc_unknown: 'Error desconocido', qc_nomatch: 'FCLM no confirmó — recarga y revisa', sh_prev: 'Turno anterior', sh_next: 'Turno siguiente', sh_date: 'Ir a una fecha (mantiene Día/Noche)', sh_now: 'Ahora', sh_now_h: 'Volver al turno actual', sh_future: 'sin iniciar', sh_prev_days: 'Turnos anteriores', sh_next_days: 'Turnos siguientes', sh_on_page: 'Este turno está en la página de FCLM', sh_click_h: 'clic = el dashboard cambia al instante · Shift+clic = también recarga FCLM', sh_load_page: 'Cargar en página', sh_load_page_h: 'Mostrar también este turno en la tabla de FCLM (recarga la página)', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
+      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', qc_now: 'ahora', qc_left: 'TOT pendiente', qc_coded: 'Codificado', qc_selected: 'Seleccionado', qc_bars: 'barras', qc_clean: 'Tiempo limpio', qc_sel_tot: 'Seleccionar TOT', qc_sel_all: 'Seleccionar todo', qc_clear: 'Limpiar', qc_only_tot: 'Solo TOT', qc_reload: 'Recargar página', qc_reload_h: 'Recarga FCLM para ver los códigos guardados en la tabla', qc_empty: 'No hay barras', qc_proc: 'Proceso', qc_func: 'Función', qc_pick_proc: 'Elige proceso…', qc_pick_func: 'Elige función…', qc_loading: 'Cargando funciones…', qc_prev: 'Último usado', qc_prev_h: 'Usa el proceso y función de la última barra codificada en esta página', qc_noprev: 'No hay barra codificada en esta página', qc_submit: 'Codificar', qc_sending: 'Guardando', qc_hint: 'Elige barras, proceso + función y luego Codificar (Ctrl+Enter).', qc_none_sel: 'Selecciona al menos una barra', qc_pick: 'Elige proceso y función primero', qc_nojq: 'La página de FCLM no está lista — recarga', qc_ok_n: 'guardadas', qc_bad_n: 'fallaron (pasa el mouse sobre ✖)', qc_done: 'guardado', qc_unknown: 'Error desconocido', qc_nomatch: 'FCLM no confirmó — recarga y revisa', sh_prev: 'Turno anterior', sh_next: 'Turno siguiente', sh_date: 'Ir a una fecha (mantiene Día/Noche)', sh_now: 'Ahora', sh_now_h: 'Volver al turno actual', sh_future: 'sin iniciar', sh_prev_days: 'Turnos anteriores', sh_next_days: 'Turnos siguientes', sh_on_page: 'Este turno está en la página de FCLM', sh_click_h: 'clic = el dashboard cambia al instante · Shift+clic = también recarga FCLM', sh_load_page: 'Cargar en página', sh_load_page_h: 'Mostrar también este turno en la tabla de FCLM (recarga la página)', zm_open: 'Abrir en grande', zm_prev: 'Anterior', zm_next: 'Siguiente', zm_keys: 'para cambiar', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
       dk_title: 'Herramientas de página', dk_drag: 'Arrastra para mover', dk_switch: 'Cambiar a', dk_day_y: 'Día ayer', dk_night_y: 'Noche ayer', dk_day_t: 'Día hoy', dk_night_t: 'Noche hoy', dk_now: 'ahora',
       dk_only: 'Ver solo filas con estrella', dk_filter: 'Filtrar filas', dk_clear: 'Quitar todas las estrellas de esta página', dk_star: 'Marcar esta fila (se guarda)', dk_cfg_load: 'Cargar estas metas al dashboard', dk_tot: 'Ayuda TOT',
       dk_t12: 'Ver horas en formato 12 h (AM/PM) en FCLM y TOT', dk_t12_off: 'Formato 12 h apagado — recargando la página', dk_open: 'Abrir dashboard', dk_no_panel: 'El panel está apagado en Configuración', dk_filled: 'Intraday llenado — da clic en Submit', dk_loading: 'Cargando…',
@@ -1782,7 +1782,14 @@
 #tcc-root .ss{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:.45em .6em;cursor:pointer}#tcc-root .ss b{font-size:1.05em}
 #tcc-root .tcc-modal{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.62);display:none;align-items:center;justify-content:center;padding:2.5%}#tcc-root .tcc-modal.show{display:flex}
 #tcc-root .mbox{background:var(--bg);border:1px solid rgba(255,255,255,.18);border-radius:14px;width:100%;max-width:1400px;max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-#tcc-root .mhead{display:flex;gap:.6em;align-items:center;padding:.6em .9em;border-bottom:1px solid var(--line);font-size:1.15em}#tcc-root .mbody{overflow:auto;padding:.8em .9em}
+#tcc-root .mhead{display:flex;gap:.6em;align-items:center;padding:.6em .9em;border-bottom:1px solid var(--line);font-size:1.15em}
+#tcc-root .mhead>button[data-act=popNav]{font-size:1.3em;font-weight:800;padding:.05em .55em;line-height:1}
+#tcc-root .mnav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:2.6em;height:4.2em;border-radius:12px!important;font-size:1.9em!important;font-weight:800;background:rgba(17,22,31,.82)!important;color:#fff!important;border:2px solid rgba(255,255,255,.25)!important;cursor:pointer}
+#tcc-root .mnav:hover{background:#ff9f0a!important;color:#111!important;border-color:#ff9f0a!important}#tcc-root .mnav.l{left:.4%}#tcc-root .mnav.r{right:.4%}
+#tcc-root .mbox.big{max-width:min(1500px,92%)}#tcc-root .zcard{font-size:1.18em;border:0!important;box-shadow:none!important}
+#tcc-root .zcard .chart{max-height:68vh}#tcc-root .zcard .chart.gauge{max-width:34em!important}#tcc-root .zcard svg.chart[style*="max-width:15em"]{max-width:26em!important}
+#tcc-root h3 .zbtn{margin-left:auto;background:none!important;border:0!important;color:var(--mut)!important;padding:0 .2em!important;font-size:.95em;cursor:zoom-in}#tcc-root h3 .zbtn:hover{color:var(--tx)!important}
+#tcc-root .card[data-zid]>h3{display:flex;align-items:center;gap:.4em}#tcc-root .mbody{overflow:auto;padding:.8em .9em}
 #tcc-root .pk{display:flex;flex-wrap:wrap;gap:.35em;margin-top:.4em}#tcc-root .pkc{display:inline-flex;align-items:center;gap:.4em;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:.15em .6em .15em .2em;font-size:.82em;line-height:1.15}
 #tcc-root .lgrid{display:grid;gap:.55em;grid-template-columns:repeat(auto-fill,minmax(11.5em,1fr))}
 #tcc-root a.ltile{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.25em;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--lc);border-radius:12px;padding:.7em .5em;color:var(--tx);text-decoration:none;transition:transform .12s,border-color .12s}
@@ -2182,7 +2189,7 @@
     let h = '';
     try { h = RENDER[UI.tab] ? RENDER[UI.tab](sh) : ''; } catch (e) { h = `<div class="err">Render error: ${esc(e.message)}</div>`; console.error('[TLC1 CC]', e); }
     root.classList.toggle('simple', !!UI.simple);
-    const st = body.scrollTop; body.innerHTML = markAdv(h); fitAll(body); body.scrollTop = st;
+    const st = body.scrollTop; body.innerHTML = markAdv(h); try { markZoom(body); } catch (e) {} fitAll(body); body.scrollTop = st;
     renderPop(sh);
     if (STATE.tv) renderTV();
     root.querySelectorAll('.tcc-tabs button').forEach(b => b.classList.toggle('on', b.getAttribute('data-v') === UI.tab));
@@ -2478,7 +2485,27 @@
   function niceMax(v) { if (!v || v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
   const fmtK = v => { v = Number(v) || 0; const a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : a >= 1e4 ? Math.round(v / 1e3) + 'k' : a >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : String(Math.round(v * 10) / 10); };
   const lgd = items => `<div class="lgd">${items.map(i => `<span><i style="background:${i.c};${i.dash ? 'height:0;border-top:2px dashed ' + i.c + ';background:none' : ''}"></i>${esc(i.l)}</span>`).join('')}</div>`;
-  const svgTxt = (x, y, s, o) => `<text x="${x.toFixed ? x.toFixed(1) : x}" y="${y.toFixed ? y.toFixed(1) : y}" font-size="${(o && o.fs) || 11}" fill="${(o && o.c) || C_MUT}" text-anchor="${(o && o.a) || 'middle'}" ${o && o.w ? 'font-weight="700"' : ''}>${esc(s)}</text>`;
+  const svgTxt = (x, y, s, o) => `<text x="${x.toFixed ? x.toFixed(1) : x}" y="${y.toFixed ? y.toFixed(1) : y}" font-size="${(o && o.fs) || 11}" fill="${(o && o.c) || C_MUT}" text-anchor="${(o && o.a) || 'middle'}" ${o && o.w ? 'font-weight="700"' : ''}${o && o.h ? ' stroke="var(--card,#161a22)" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke"' : ''}>${esc(s)}</text>`;
+  // v1.38: place chart labels so they never cover each other (moves a label up / down / sideways until it is free)
+  function layLabels(items, W, H, obs) {
+    const placed = (obs || []).slice(), out = [];
+    const tw = (s, fs) => [...String(s)].reduce((a, ch) => a + (/[\u2E80-\uFFFF]/.test(ch) || ch.length > 1 ? fs * 1.1 : /[0-9]/.test(ch) ? fs * 0.6 : /[ .,:]/.test(ch) ? fs * 0.32 : fs * 0.62), 0) + 4;
+    const box = (it, x, y) => { const fs = it.fs || 11, w = tw(it.s, fs), x0 = it.a === 'end' ? x - w : it.a === 'start' ? x : x - w / 2; return [x0, y - fs * 0.9, x0 + w, y + fs * 0.28]; };
+    const hit = b => placed.some(p => b[0] < p[2] && b[2] > p[0] && b[1] < p[3] && b[3] > p[1]);
+    items.filter(it => it && it.s != null && it.s !== '').map((it, i) => Object.assign({ i }, it)).sort((a, b) => (b.pri || 0) - (a.pri || 0) || a.i - b.i).forEach(it => {
+      const fs = it.fs || 11, dy = fs + 2, c = [[it.x, it.y]];
+      if (!it.fixed) { for (let k = 1; k <= 5; k++) c.push([it.x, it.y - k * dy], [it.x, it.y + k * dy]); for (let k = 1; k <= 4; k++) c.push([it.x + (it.a === 'start' ? 1 : -1) * k * 48, it.y]); (it.alt || []).forEach(p => c.push(p)); }
+      let best = null;
+      for (const [x0, y] of c) {
+        if (y - fs < 1 || y > H - 1) continue; let x = x0, b = box(it, x, y);
+        if (b[0] < 1) { x += 1 - b[0]; b = box(it, x, y); } if (b[2] > W - 1) { x -= b[2] - W + 1; b = box(it, x, y); }
+        if (!hit(b)) { best = [x, y, b]; break; }
+      }
+      if (!best) { const b = box(it, it.x, it.y); best = [it.x, it.y, b]; }
+      placed.push(best[2]); out.push(svgTxt(best[0], best[1], it.s, Object.assign({}, it, { h: it.h !== 0 ? 1 : 0 })));
+    });
+    return out.join('');
+  }
 
   function lineChart(o) {
     const W = 640, H = o.h || CHART_H || 250, L = 50, R = 18, Tp = 16, B = 28, iw = W - L - R, ih = H - Tp - B;
@@ -2490,31 +2517,37 @@
     (o.bands || []).forEach(b => { const a = X(Math.max(b[0], xm)), z = X(Math.min(b[1], xM)); if (z > a) g += `<rect x="${a.toFixed(1)}" y="${Tp}" width="${(z - a).toFixed(1)}" height="${ih}" fill="rgba(255,255,255,.04)"/>`; });
     for (let i = 0; i <= 4; i++) { const v = yM * i / 4, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.08)"/>` + svgTxt(L - 6, y + 4, (o.yFmt || fmtK)(v), { a: 'end' }); }
     (o.xTicks || []).forEach(tk => { const x = X(tk.x); g += svgTxt(x, H - 9, tk.label); });
-    if (o.now && o.now > xm && o.now < xM) { const x = X(o.now); g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Tp}" y2="${Tp + ih}" stroke="rgba(255,255,255,.35)" stroke-dasharray="2 3"/>` + svgTxt(x, Tp - 3, t('now'), { fs: 10 }); }
-    (o.hlines || []).forEach(h => { const y = Y(h.y), left = h.dash === '3 3'; g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${h.c}" stroke-width="1.6" stroke-dasharray="${h.dash || '7 4'}"/>` + svgTxt(left ? L + 4 : W - R - 2, left ? y + 13 : y - 5, h.l, { a: left ? 'start' : 'end', c: h.c, w: 1 }); });
+    const LB = [];
+    if (o.now && o.now > xm && o.now < xM) { const x = X(o.now); g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Tp}" y2="${Tp + ih}" stroke="rgba(255,255,255,.35)" stroke-dasharray="2 3"/>`; LB.push({ x, y: Tp - 3, s: t('now'), fs: 10, pri: 2, h: 0 }); }
+    (o.hlines || []).forEach(h => { const y = Y(h.y), left = h.dash === '3 3'; g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${h.c}" stroke-width="1.6" stroke-dasharray="${h.dash || '7 4'}"/>`;
+      LB.push({ x: left ? L + 4 : W - R - 2, y: left ? y + 13 : y - 5, s: h.l, a: left ? 'start' : 'end', c: h.c, w: 1, pri: left ? 1 : 3, alt: left ? [[L + 4, y - 4]] : [[L + 60, y - 5, ]] }); });
     o.series.forEach(s => {
       if (!s.pts.length) return;
       const d = s.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
       if (s.area) g += `<path d="${d} L${X(s.pts[s.pts.length - 1][0]).toFixed(1)} ${Y(0).toFixed(1)} L${X(s.pts[0][0]).toFixed(1)} ${Y(0).toFixed(1)} Z" fill="${s.c}" opacity=".13"/>`;
       g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w || 2.6}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
       if (s.dots) s.pts.forEach(p => { g += `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3.6" fill="${p[2] || s.c}" stroke="#0e1016" stroke-width="1"><title>${esc(s.l)}: ${(o.yFmt || fmtK)(p[1])}${o.xFmt ? ' · ' + o.xFmt(p[0]) : ''}</title></circle>`; });
-      if (s.endLabel) { const p = s.pts[s.pts.length - 1]; g += svgTxt(Math.min(X(p[0]) + 4, W - R - 2), Y(p[1]) - 7, (o.yFmt || fmtK)(p[1]), { a: X(p[0]) > W - 80 ? 'end' : 'start', c: s.c, w: 1, fs: 12 }); }
+      if (s.endLabel) { const p = s.pts[s.pts.length - 1]; LB.push({ x: Math.min(X(p[0]) + 4, W - R - 2), y: Y(p[1]) - 8, s: (o.yFmt || fmtK)(p[1]), a: X(p[0]) > W - 80 ? 'end' : 'start', c: s.c, w: 1, fs: 12, pri: 5 }); }
     });
+    g += layLabels(LB, W, H - B + 6);
     return `<svg viewBox="0 0 ${W} ${H}" class="chart">${g}</svg>` + lgd(o.series.filter(s => s.l).map(s => ({ l: s.l, c: s.c, dash: !!s.dash })).concat((o.hlines || []).filter(h => h.l).map(h => ({ l: h.l, c: h.c, dash: true }))));
   }
   function barChart(o) {  // o.bars: [{l, v, c, tip}]
     const W = 640, H = o.h || CHART_H || 240, L = 50, R = 14, Tp = 16, B = 30, iw = W - L - R, ih = H - Tp - B, n = Math.max(1, o.bars.length);
     let ym = 0; o.bars.forEach(b => { if (b.v > ym) ym = b.v; }); (o.hlines || []).forEach(h => { if (h.y > ym) ym = h.y; });
     const yM = niceMax(ym * 1.1), Y = y => Tp + ih - clamp(y / yM, 0, 1.02) * ih, bw = iw / Math.max(n, o.minSlots || 6);
-    let g = '';
+    let g = ''; const LB = [];
     for (let i = 0; i <= 4; i++) { const v = yM * i / 4, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.08)"/>` + svgTxt(L - 6, y + 4, (o.yFmt || fmtK)(v), { a: 'end' }); }
     o.bars.forEach((b, i) => {
       const x = L + i * bw + bw * 0.14, w = bw * 0.72, y = Y(b.v || 0), h = Tp + ih - y;
       g += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="4" fill="${b.c}" ${b.op ? `opacity="${b.op}"` : ''}><title>${esc(b.tip || (b.l + ': ' + fmt(b.v, 1)))}</title></rect>`;
-      if (b.v != null && n <= 16) g += svgTxt(x + w / 2, y - 4, (o.yFmt || fmtK)(b.v), { c: '#eef1f6', fs: 10.5 });
+      if (b.v != null && n <= 16) LB.push({ x: x + w / 2, y: y - 4, s: (o.yFmt || fmtK)(b.v), c: 'var(--tx,#eef1f6)', fs: n > 12 ? 9.5 : 10.5, pri: 5, fixed: true });
       g += svgTxt(x + w / 2, H - 10, b.l, { fs: n > 12 ? 9.5 : 11 });
     });
-    (o.hlines || []).forEach(h => { const y = Y(h.y); g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${h.c}" stroke-width="1.8" stroke-dasharray="7 4"/>` + svgTxt(W - R - 2, y - 5, h.l, { a: 'end', c: h.c, w: 1 }); });
+    (o.hlines || []).forEach(h => { const y = Y(h.y); g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${h.c}" stroke-width="1.8" stroke-dasharray="7 4"/>`;
+      LB.push({ x: W - R - 2, y: y - 5, s: h.l, a: 'end', c: h.c, w: 1, pri: 3, alt: [[L + 4, y - 5], [W - R - 2, Tp + 9], [L + 4, Tp + 9]] }); });
+    const bobs = o.bars.map((b, i) => { const x = L + i * bw + bw * 0.14, w = bw * 0.72, y = Y(b.v || 0); return [x, y + 2, x + w, Tp + ih]; });
+    g += layLabels(LB.filter(l => l.fixed), W, H) + layLabels(LB.filter(l => !l.fixed), W, H, LB.filter(l => l.fixed).map(l => { const ww = String(l.s).length * l.fs * 0.6 + 4; return [l.x - ww / 2, l.y - l.fs * 0.9, l.x + ww / 2, l.y + 3]; }).concat(bobs));
     return `<svg viewBox="0 0 ${W} ${H}" class="chart">${g}</svg>` + (o.legend ? lgd(o.legend) : '');
   }
   function hbarChart(o) {  // o.rows: [{l, v(pct), dir}]
@@ -2560,17 +2593,17 @@
     // goal marker (100%)
     const [g0x, g0y] = Pr(100, r - 13), [g1x, g1y] = Pr(100, r + 22), [glx, gly] = Pr(100, r + 32);
     g += `<line x1="${g0x.toFixed(1)}" y1="${g0y.toFixed(1)}" x2="${g1x.toFixed(1)}" y2="${g1y.toFixed(1)}" stroke="var(--tx)" stroke-width="3" stroke-linecap="round"/>`;
-    g += svgTxt(glx, gly + 3, '🎯 ' + t('goal') + ' 100%', { fs: 10, c: 'var(--tx)', w: 1, a: 'middle' });
+    g += svgTxt(g1x + 5, g1y - 3, '🎯 ' + t('goal') + ' 100%', { fs: 10, c: 'var(--tx)', w: 1, a: 'start', h: 1 });   // v1.38: outside the arc, never on top of the numbers
     // needle dot at NOW
     if (v != null) { const [nx, ny] = P(pv); g += `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="7" fill="${c}" stroke="var(--card,#11161f)" stroke-width="3"/>`; }
     // scale labels
-    [[0, '0'], [CFG.yellow, CFG.yellow], [CFG.green, CFG.green]].forEach(([p, l]) => { const [lx, ly] = Pr(p, r - 26); g += svgTxt(lx, ly + 3, l, { fs: 9, c: 'var(--mut)' }); });
-    g += svgTxt(cx, cy - 10, fmtPct(v), { fs: 32, c, w: 1 }) + svgTxt(cx, cy + 12, label, { fs: 13, c: dc, w: 1 });
+    { const [lx, ly] = Pr(0, r - 24); g += svgTxt(lx, ly + 3, '0', { fs: 9, c: 'var(--mut)' }); }   // 85 / 95 are in the color legend below (they covered the big number)
+    g += svgTxt(cx, cy - 10, fmtPct(v), { fs: String(fmtPct(v)).length > 5 ? 29 : 32, c, w: 1 }) + svgTxt(cx, cy + 12, label, { fs: 13, c: dc, w: 1 });
     const gap = v == null ? null : v - 100;
     const info = v == null ? `<span class="mut">${t('no_data')}</span>` :
       `<span class="gnow" style="color:${c}">● ${t('g_now')} <b>${fmtPct(v)}</b></span><span class="ggoal">🎯 ${t('goal')} <b>100%</b></span><span class="ggap ${gap >= 0 ? 'c-g' : cls === 'y' ? 'c-y' : 'c-r'}">${gap >= 0 ? '▲ +' : '▼ '}${gap.toFixed(1)} pts</span>`;
     const mean = v == null ? '' : `<div class="gmean c-${cls}">${t('g_mean_' + cls)}</div>`;
-    return `<div class="gwrap"><svg viewBox="-8 -8 284 152" class="chart gauge" overflow="hidden" style="max-width:19em;margin:auto">${g}</svg><div class="ginfo">${info}</div>${mean}
+    return `<div class="gwrap"><svg viewBox="-46 -10 332 154" class="chart gauge" overflow="hidden" style="max-width:21em;margin:auto">${g}</svg><div class="ginfo">${info}</div>${mean}
       <div class="gleg"><span><i style="background:${C_R}"></i>&lt;${CFG.yellow}%</span><span><i style="background:${C_Y}"></i>${CFG.yellow}–${CFG.green}%</span><span><i style="background:${C_G}"></i>≥${CFG.green}%</span><span><i style="background:var(--tx)"></i>${t('goal')}</span></div></div>`;
   }
 
@@ -2928,14 +2961,43 @@
     wk_ib: sh => ({ title: '🗓️ ' + t('week_trend') + ' · ' + t('ib'), html: `<div class="chips">${flowsDir('ib').map(x => `<button data-act="flowIB" data-v="${x.id}" class="sm ${UI.flowIB === x.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` + big(() => weekTrend('ib', sh)) + tbl([t('shift'), t('target'), t('actual'), '%'], weekRows('ib', sh)) }),
     wk_ob: sh => ({ title: '🗓️ ' + t('week_trend') + ' · ' + t('ob'), html: `<div class="chips">${flowsDir('ob').map(x => `<button data-act="flowOB" data-v="${x.id}" class="sm ${UI.flowOB === x.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` + big(() => weekTrend('ob', sh)) + tbl([t('shift'), t('target'), t('actual'), '%'], weekRows('ob', sh)) }),
   };
+  /* v1.38: every box on a tab can open big. Inside the pop-up: ‹ › (or ← → keys / swipe) go through all boxes of the tab, ✕ / Esc closes. */
+  function markZoom(el) {
+    let i = 0;
+    el.querySelectorAll('.card').forEach(c => {
+      if (c.classList.contains('pop') || (c.parentElement && c.parentElement.closest('.card'))) return;
+      const h = c.querySelector(':scope > h3'); if (!h || c.querySelector('textarea,input,[id]')) return;
+      c.setAttribute('data-zid', i); if (!h.querySelector('.zbtn')) h.insertAdjacentHTML('beforeend', `<button class="zbtn" data-act="zoomCard" data-v="${i}" title="${esc(t('zm_open'))}">⤢</button>`); i++;
+    });
+  }
+  function popSeq() {
+    if (!body || !body.querySelectorAll) return [];
+    try { return [...body.querySelectorAll('.card.pop[data-v], .card[data-zid]')].filter(c => !(c.parentElement && c.parentElement.closest('.card.pop,.card[data-zid]')))
+      .map(c => c.hasAttribute('data-zid') ? 'zoom:' + c.getAttribute('data-zid') : c.getAttribute('data-v')).filter((k, i, a) => a.indexOf(k) === i && (/^zoom:/.test(k) || POP[k])); } catch (e) { return []; }
+  }
+  function popNav(d) { const s = popSeq(), i = s.indexOf(STATE.pop); if (i < 0 || s.length < 2) return; STATE.pop = s[(i + d + s.length) % s.length]; STATE.popTop = 1; renderPop(curShift()); }
+  POP.__zoom = () => {
+    const c = body && body.querySelector('[data-zid="' + String(STATE.pop).slice(5) + '"]'); if (!c) return { title: '—', html: `<div class="hint">${t('no_data')}</div>` };
+    const x = c.cloneNode(true), h = x.querySelector(':scope > h3'); let title = '';
+    if (h) { h.querySelectorAll('.zbtn,.zoom').forEach(b => b.remove()); title = h.innerHTML; h.remove(); }
+    x.removeAttribute('data-zid'); x.classList.add('zcard');
+    return { title, html: x.outerHTML, zoom: 1 };
+  };
   function renderPop(sh) {
     const el = root && root.querySelector('.tcc-modal'); if (!el) return; const _mk = 1;
-    if (!STATE.pop || !POP[STATE.pop]) { el.classList.remove('show'); el.innerHTML = ''; return; }
-    let r; try { r = POP[STATE.pop](sh); } catch (e) { r = { title: 'Error', html: `<div class="err">${esc(e.message)}</div>` }; }
-    const st = el.querySelector('.mbody') ? el.querySelector('.mbody').scrollTop : 0;
+    const isZ = /^zoom:/.test(String(STATE.pop || ''));
+    if (!STATE.pop || (!isZ && !POP[STATE.pop])) { el.classList.remove('show'); el.innerHTML = ''; return; }
+    let r; try { r = (isZ ? POP.__zoom : POP[STATE.pop])(sh); } catch (e) { r = { title: 'Error', html: `<div class="err">${esc(e.message)}</div>` }; }
+    const st = el.querySelector('.mbody') && !STATE.popTop ? el.querySelector('.mbody').scrollTop : 0; STATE.popTop = 0;
     r.html = markAdv(r.html);
-    el.innerHTML = `<div class="mbox${r.narrow ? ' narrow' : ''}"><div class="mhead"><b>${r.title}</b><span class="tag mut">${esc(shiftLabel(sh))} · ${t('updated')} ${STATE.last ? hm(new Date(STATE.last)) : '—'}</span><span style="flex:1"></span><button data-act="popClose">✕</button></div><div class="mbody">${r.html}</div></div>`;
+    const seq = popSeq(), pi = seq.indexOf(STATE.pop), nav = pi >= 0 && seq.length > 1;
+    el.innerHTML = (nav ? `<button class="mnav l" data-act="popNav" data-v="-1" title="${esc(t('zm_prev'))} (←)">‹</button>` : '') +
+      `<div class="mbox${r.narrow ? ' narrow' : ''}${r.zoom || nav ? ' big' : ''}"><div class="mhead">${nav ? `<button data-act="popNav" data-v="-1" title="${esc(t('zm_prev'))} (←)">‹</button>` : ''}<b>${r.title}</b>${nav ? `<button data-act="popNav" data-v="1" title="${esc(t('zm_next'))} (→)">›</button><span class="tag">${pi + 1} / ${seq.length}</span>` : ''}<span class="tag mut">${esc(shiftLabel(sh))} · ${t('updated')} ${STATE.last ? hm(new Date(STATE.last)) : '—'}</span><span style="flex:1"></span>${nav ? `<span class="mut sm">← → ${t('zm_keys')}</span>` : ''}<button data-act="popClose" title="Esc">✕</button></div><div class="mbody">${r.html}</div></div>` +
+      (nav ? `<button class="mnav r" data-act="popNav" data-v="1" title="${esc(t('zm_next'))} (→)">›</button>` : '');
     el.classList.add('show'); const mb = el.querySelector('.mbody'); if (mb) mb.scrollTop = st;
+    if (!el._sw) { el._sw = 1; let sx = 0, sy = 0;
+      el.addEventListener('touchstart', e => { const p = e.touches[0]; sx = p.clientX; sy = p.clientY; }, { passive: true });
+      el.addEventListener('touchend', e => { const p = e.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) popNav(dx < 0 ? 1 : -1); }, { passive: true }); }
   }
 
   RENDER.flow = function (sh) {
@@ -5097,7 +5159,9 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
     attMgrClear: () => { UI.attMgr = ''; saveUI(); render(); },
     mgrSort: v => { UI.mgrSort = v; saveUI(); render(); },
     mgrCopy: () => copyText(mgrText(curShift()), t('copied')),
-    pop: v => { STATE.pop = v; renderPop(curShift()); },
+    pop: v => { STATE.pop = v; STATE.popTop = 1; renderPop(curShift()); },
+    zoomCard: v => { STATE.pop = 'zoom:' + v; STATE.popTop = 1; renderPop(curShift()); },
+    popNav: v => popNav(+v || 1),
     emp: v => { if (!v) return; STATE.empId = v; STATE.empZoom = false; STATE.pop = 'emp'; renderPop(curShift()); },
     mgrPro: v => { if (!v || v === '—') return; STATE.mgrKey = v; STATE.pop = 'mgr'; renderPop(curShift()); },
     tcGo: v => { copyText(v, t('tc_copied')); window.open(ATOZ_HOME, '_blank', 'noopener'); },
@@ -5295,6 +5359,7 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
     }, true);
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && STATE.pop) { STATE.pop = null; renderPop(curShift()); return; }
+      if (STATE.pop && !STATE.tv && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); popNav(e.key === 'ArrowRight' ? 1 : -1); return; }
       if (STATE.tv && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { if (e.key === 'ArrowRight') ACT.tvNext(); else if (e.key === 'ArrowLeft') ACT.tvPrev(); else if (e.key === ' ') { e.preventDefault(); ACT.tvPause(); } else if (e.key === 'Escape' && !document.fullscreenElement) ACT.tvExit(); }
     });
     document.addEventListener('fullscreenchange', () => setTimeout(() => { applyZoom(); if (STATE.tv) renderTV(); }, 150));
