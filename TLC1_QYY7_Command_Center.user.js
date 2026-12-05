@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.59.0
+// @version      1.61.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, SSP dock loads (TLC1 + QYY7), attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/justicemenyah/tlc1-command-center
@@ -80,7 +80,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.59.0';
+  const VERSION = '1.61.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -293,7 +293,7 @@
   try { store.del('rxd'); } catch (e) {}
   if (CFG.colV !== 18) { if (!CFG.colors || !CFG.colors.preset || CFG.colors.preset === 'deep') CFG.colors = { preset: 'solid', ib: '#F26B00', ob: '#1F6FFF' }; CFG.glow = false; CFG.colV = 18; try { store.set('cfg', CFG); } catch (e) {} }   // v1.18: solid IB/OB colors, no glow
   if (CFG.pageV !== 17) { CFG.panelPages = ['ppr']; CFG.dock.pos = 'inline'; CFG.pageV = 17; try { store.set('cfg', CFG); } catch (e) {} }   // v1.17: dashboard only on Process Path Rollup
-  if (CFG.oneV !== 59) { CFG.oneIcon = true; CFG.miniStyle = 'square'; CFG.oneV = 59; try { store.set('cfg', CFG); } catch (e) {} }   // v1.59: one square icon only (no top bar)
+  if (CFG.oneV !== 61) { CFG.oneIcon = false; CFG.oneV = 61; try { store.set('cfg', CFG); } catch (e) {} }   // v1.61: the tool bar is back on every FCLM page (one-icon mode = optional in Settings)   // v1.59: one square icon only (no top bar)
   if (!CFG.styleV) { CFG.theme = 'vantage'; CFG.glass = false; CFG.styleV = 1; try { store.set('cfg', CFG); } catch (e) {} }   // v1.14: Vantage style becomes the default once
   if (!CFG.slack || !String(CFG.slack.channel || '').trim()) CFG.slack = Object.assign({}, DEFAULTS.slack, CFG.slack || {}, { channel: DEFAULTS.slack.channel, name: DEFAULTS.slack.name });
   if (JSON.stringify(CFG.shifts.day.blocks) === JSON.stringify([['07:00', '10:30'], ['10:30', '15:00'], ['15:00', '19:00']])) CFG.shifts.day.blocks = JSON.parse(JSON.stringify(DEFAULTS.shifts.day.blocks));
@@ -2221,7 +2221,8 @@
     root.classList.remove('bar'); root.style.bottom = '';
     root.classList.toggle('full', IS_FULL); root.classList.toggle('max', !IS_FULL && UI.max);
     root.classList.toggle('hide', !IS_FULL && UI.min);
-    pill.classList.toggle('show', !IS_FULL && UI.min);
+    pill.classList.toggle('show', !IS_FULL && UI.min && !(dock && !ONE()));
+    if (ONE() && !IS_FULL) { if (placeRoot()) { if (UI.px != null) { pill.style.left = clamp(UI.px, 0, window.innerWidth - 80) + 'px'; pill.style.top = clamp(UI.py, 0, window.innerHeight - 40) + 'px'; pill.style.right = 'auto'; pill.style.bottom = 'auto'; } applyZoom(); return; } }
     if (!IS_FULL && !UI.max) {
       const w = clamp(UI.w || 1120, 440, window.innerWidth - 8), h = clamp(UI.h || 740, 260, window.innerHeight - 8);
       root.style.width = w + 'px'; root.style.height = h + 'px';
@@ -2234,7 +2235,7 @@
   function enableDrag() {
     const head = root.querySelector('.tcc-head');
     head.addEventListener('mousedown', e => {
-      if (IS_FULL || UI.max || barMode() || e.button !== 0 || e.target.closest('button,select,input,a,.tcc-shift,.tcc-act')) return;
+      if (IS_FULL || UI.max || barMode() || pinned() || e.button !== 0 || e.target.closest('button,select,input,a,.tcc-shift,.tcc-act')) return;
       const r = root.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
       const mv = ev => { UI.x = clamp(ev.clientX - ox, 0, window.innerWidth - 120); UI.y = clamp(ev.clientY - oy, 0, window.innerHeight - 50); root.style.left = UI.x + 'px'; root.style.right = 'auto'; root.style.top = UI.y + 'px'; };
       const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); saveUI(); };
@@ -2251,7 +2252,7 @@
     });
     if (window.ResizeObserver) {
       let rt = null;
-      new ResizeObserver(() => { applyZoom(); if (IS_FULL || UI.max || UI.min) return; clearTimeout(rt); rt = setTimeout(() => { const r = root.getBoundingClientRect(); if (r.width > 0) { UI.w = Math.round(r.width); UI.h = Math.round(r.height); saveUI(); } }, 400); }).observe(root);
+      new ResizeObserver(() => { applyZoom(); if (IS_FULL || UI.max || UI.min || pinned()) return; clearTimeout(rt); rt = setTimeout(() => { const r = root.getBoundingClientRect(); if (r.width > 0) { UI.w = Math.round(r.width); UI.h = Math.round(r.height); saveUI(); } }, 400); }).observe(root);
     }
     window.addEventListener('resize', () => applyGeom());
   }
@@ -2281,10 +2282,11 @@
          <button data-act="linksPop" title="${t('tab_links')}">🔗</button><button data-act="tvOpen" title="${t('tv_view')}">📺</button><button data-act="simple" class="${UI.simple ? 'on' : ''}" title="${UI.simple ? t('full_mode') : t('simple_mode')}">◐</button><button data-act="tab" data-v="settings" class="${UI.tab === 'settings' ? 'on' : ''}" title="${t('tab_settings')}">⚙</button>
          <button data-act="refresh" title="${t('refresh')}">⟳</button>
          <button data-act="theme" title="${t('theme_toggle')}">${isLight() ? '🌙' : '☀️'}</button><button data-act="lang" title="${t('language')}"><b style="opacity:${CFG.lang === 'en' ? 1 : .45}">EN</b>|<b style="opacity:${CFG.lang === 'es' ? 1 : .45}">ES</b></button>
-         <button data-act="zoom" data-v="-1" title="${t('zoom')}">A−</button><button data-act="zoom" data-v="1" title="${t('zoom')}">A+</button>
+         ${dock && !ONE() && !IS_FULL ? '' : `<button data-act="zoom" data-v="-1" title="${t('zoom')}">A−</button><button data-act="zoom" data-v="1" title="${t('zoom')}">A+</button>`}
          ${IS_FULL ? '' : `<button data-act="openTab" title="${t('open_tab')}">⧉</button>`}
          <button data-act="openWin" title="${t('open_window')}">🗗</button>
-         ${IS_FULL ? '' : `<button data-act="max" title="${UI.max ? t('restore') : t('maximize')}">${UI.max ? '❐' : '▢'}</button><button data-act="min" title="${t('minimize')}">—</button>`}
+         ${IS_FULL ? '' : (ONE() ? `<span class="tcc-pos">${[['inline', '📌', 'dk_pos_inline'], ['float', '⤢', 'dk_pos_float'], ['top', '⬆', 'dk_pos_top'], ['bottom', '⬇', 'dk_pos_bottom']].map(([v, ic, l]) => `<button data-act="ppos" data-v="${v}" class="${pposNow() === v ? 'on' : ''}" title="${esc(t(l))}">${ic}</button>`).join('')}</span>${pposNow() !== 'float' ? `<button data-act="pH" title="${esc(t('dk_barh'))}">↕</button>` : ''}` : '') +
+           (!ONE() || pposNow() === 'float' ? `<button data-act="max" title="${UI.max ? t('restore') : t('maximize')}">${UI.max ? '❐' : '▢'}</button>` : '') + `<button data-act="min" title="${t('minimize')}">—</button>`}
        </div>`;
     root.querySelector('.tcc-head').innerHTML = markAdv(root.querySelector('.tcc-head').innerHTML);
     setTimeout(() => { paintUpd(); fitRows(); }, 0);
@@ -4746,7 +4748,27 @@
   const PANEL_PAGES = ['ppr', 'fr', 'tot', 'ppatot', 'roster', 'other'];
   const panelHere = () => IS_FULL || (Array.isArray(CFG.panelPages) ? CFG.panelPages : ['ppr']).includes(PAGE.type);
   function ensurePanel() { if (!root && typeof bootPanel === 'function') bootPanel(); return !!root; }
-  const ONE = () => CFG.oneIcon !== false && !IS_FULL;   // v1.59: one square icon — click = dashboard big, — = back to the square. Page tools live inside the dashboard.
+  const ONE = () => CFG.oneIcon === true && !IS_FULL;   // v1.59: one square icon — click = dashboard big, — = back to the square. Page tools live inside the dashboard.
+  const PPOS = ['inline', 'float', 'top', 'bottom'];
+  const pposNow = () => { const v = (UI.pposBy || {})[PAGE.type] || 'float'; return PPOS.includes(v) ? v : 'float'; };
+  const pinned = () => ONE() && !IS_FULL && pposNow() !== 'float';
+  function placeRoot() {   // v1.60: 📌 under the date form · ⤢ free window · ⬆ fixed top · ⬇ fixed bottom
+    if (!root) return false;
+    root.classList.remove('pin-in', 'pin-top', 'pin-bot');
+    let pos = pposNow();
+    if (!ONE() || IS_FULL) pos = 'float';
+    if (pos === 'inline') { const an = dockAnchor(); if (!an) pos = 'top'; else { const [el, wh] = an; if (!(wh === 'afterend' ? el.nextElementSibling === root : wh === 'beforebegin' ? el.previousElementSibling === root : el.firstElementChild === root)) el.insertAdjacentElement(wh, root); } }
+    if (pos !== 'inline' && root.parentElement !== document.body) document.body.appendChild(root);
+    let pad = 0;
+    if (pos !== 'float' && !UI.min) {
+      root.classList.add(pos === 'inline' ? 'pin-in' : pos === 'top' ? 'pin-top' : 'pin-bot'); root.classList.remove('max', 'full', 'bar');
+      const h = Math.round(window.innerHeight * clamp(+CFG.barH || 62, 30, 92) / 100);
+      root.style.left = root.style.right = root.style.top = root.style.bottom = root.style.width = ''; root.style.height = h + 'px';
+      if (pos !== 'inline') pad = h + 6;
+    }
+    try { document.body.style.paddingTop = pos === 'top' && pad ? pad + 'px' : ''; document.body.style.paddingBottom = pos === 'bottom' && pad ? pad + 'px' : ''; } catch (e) {}
+    return pos !== 'float';
+  }
   function openFromIcon() { if (!ensurePanel()) return; UI.dkIcon = false; UI.min = false; UI.max = UI.bigOpen !== false; saveUI(); if (dkIcon) dkIcon.style.display = 'none'; placeDock(); applyGeom(); render(); }
   const dkPos = () => { if (ONE()) return 'panel'; const pb = CFG.dock.posBy || {}, v = pb[PAGE.type] || (PAGE.type === 'ppr' ? 'top' : CFG.dock.pos); return ['inline', 'float', 'top', 'bottom'].includes(v) ? v : 'inline'; };
   const barMode = () => !IS_FULL && PAGE.type === 'ppr' && !!dock && (dkPos() === 'top' || dkPos() === 'bottom');
@@ -4780,7 +4802,7 @@
       h += `<span class="dkg">${B('tdWho', '', '✍ ' + t('td_who') + (STATE.weN != null ? ' (' + STATE.weN + ')' : ''), !!wt, t('td_who_h'))}${B('tdReview', '', '📊 ' + t('td_review') + ' ▾', !!STATE.rvOpen, t('td_review_h'))}${B('tdTot', '', '⚡ ' + t('td_tot'), totOpen(), t('td_tot_h'))}${B('tdTog', 'info', '🪪 ' + t('td_info'), T.info !== false)}</span>`;
     }
     if (PAGE.type === 'pprcfg') h += `<span class="dkg">${B('cfgLoad', '', '⬇ ' + t('dk_cfg_load'), false)}</span>`;
-    h += `<span class="dkg"><span class="seg">${B('t12', '24', '24h', !CFG.time12, t('dk_t12'))}${B('t12', '12', '12h', !!CFG.time12, t('dk_t12'))}</span>${NO_DASH() || barMode() ? '' : B('open', '', '📊 ' + t('dk_open_dash'), false, t('dk_open'))}</span>`;
+    h += `<span class="dkg"><span class="seg">${B('t12', '24', '24h', !CFG.time12, t('dk_t12'))}${B('t12', '12', '12h', !!CFG.time12, t('dk_t12'))}</span>${NO_DASH() || barMode() ? '' : B('open', '', (root && !UI.min ? '▴ ' : '📊 ') + t('dk_open_dash'), !!(root && !UI.min), t('dk_open'))}</span>`;
     return top + h + '</div>' + (STATE.rvOpen && PAGE.type === 'td' ? `<div class="dkpop">${reviewHTML()}</div>` : '');
   }
   function dockAnchor() {
@@ -4849,7 +4871,7 @@
     const on = !!UI.dkIcon;
     if (dock) dock.style.display = on ? 'none' : '';
     if (on) {
-      if (root) root.classList.add('hide'); if (pill) pill.classList.remove('show');
+      if (root) root.classList.add('hide'); if (pill) pill.classList.remove('show');   // ▣ = only ONE small icon on screen
       try { document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; } catch (e) {}
       const el = dockIconEl(); el.style.display = 'flex'; dockIconPaint();
     } else {
@@ -4896,11 +4918,11 @@
       if (a === 'tdWho') { tdWhoClick(); return; }
       if (a === 'tdReview') { STATE.rvOpen = !STATE.rvOpen; renderDock(); return; }
       if (a === 'tdTot') { tdTotClick(); return; }
-      if (a === 'size') { CFG.dock.scale = clamp(Math.round(((+CFG.dock.scale || 1.1) + (+v) * 0.1) * 10) / 10, 0.8, 1.8); saveCfg(); placeDock(); return; }
+      if (a === 'size') { CFG.dock.scale = clamp(Math.round(((+CFG.dock.scale || 1.1) + (+v) * 0.1) * 10) / 10, 0.8, 1.8); if (root) CFG.zoom = Math.round(clamp(CFG.zoom + 0.1 * (+v), 0.5, 2.5) * 10) / 10; saveCfg(); placeDock(); if (root) applyZoom(); toast('A ' + Math.round((+CFG.dock.scale) * 100) + '%'); return; }
       if (a === 't12') { const on = v === '12'; if (on === !!CFG.time12) return; CFG.time12 = on; saveCfg(); if (on) time12Run(); else time12Undo(); renderDock(); if (root) render(); toast(on ? '12h' : '24h'); return; }
       if (a === 'min') { UI.dkMin = !UI.dkMin; saveUI(); renderDock(); return; }
       if (a === 'icon') { UI.dkIcon = true; saveUI(); dockIconApply(); return; }
-      if (a === 'open') { if (!ensurePanel()) return toast(t('dk_no_panel')); UI.min = false; saveUI(); applyGeom(); render(); return; }
+      if (a === 'open') { if (!ensurePanel()) return toast(t('dk_no_panel')); UI.min = !(root && !UI.min && b.classList.contains('on')) ? false : true; saveUI(); applyGeom(); if (!UI.min) render(); renderDock(); return; }
       if (a === 'rvg') { if (!ensurePanel()) return; UI.min = false; UI.tab = 'rates'; UI.ratesSub = 'goal'; saveUI(); applyGeom(); render(); return; }
       if (a === 'tot') return;
       if (a === 'noop') return;
@@ -5277,8 +5299,12 @@
 #tcc-dock.dk-top{position:fixed;top:0;left:0;right:0;border-radius:0 0 12px 12px}
 #tcc-dock.dk-panel{position:static!important;width:auto!important;max-width:none!important;margin:0!important;border-radius:0!important;box-shadow:none!important;z-index:auto!important;flex:0 0 auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:.35em;padding:.3em .6em!important;border-left:0!important;border-right:0!important;border-top:0!important}
 #tcc-dock.dk-panel .dkt,#tcc-dock.dk-panel .dkr{display:contents}#tcc-dock.dk-panel .dksp{display:none}
-#tcc-dock.dk-panel .dkh,#tcc-dock.dk-panel [data-dk=pos],#tcc-dock.dk-panel [data-dk=min],#tcc-dock.dk-panel [data-dk=icon],#tcc-dock.dk-panel [data-dk=drop],#tcc-dock.dk-panel [data-dk=barH],#tcc-dock.dk-panel [data-dk=open],#tcc-dock.dk-panel .dkkp,#tcc-dock.dk-panel [data-dk=updInstall],#tcc-dock.dk-panel [data-dk=updCheck]{display:none!important}
+#tcc-dock.dk-panel .dkh,#tcc-dock.dk-panel [data-dk=size],#tcc-dock.dk-panel [data-dk=pos],#tcc-dock.dk-panel [data-dk=min],#tcc-dock.dk-panel [data-dk=icon],#tcc-dock.dk-panel [data-dk=drop],#tcc-dock.dk-panel [data-dk=barH],#tcc-dock.dk-panel [data-dk=open],#tcc-dock.dk-panel .dkkp,#tcc-dock.dk-panel [data-dk=updInstall],#tcc-dock.dk-panel [data-dk=updCheck]{display:none!important}
 #tcc-root.hide #tcc-dock{display:none!important}
+#tcc-root.pin-in{position:relative!important;inset:auto!important;width:auto!important;max-width:100%!important;margin:.5em 0!important;z-index:5!important;resize:none!important}
+#tcc-root.pin-top,#tcc-root.pin-bot{position:fixed!important;left:0!important;right:0!important;width:auto!important;border-radius:0!important;resize:none!important}
+#tcc-root.pin-top{top:0!important;bottom:auto!important}#tcc-root.pin-bot{bottom:0!important;top:auto!important}
+#tcc-root .tcc-pos{display:inline-flex;gap:2px;margin:0 .15em;padding:1px;border-radius:7px;background:rgba(127,127,127,.12)}#tcc-root .tcc-pos button{padding:.2em .36em}
 #tcc-dock.dk-bottom{position:fixed;bottom:0;left:0;right:0;border-radius:12px 12px 0 0}
 #tcc-dock.dk-top,#tcc-dock.dk-bottom{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:.4em;padding:.35em .6em;overflow-x:auto;overflow-y:visible;white-space:nowrap;scrollbar-width:thin}
 #tcc-dock.dk-top .dkt,#tcc-dock.dk-top .dkr,#tcc-dock.dk-bottom .dkt,#tcc-dock.dk-bottom .dkr{display:contents}
@@ -5411,7 +5437,7 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
       <label>${t('upd_url')} <input data-cfg="update.url" value="${esc((CFG.update || {}).url || '')}" placeholder="${esc(updateURL() || 'https://…/TLC1_QYY7_Command_Center.user.js')}" style="flex:1;min-width:24em"></label>
       <div class="chips"><button data-act="updCheck">⟳ ${t('upd_check')}</button><span class="hint" style="margin:0">${t('upd_hint')}</span></div>
       <div class="hint" style="margin-top:.6em">🧭 ${t('panel_pages')}</div><div class="chips">${PANEL_PAGES.map(k => `<label class="chk"><input type="checkbox" data-pp="${k}"${(CFG.panelPages || ['ppr']).includes(k) ? ' checked' : ''}> ${esc(PAGE_NAME[k])}</label>`).join('')}</div>
-      <label class="chk" title="${esc(t('one_h'))}"><input type="checkbox" data-cfg="oneIcon"${CFG.oneIcon !== false ? ' checked' : ''}> 🔳 ${t('one_lbl')}</label>
+      <label class="chk" title="${esc(t('one_h'))}"><input type="checkbox" data-cfg="oneIcon"${CFG.oneIcon === true ? ' checked' : ''}> 🔳 ${t('one_lbl')}</label>
       <label>🧰 ${t('dk_pos')} <select data-cfg="dock.pos">${['inline', 'float', 'top', 'bottom'].map(v => `<option value="${v}"${dkPos() === v ? ' selected' : ''}>${t('dk_pos_' + v)}</option>`).join('')}</select></label>
       <label>🎯 ${t('hl_mode')} <select data-cfg="dock.hl">${['goal', 'tiers', 'off'].map(v => `<option value="${v}"${(CFG.dock.hl || 'goal') === v ? ' selected' : ''}>${t('hl_' + v)}</option>`).join('')}</select></label>
       <label>↕ ${t('dk_barh')} <input type="number" min="30" max="90" data-cfg="barH" value="${esc(CFG.barH || 62)}" class="tg"> %</label>
@@ -5549,8 +5575,10 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
     zoom: v => { CFG.zoom = Math.round(clamp(CFG.zoom + 0.1 * (+v), 0.5, 2.5) * 10) / 10; saveCfg(); applyZoom(); },
     openTab: () => window.open(FCLM + '/' + FULL_HASH, '_blank'),
     openWin: () => window.open(FCLM + '/' + FULL_HASH, 'tlc1_command_center', 'popup=yes,width=' + Math.max(900, screen.availWidth - 40) + ',height=' + Math.max(600, screen.availHeight - 80) + ',left=10,top=10'),
+    ppos: v => { UI.pposBy = Object.assign({}, UI.pposBy, { [PAGE.type]: v }); if (v !== 'float') UI.max = false; saveUI(); applyGeom(); buildHead(); toast(t('dk_pos_' + v)); },
+    pH: () => { const L = [45, 62, 80, 92]; CFG.barH = L[(L.indexOf(+CFG.barH) + 1) % L.length] || 62; saveCfg(); applyGeom(); },
     max: () => { UI.max = !UI.max; if (ONE()) UI.bigOpen = UI.max; saveUI(); applyGeom(); buildHead(); },
-    min: () => { UI.min = true; saveUI(); applyGeom(); updateHead(); if (dock) renderDock(); },
+    min: () => { UI.min = true; saveUI(); if (ONE()) { try { document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; } catch (e) {} } applyGeom(); updateHead(); if (dock) renderDock(); },
     ratesAll: () => { UI.ratesAll = !UI.ratesAll; saveUI(); render(); },
     topNode: v => { UI.topNode = v; saveUI(); render(); },
     topBlock: v => { UI.topBlock = v === 'all' ? 'all' : +v; saveUI(); render(); },
