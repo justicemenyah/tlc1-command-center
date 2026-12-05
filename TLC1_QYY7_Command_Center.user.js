@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.32.2
+// @version      1.32.3
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere. Replaces: FCLM Employee Time Details - Hide Rows 1.7, Who edited? 4.0, FCLM Process Path Review 2.2, FCLM Job Level 1.0, Tot Batch Submission Tool 1.5.1, FCLM Intradays 3.4, FCLM Highlighter 2.0, Convert 24h to 12h 1.0, FCLM Roster Dashboard 1.3.0, OB FCLM Report 4.6, Rodeo CPT Monitor 4.1 / 4.1.2, TLC1 Inbound Hub Data Bridge 1.10.0.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/justicemenyah/tlc1-command-center
@@ -79,7 +79,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.32.2';
+  const VERSION = '1.32.3';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -4695,7 +4695,7 @@ td.tcc-rg{background:rgba(50,215,75,.28)!important;font-weight:700}td.tcc-ry{bac
 .tcc-pagecard .rvbar{height:.45em;background:#1f2736;border-radius:4px;overflow:hidden}.tcc-pagecard .rvbar i{display:block;height:100%;background:var(--tcc-ob,#1F6FFF)}
 th.tcc-we,td.tcc-we{font-size:11px;padding:2px 5px;white-space:nowrap}tr.tcc-edited td.tcc-we{background:rgba(255,159,10,.14)}
 dt.tcc-ei{color:#2563eb}
-img.tcc-sq{margin:6px 0 0 16px!important;border-radius:12px!important;width:132px!important;height:132px!important;object-fit:cover!important;border:4px solid var(--tcc-ring,#8a95a8)!important;box-shadow:0 2px 10px rgba(0,0,0,.25)!important;padding:0!important;background:#f1f5f9;transition:transform .2s;display:block}img.tcc-sq:hover{transform:scale(1.5);position:relative;z-index:5}.tcc-sqwrap{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;padding:0!important;overflow:visible!important;animation:none!important;width:auto!important;height:auto!important}.tcc-ringlbl{display:block;margin:5px 0 0 16px;width:140px;text-align:center;font:700 11px Arial,sans-serif;color:var(--tcc-ring,#8a95a8)}.tcc-mgrbox{display:flex;align-items:center;gap:8px;margin:16px 0 8px 16px;max-width:200px}img.tcc-mgr{width:52px!important;height:52px!important;flex:none;border-radius:8px!important;object-fit:cover;border:2px solid #cbd5e1!important;background:#f1f5f9;padding:0!important;transition:transform .15s}img.tcc-mgr:hover{transform:scale(2.2);position:relative;z-index:6}.tcc-mgrbox span{display:flex;flex-direction:column;font:12px Arial,sans-serif;color:#334155;line-height:1.25}.tcc-mgrbox small{color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.04em}`;
+img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132px!important;height:132px!important;object-fit:cover!important;border:4px solid var(--tcc-ring,#8a95a8)!important;box-shadow:0 2px 10px rgba(0,0,0,.25)!important;padding:0!important;background:#f1f5f9;transition:transform .2s;display:block;transform-origin:top left}img.tcc-sq:hover{transform:scale(1.45);position:relative;z-index:5}.tcc-sqwrap{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;padding:0!important;overflow:visible!important;animation:none!important;width:auto!important;height:auto!important}.tcc-ringlbl{display:block;margin:5px 0 0 22px;width:140px;text-align:center;font:700 11px Arial,sans-serif;color:var(--tcc-ring,#8a95a8)}.tcc-mgrbox{display:flex;align-items:center;gap:8px;margin:16px 0 8px 22px;max-width:210px}img.tcc-mgr{width:52px!important;height:52px!important;flex:none;border-radius:8px!important;object-fit:cover;border:2px solid #cbd5e1!important;background:#f1f5f9;padding:0!important;transition:transform .15s}img.tcc-mgr{transform-origin:top left}img.tcc-mgr:hover{transform:scale(2.4);position:relative;z-index:6;box-shadow:0 8px 24px rgba(0,0,0,.35)}.tcc-mgrbox span{display:flex;flex-direction:column;font:12px Arial,sans-serif;color:#334155;line-height:1.25}.tcc-mgrbox small{color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.04em}`;
     (document.head || document.documentElement).appendChild(s);
   }
 
