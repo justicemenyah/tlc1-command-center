@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.31.0
+// @version      1.32.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere. Replaces: FCLM Employee Time Details - Hide Rows 1.7, Who edited? 4.0, FCLM Process Path Review 2.2, FCLM Job Level 1.0, Tot Batch Submission Tool 1.5.1, FCLM Intradays 3.4, FCLM Highlighter 2.0, Convert 24h to 12h 1.0, FCLM Roster Dashboard 1.3.0, OB FCLM Report 4.6, Rodeo CPT Monitor 4.1 / 4.1.2, TLC1 Inbound Hub Data Bridge 1.10.0.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/kwekutakyi/tlc1-command-center
@@ -79,7 +79,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.31.0';
+  const VERSION = '1.32.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -220,7 +220,7 @@
   const dn = n => DISPLAY_NAMES[n] || n;
 
   const DEFAULTS = {
-    lang: 'en', site: 'TLC1', nodes: ['TLC1', 'QYY7'], refreshMin: 5, green: 95, yellow: 85, zoom: 1, autoFit: true, theme: 'vantage', glass: false, glow: false, miniStyle: 'square', time12: false, dock: { on: true, colors: true, autoGo: true, pos: 'inline', posBy: { ppr: 'top' }, hl: 'goal', scale: 1.1 }, barH: 62, pids: {}, update: { url: '', every: 0.5 }, td: { hideOn: true, hideMin: 30, who: true, review: true, info: true, totBatch: true }, panelPages: ['ppr'], colors: { preset: 'solid', ib: '#F26B00', ob: '#1F6FFF' }, tvSec: 20, tvSlides: ['kpi', 'rates', 'flow', 'top', 'att', 'cpt'], links: { atoz: '', atozMgr: 'https://atoz.amazon.work/profile', timecard: '', adapt: '' }, slack: { channel: 'https://app.slack.com/client/T016NEJQWE9/C0CPPHSR51S', name: '#my-notes-tlc1', webhook: '', useApp: false }, panelAll: true,
+    lang: 'en', site: 'TLC1', nodes: ['TLC1', 'QYY7'], refreshMin: 5, green: 95, yellow: 85, zoom: 1, autoFit: true, theme: 'vantage', glass: false, glow: false, miniStyle: 'square', time12: false, dock: { on: true, colors: true, autoGo: true, pos: 'inline', posBy: { ppr: 'top' }, hl: 'goal', scale: 1.1 }, barH: 62, pids: {}, update: { url: '', every: 5 / 60 }, td: { hideOn: true, hideMin: 30, who: true, review: true, info: true, totBatch: true }, panelPages: ['ppr'], colors: { preset: 'solid', ib: '#F26B00', ob: '#1F6FFF' }, tvSec: 20, tvSlides: ['kpi', 'rates', 'flow', 'top', 'att', 'cpt'], links: { atoz: '', atozMgr: 'https://atoz.amazon.work/profile', timecard: '', adapt: '' }, slack: { channel: 'https://app.slack.com/client/T016NEJQWE9/C0CPPHSR51S', name: '#my-notes-tlc1', webhook: '', useApp: false }, panelAll: true,
     shifts: {
       day:   { start: '07:00', end: '19:00', breaks: [['10:30', '11:00'], ['15:00', '15:30']], blocks: [['07:00', '11:30'], ['11:30', '15:30'], ['15:30', '19:00']] },
       night: { start: '19:00', end: '05:30', breaks: [['23:30', '00:00'], ['03:00', '03:30']], blocks: [['19:00', '23:30'], ['23:30', '03:30'], ['03:30', '05:30']] },
@@ -281,7 +281,7 @@
            QYY7: ['BJX1', 'GDL1', 'HMO3', 'MEX2', 'MEX6', 'MID1', 'MTY1', 'MTY3', 'MEX3', 'TIJ1', 'VXK6', 'VXK7'] },
   };
   let CFG = deepMerge(JSON.parse(JSON.stringify(DEFAULTS)), store.get('cfg', {}));
-  if (CFG.updV !== 27) { CFG.update = Object.assign({ url: '' }, CFG.update, { every: 0.5 }); CFG.updV = 27; try { store.set('cfg', CFG); } catch (e) {} }   // v1.27: check for updates every 30 min
+  if (CFG.updV !== 31) { CFG.update = Object.assign({ url: '' }, CFG.update, { every: 5 / 60 }); CFG.updV = 31; try { store.set('cfg', CFG); } catch (e) {} }   // v1.27: check for updates every 30 min
   if (CFG.colV !== 18) { if (!CFG.colors || !CFG.colors.preset || CFG.colors.preset === 'deep') CFG.colors = { preset: 'solid', ib: '#F26B00', ob: '#1F6FFF' }; CFG.glow = false; CFG.colV = 18; try { store.set('cfg', CFG); } catch (e) {} }   // v1.18: solid IB/OB colors, no glow
   if (CFG.pageV !== 17) { CFG.panelPages = ['ppr']; CFG.dock.pos = 'inline'; CFG.pageV = 17; try { store.set('cfg', CFG); } catch (e) {} }   // v1.17: dashboard only on Process Path Rollup
   if (!CFG.styleV) { CFG.theme = 'vantage'; CFG.glass = false; CFG.styleV = 1; try { store.set('cfg', CFG); } catch (e) {} }   // v1.14: Vantage style becomes the default once
@@ -400,7 +400,7 @@
       dk_barh: 'Dashboard height (% of screen)', td_who_h: 'Show / hide who last edited each time segment', td_review_h: 'Open the time summary — click anywhere else to close', td_tot_h: 'Show / hide the TOT Quick Code panel (code many time-off-task bars at once)', td_wait: 'Time table not loaded yet — try again in a moment', td_close_h: 'click outside to close', we_none: 'No edited time segments on this page', tot_need: 'the edit time form (process list) was not found on this page', tot_none: 'panel could not be created', hl_mode: 'Process Path Rollup highlight', hl_goal: 'Green = goal met (≥100%) · Red = not met', hl_tiers: 'Green ≥95% · Yellow ≥85% · Red <85%', hl_off: 'Off',
       col_open: 'Change IB / OB colors', col_where: 'Colors are changed from the dashboard: click 🎨 in the header or the IB / OB legend.', col_hint2: 'Pick any color — words, bars and labels are adjusted automatically so they stay easy to read in day and night mode.', col_presets: 'Ready-made pairs', col_pick: 'Pick a color', col_close: 'IB and OB colors are too similar — pick colors that are easier to tell apart.', col_swap: 'Swap IB / OB', col_reset: 'Reset to default', col_preview: 'Preview', col_sample: 'Sample text', cfg_optional: 'No target-rate column on this pprConfig page — the PPR plan rate is used instead (OK).',
       src_explain: 'Data Sources = the FCLM, Rodeo and other pages the dashboard reads in the background to get its numbers. Green = loaded OK. Red = that page could not be read (usually not logged in / Midway expired, or the page changed) — the numbers that come from it stay empty until it works again. Press Re-test after logging in.', src_all_ok: 'all data loaded', src_some_bad: 'some pages could not be read — see Data Sources', fit_screen: 'Fit to screen', fit_hint: 'Shrink all 4 boxes so they fit on one screen (for screenshots). Click again to scroll instead.',
-      pid_missing_t: '{n} {wh} processes have no Function Rollup ID yet', pid_open: 'click to add them (optional)', pid_missing_h: 'FCLM does not put a link on these rows, so their top performers cannot load. Open Function Rollup, pick the process, copy the processId from the address bar (the long number) and paste it here. It is saved and used from now on.', pid_title: 'Process IDs typed by hand (warehouse → process → processId)', upd_title: 'Updates', upd_url: 'Update link (hosted .user.js file)', upd_check: 'Check for update now', upd_hint: 'Leave empty to use the link the script was installed from. Everyone who installed from that link sees “⬆ Update available” (and a small pop-up) within about 30 minutes of a new upload.', upd_nourl: 'No update link yet — install the script from your hosted link, or paste the link in Settings → Updates', upd_bad: 'The update link did not return a userscript', upd_err: 'Could not reach the update link', upd_avail: 'Update available', upd_latest: 'You have the latest version', upd_latest_s: 'up to date:', upd_click: 'Opens the new version — click “Update” in the Tampermonkey screen, then reload the page',
+      pid_missing_t: '{n} {wh} processes have no Function Rollup ID yet', pid_open: 'click to add them (optional)', pid_missing_h: 'FCLM does not put a link on these rows, so their top performers cannot load. Open Function Rollup, pick the process, copy the processId from the address bar (the long number) and paste it here. It is saved and used from now on.', pid_title: 'Process IDs typed by hand (warehouse → process → processId)', upd_title: 'Updates', upd_url: 'Update link (hosted .user.js file)', upd_check: 'Check for update now', upd_hint: 'Leave empty to use the link the script was installed from. Everyone who installed from that link sees “⬆ Update available” (and a small pop-up) within about 5–10 minutes of a new upload.', upd_nourl: 'No update link yet — install the script from your hosted link, or paste the link in Settings → Updates', upd_bad: 'The update link did not return a userscript', upd_err: 'Could not reach the update link', upd_avail: 'Update available', upd_latest: 'You have the latest version', upd_latest_s: 'up to date:', upd_click: 'Opens the new version — click “Update” in the Tampermonkey screen, then reload the page',
       upd_pop_t: 'New version available', upd_pop_have: 'you have', upd_now: 'Update now', upd_later: 'Later', upd_pop_h: 'Update now opens the new version: click “Update” in Tampermonkey, then reload this page. Later hides this for 4 hours (the green button stays on the bar).', upd_snoozed: 'OK — reminder again in 4 hours',
       td_showing: 'Day shown on this page', td_yday: 'yesterday', tot_old: 'the old “Tot Batch Submission Tool” script is still on — turn it off in Tampermonkey (it is built in now)', close: 'Close',
       toth_h: 'Show / hide the list of associates on this page (does not open the dashboard)', toth_hint: '🕘 = open the associate’s Time Details (there you use ⚡ TOT Quick Code) · 📋 = copy login · ↪ = copy login + open Labor Transfer', toth_td: 'Open this associate’s Time Details (new tab)', copied: 'Copied',
@@ -4402,11 +4402,37 @@
     const ref = after && [...dl.querySelectorAll('dt')].find(d => new RegExp(after, 'i').test(d.textContent)); const at = ref && ref.nextElementSibling;
     if (at) { at.after(dt); dt.after(dd); } else { dl.appendChild(dt); dl.appendChild(dd); }
   }
+  // v1.32: square badge photo with a colored frame (green = clocked in / on site, red = clocked out, grey = unknown) + manager photo
+  function tdPhoto(state) {
+    const card = document.querySelector('.empDetailCard,.employeeInfo') || document; let img = null, best = 0;
+    card.querySelectorAll('img').forEach(im => { const a = (im.naturalWidth || im.width || 0) * (im.naturalHeight || im.height || 0); if (/badgephoto|photo|employeeid=/i.test((im.src || '') + ' ' + im.className) && a >= best) { best = a; img = im; } });
+    if (!img) card.querySelectorAll('img').forEach(im => { const a = (im.width || 0) * (im.height || 0); if (a > best && a > 2500) { best = a; img = im; } });
+    if (!img) return;
+    const col = state === 'in' ? '#16a34a' : state === 'out' ? '#dc2626' : '#8a95a8';
+    img.classList.add('tcc-sq'); img.style.setProperty('--tcc-ring', col);
+    let p = img.parentElement; for (let k = 0; k < 3 && p && p !== card; k++, p = p.parentElement) p.classList.add('tcc-sqwrap');
+    let lb = img.parentElement.querySelector('.tcc-ringlbl');
+    if (!lb) { lb = document.createElement('span'); lb.className = 'tcc-ringlbl'; img.insertAdjacentElement('afterend', lb); }
+    lb.style.setProperty('--tcc-ring', col); lb.textContent = state === 'in' ? '● ' + t('ei_in') : state === 'out' ? '● ' + t('ei_out') : '';
+  }
+  function tdMgrPhoto() {
+    const dt = [...document.querySelectorAll('.employeeInfo dt,.empDetailCard dt')].find(d => /^\s*manager\s*$/i.test(d.textContent)); if (!dt) return;
+    const dd = dt.nextElementSibling; if (!dd || dd.querySelector('img.tcc-mgr')) return;
+    const a = dd.querySelector('a'), name = clean(dd.textContent);
+    let mid = a && ((/employeeId=(\d+)/i.exec(a.getAttribute('href') || '') || [])[1]);
+    if (!mid) { try { const wh = PAGE.wh || CFG.site, ro = (store.get('c_rost2_' + wh, null) || {}).data || DATA.roster || [], nm = norm(name.replace(',', ' '));
+      const r = ro.find(e => norm(String(e.name || '').replace(',', ' ')) === nm) || ro.find(e => { const x = norm(String(e.name || '')); return nm.split(' ').every(w => x.includes(w)); }); if (r) mid = r.id; } catch (e) {} }
+    if (!mid) return;
+    const im = document.createElement('img'); im.className = 'tcc-mgr'; im.alt = ''; im.title = name; im.src = 'https://badgephotos.corp.amazon.com/?employeeid=' + encodeURIComponent(mid);
+    im.onerror = () => im.remove(); dd.insertBefore(im, dd.firstChild);
+  }
   async function tdInfo() {
     if (STATE.tdInfo) return; STATE.tdInfo = 1;
     const lg = tdLogin(), id = tdEmpId(), wh = PAGE.wh || CFG.site;
     const last = [...document.querySelectorAll('tr.clock-seg,tr[class*="clock"]')].pop();
-    if (last) { const inn = last.classList.contains('on-clock') || last.classList.contains('ClockPaid'); addInfo(t('ei_clock'), `<b style="color:${inn ? '#22c55e' : '#ef4444'}">${inn ? t('ei_in') : t('ei_out')}</b>`, 'Shift'); }
+    let st = '';
+    if (last) { const inn = last.classList.contains('on-clock') || last.classList.contains('ClockPaid'); st = inn ? 'in' : 'out'; addInfo(t('ei_clock'), `<b style="color:${inn ? '#22c55e' : '#ef4444'}">${inn ? t('ei_in') : t('ei_out')}</b>`, 'Shift'); }
+    try { tdPhoto(st); setTimeout(() => tdPhoto(st), 1500); tdMgrPhoto(); setTimeout(tdMgrPhoto, 1500); } catch (e) { console.warn('[TLC1 CC] photo', e); }
     if (lg) http('https://phonetool.amazon.com/users/' + encodeURIComponent(lg) + '.json', { forceGM: true }).then(r => { const j = JSON.parse(r.text); const lv = j.job_level > 1 ? j.job_level : /--/.test((document.querySelector('.empDetailCard .agency') || {}).textContent || '') ? 1 : 99; addInfo(t('ei_level'), esc(lv), 'Shift'); }).catch(() => {});
     if (lg) http('https://ekarulf.corp.amazon.com/cors/job-history/?login=' + encodeURIComponent(lg), { forceGM: true, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }).then(r => {
       const jh = JSON.parse(r.text); if (!jh || !jh.length) return; const first = jh.map(j => new Date(j.start_date)).filter(d => !isNaN(d)).sort((a, b) => a - b)[0]; if (!first) return;
@@ -4665,7 +4691,7 @@ td.tcc-rg{background:rgba(50,215,75,.28)!important;font-weight:700}td.tcc-ry{bac
 .tcc-pagecard .rvbar{height:.45em;background:#1f2736;border-radius:4px;overflow:hidden}.tcc-pagecard .rvbar i{display:block;height:100%;background:var(--tcc-ob,#1F6FFF)}
 th.tcc-we,td.tcc-we{font-size:11px;padding:2px 5px;white-space:nowrap}tr.tcc-edited td.tcc-we{background:rgba(255,159,10,.14)}
 dt.tcc-ei{color:#2563eb}
-.badgePhoto,.empDetailCard img.photo{border-radius:50%!important;box-shadow:0 0 0 3px var(--tcc-ob,#1F6FFF)!important;transition:transform .2s}.badgePhoto:hover,.empDetailCard img.photo:hover{transform:scale(1.6);position:relative;z-index:5}`;
+img.tcc-sq{border-radius:12px!important;width:132px!important;height:132px!important;object-fit:cover!important;border:4px solid var(--tcc-ring,#8a95a8)!important;box-shadow:0 2px 10px rgba(0,0,0,.25)!important;padding:0!important;background:#f1f5f9;transition:transform .2s;display:block}img.tcc-sq:hover{transform:scale(1.5);position:relative;z-index:5}.tcc-sqwrap{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;padding:0!important;overflow:visible!important;animation:none!important;width:auto!important;height:auto!important}.tcc-ringlbl{display:block;margin-top:5px;text-align:center;font:700 11px Arial,sans-serif;color:var(--tcc-ring,#8a95a8)}img.tcc-mgr{width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-right:6px;border:2px solid #cbd5e1;background:#f1f5f9;transition:transform .15s}img.tcc-mgr:hover{transform:scale(3);position:relative;z-index:6}`;
     (document.head || document.documentElement).appendChild(s);
   }
 
@@ -5088,7 +5114,7 @@ dt.tcc-ei{color:#2563eb}
     }
     try { pageToolsCSS(); setupDock(); if (CFG.time12 && !IS_FULL) { time12Run(); setTimeout(time12Run, 2000); } } catch (e) { console.warn('[TLC1 CC] page tools', e); }
     if (!IS_FULL && /fclm-portal/i.test(HOST)) { tdWhenReady(); setTimeout(() => tdRun('hide'), 1500); }
-    setTimeout(() => { try { checkUpdate(false); } catch (e) {} }, 4000); setInterval(() => { try { checkUpdate(false); } catch (e) {} }, 15 * 60000);
+    setTimeout(() => { try { checkUpdate(false); } catch (e) {} }, 4000); setInterval(() => { try { checkUpdate(false); } catch (e) {} }, 5 * 60000);
     if (!IS_FULL && /fclm-portal/i.test(HOST) && !panelHere()) return;
     // Rodeo: no dashboard on top of the page. Other FCLM pages only get their own page tools (v1.17)
     if (!IS_FULL && /^rodeo/i.test(HOST)) return;
@@ -5108,7 +5134,7 @@ dt.tcc-ei{color:#2563eb}
     const url = updateURL();
     if (!url) { if (manual) toast('⛔ ' + t('upd_nourl')); return; }
     const last = store.get('updChk', { ts: 0 });
-    if (!manual && Date.now() - (last.ts || 0) < (Math.max(0.25, +(CFG.update || {}).every || 0.5)) * 36e5) { STATE.upd = last.v && verCmp(last.v, VERSION) > 0 ? { v: last.v, url } : null; paintUpd(); return; }
+    if (!manual && Date.now() - (last.ts || 0) < (Math.max(5 / 60, +(CFG.update || {}).every || 5 / 60)) * 36e5) { STATE.upd = last.v && verCmp(last.v, VERSION) > 0 ? { v: last.v, url } : null; paintUpd(); return; }
     GM_xmlhttpRequest({ method: 'GET', url: url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now(), timeout: 15000, headers: { 'Cache-Control': 'no-cache' },
       onload: r => { const m = /@version\s+([\d.]+)/.exec(r.responseText || ''); if (!m) { if (manual) toast('⛔ ' + t('upd_bad')); return; }
         store.set('updChk', { ts: Date.now(), v: m[1] }); STATE.upd = verCmp(m[1], VERSION) > 0 ? { v: m[1], url } : null; paintUpd();
