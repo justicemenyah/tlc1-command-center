@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.38.0
+// @version      1.39.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/justicemenyah/tlc1-command-center
@@ -77,7 +77,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.38.0';
+  const VERSION = '1.39.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -404,7 +404,7 @@
       td_showing: 'Day shown on this page', td_yday: 'yesterday', tot_old: 'another TOT coding script is still on — turn it off in Tampermonkey (this one is built in)', close: 'Close',
       toth_h: 'Show / hide the list of associates on this page (does not open the dashboard)', toth_hint: '🕘 = open the associate’s Time Details (there you use ⚡ TOT Quick Code) · 📋 = copy login · ↪ = copy login + open Labor Transfer', toth_td: 'Open this associate’s Time Details (new tab)', copied: 'Copied',
       cpt_prog_t: 'Pick progress by CPT (QYY7)', to_pick: 'To pick', left_s: 'left', ob_t: 'Outbound by destination', ob_chart: 'Picked → Palletized → Loaded by destination', ob_waiting: 'Waiting to palletize', ob_staged: 'Palletized (staged)', ob_next: 'Next CPT', ob_hint: 'From Rodeo (QYY7). PickingPicked = picked but not palletized yet — must be 0 after each CPT. Pallets are an estimate (units ÷ units per pallet).', ob_upp: 'Set “units per pallet” in Settings → CPT to see pallet estimates.',
-      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', qc_now: 'now', qc_left: 'TOT left', qc_coded: 'Coded now', qc_selected: 'Selected', qc_bars: 'bars', qc_clean: 'Clean time', qc_sel_tot: 'Select TOT', qc_sel_all: 'Select all', qc_clear: 'Clear', qc_only_tot: 'Only TOT', qc_reload: 'Refresh page', qc_reload_h: 'Reload FCLM to see the saved codes on the time table', qc_empty: 'No bars to show', qc_proc: 'Process', qc_func: 'Function', qc_pick_proc: 'Choose process…', qc_pick_func: 'Choose function…', qc_loading: 'Loading functions…', qc_prev: 'Last used', qc_prev_h: 'Use the process and function of the last bar coded on this page', qc_noprev: 'No coded bar found on this page', qc_submit: 'Code', qc_sending: 'Saving', qc_hint: 'Pick bars, choose process + function, then Code (Ctrl+Enter).', qc_none_sel: 'Select at least one bar', qc_pick: 'Choose process and function first', qc_nojq: 'FCLM page not ready — refresh', qc_ok_n: 'saved', qc_bad_n: 'failed (hover ✖ for reason)', qc_done: 'saved', qc_unknown: 'Unknown error', qc_nomatch: 'FCLM did not confirm — refresh and check', sh_prev: 'Previous shift', sh_next: 'Next shift', sh_date: 'Go to a date (keeps Day/Night)', sh_now: 'Now', sh_now_h: 'Back to the current shift', sh_future: 'not started', sh_prev_days: 'Earlier shifts', sh_next_days: 'Later shifts', sh_on_page: 'This shift is on the FCLM page', sh_click_h: 'click = dashboard changes at once · Shift+click = also reload the FCLM page', sh_load_page: 'Load in page', sh_load_page_h: 'Also show this shift in the FCLM table below (reloads the page)', zm_open: 'Open big', zm_prev: 'Previous', zm_next: 'Next', zm_keys: 'to move', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
+      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', qc_now: 'now', qc_left: 'TOT left', qc_coded: 'Coded now', qc_selected: 'Selected', qc_bars: 'bars', qc_clean: 'Clean time', qc_sel_tot: 'Select TOT', qc_sel_all: 'Select all', qc_clear: 'Clear', qc_only_tot: 'Only TOT', qc_reload: 'Refresh page', qc_reload_h: 'Reload FCLM to see the saved codes on the time table', qc_empty: 'No bars to show', qc_proc: 'Process', qc_func: 'Function', qc_pick_proc: 'Choose process…', qc_pick_func: 'Choose function…', qc_loading: 'Loading functions…', qc_prev: 'Last used', qc_prev_h: 'Use the process and function of the last bar coded on this page', qc_noprev: 'No coded bar found on this page', qc_submit: 'Code', qc_sending: 'Saving', qc_hint: 'Pick bars, choose process + function, then Code (Ctrl+Enter).', qc_none_sel: 'Select at least one bar', qc_pick: 'Choose process and function first', qc_nojq: 'FCLM page not ready — refresh', qc_ok_n: 'saved', qc_bad_n: 'failed (hover ✖ for reason)', qc_done: 'saved', qc_unknown: 'Unknown error', qc_nomatch: 'FCLM did not confirm — refresh and check', sh_prev: 'Previous shift', sh_next: 'Next shift', sh_date: 'Go to a date (keeps Day/Night)', sh_now: 'Now', sh_now_h: 'Back to the current shift', sh_future: 'not started', sh_prev_days: 'Earlier shifts', sh_next_days: 'Later shifts', sh_on_page: 'This shift is on the FCLM page', sh_click_h: 'click = dashboard changes at once · Shift+click = also reload the FCLM page', sh_load_page: 'Load in page', sh_load_page_h: 'Also show this shift in the FCLM table below (reloads the page)', zm_open: 'Open big', zm_prev: 'Previous', zm_next: 'Next', zm_keys: 'to move', sup_btn: 'Support roles', sup_hidden: 'hidden', sup_hours: 'by hours', sup_h: 'TO Lead/PA, TO Problem Solve, Transfer Out Support and other support roles get the whole path volume in FCLM, so their UPH is not their own work. Hidden, or shown by hours worked.', sup_note: 'Support role — ranked by hours worked, not by rate', bad_rows: 'associate(s) left out: more hours than this block has (FCLM row read wrong)', bad_h: 'Open FCLM ↗ for this process to check. Send a screenshot of the table header so the columns can be fixed.', odd_rows: 'Rates above 400% of plan — the plan for this process may be wrong (check pprConfig) or the volume is shared', odd_h: 'Check the plan in FCLM pprConfig or Settings → JPH plans', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
       dk_title: 'Page tools', dk_drag: 'Drag to move', dk_switch: 'Switch to', dk_day_y: 'Day yesterday', dk_night_y: 'Night yesterday', dk_day_t: 'Day today', dk_night_t: 'Night today', dk_now: 'now',
       dk_only: 'Show only starred rows', dk_filter: 'Filter rows', dk_clear: 'Remove all stars on this page', dk_star: 'Star this row (saved)', dk_cfg_load: 'Load these targets into the dashboard', dk_tot: 'TOT Helper',
       dk_t12: 'Show times in 12-hour format (AM/PM) on FCLM and TOT pages', dk_t12_off: '12-hour time off — reloading the page', dk_open: 'Open dashboard', dk_no_panel: 'Dashboard panel is off in Settings', dk_filled: 'Intraday filled — press Submit', dk_loading: 'Loading…',
@@ -562,7 +562,7 @@
       td_showing: 'Día que muestra esta página', td_yday: 'ayer', tot_old: 'otro script de TOT sigue activo — apágalo en Tampermonkey (este ya viene incluido)', close: 'Cerrar',
       toth_h: 'Mostrar / ocultar la lista de asociados de esta página (no abre el dashboard)', toth_hint: '🕘 = abrir Time Details del asociado (ahí usas ⚡ TOT Código Rápido) · 📋 = copiar login · ↪ = copiar login + abrir Labor Transfer', toth_td: 'Abrir Time Details de este asociado (pestaña nueva)', copied: 'Copiado',
       cpt_prog_t: 'Avance de pick por CPT (QYY7)', to_pick: 'Por pickear', left_s: 'faltan', ob_t: 'Outbound por destino', ob_chart: 'Pickeado → Paletizado → Cargado por destino', ob_waiting: 'Por paletizar', ob_staged: 'Paletizado (staging)', ob_next: 'Siguiente CPT', ob_hint: 'Datos de Rodeo (QYY7). PickingPicked = pickeado pero aún no paletizado — debe quedar en 0 después de cada CPT. Los pallets son estimado (unidades ÷ unidades por pallet).', ob_upp: 'Pon “unidades por pallet” en Configuración → CPT para ver el estimado de pallets.',
-      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', qc_now: 'ahora', qc_left: 'TOT pendiente', qc_coded: 'Codificado', qc_selected: 'Seleccionado', qc_bars: 'barras', qc_clean: 'Tiempo limpio', qc_sel_tot: 'Seleccionar TOT', qc_sel_all: 'Seleccionar todo', qc_clear: 'Limpiar', qc_only_tot: 'Solo TOT', qc_reload: 'Recargar página', qc_reload_h: 'Recarga FCLM para ver los códigos guardados en la tabla', qc_empty: 'No hay barras', qc_proc: 'Proceso', qc_func: 'Función', qc_pick_proc: 'Elige proceso…', qc_pick_func: 'Elige función…', qc_loading: 'Cargando funciones…', qc_prev: 'Último usado', qc_prev_h: 'Usa el proceso y función de la última barra codificada en esta página', qc_noprev: 'No hay barra codificada en esta página', qc_submit: 'Codificar', qc_sending: 'Guardando', qc_hint: 'Elige barras, proceso + función y luego Codificar (Ctrl+Enter).', qc_none_sel: 'Selecciona al menos una barra', qc_pick: 'Elige proceso y función primero', qc_nojq: 'La página de FCLM no está lista — recarga', qc_ok_n: 'guardadas', qc_bad_n: 'fallaron (pasa el mouse sobre ✖)', qc_done: 'guardado', qc_unknown: 'Error desconocido', qc_nomatch: 'FCLM no confirmó — recarga y revisa', sh_prev: 'Turno anterior', sh_next: 'Turno siguiente', sh_date: 'Ir a una fecha (mantiene Día/Noche)', sh_now: 'Ahora', sh_now_h: 'Volver al turno actual', sh_future: 'sin iniciar', sh_prev_days: 'Turnos anteriores', sh_next_days: 'Turnos siguientes', sh_on_page: 'Este turno está en la página de FCLM', sh_click_h: 'clic = el dashboard cambia al instante · Shift+clic = también recarga FCLM', sh_load_page: 'Cargar en página', sh_load_page_h: 'Mostrar también este turno en la tabla de FCLM (recarga la página)', zm_open: 'Abrir en grande', zm_prev: 'Anterior', zm_next: 'Siguiente', zm_keys: 'para cambiar', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
+      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', qc_now: 'ahora', qc_left: 'TOT pendiente', qc_coded: 'Codificado', qc_selected: 'Seleccionado', qc_bars: 'barras', qc_clean: 'Tiempo limpio', qc_sel_tot: 'Seleccionar TOT', qc_sel_all: 'Seleccionar todo', qc_clear: 'Limpiar', qc_only_tot: 'Solo TOT', qc_reload: 'Recargar página', qc_reload_h: 'Recarga FCLM para ver los códigos guardados en la tabla', qc_empty: 'No hay barras', qc_proc: 'Proceso', qc_func: 'Función', qc_pick_proc: 'Elige proceso…', qc_pick_func: 'Elige función…', qc_loading: 'Cargando funciones…', qc_prev: 'Último usado', qc_prev_h: 'Usa el proceso y función de la última barra codificada en esta página', qc_noprev: 'No hay barra codificada en esta página', qc_submit: 'Codificar', qc_sending: 'Guardando', qc_hint: 'Elige barras, proceso + función y luego Codificar (Ctrl+Enter).', qc_none_sel: 'Selecciona al menos una barra', qc_pick: 'Elige proceso y función primero', qc_nojq: 'La página de FCLM no está lista — recarga', qc_ok_n: 'guardadas', qc_bad_n: 'fallaron (pasa el mouse sobre ✖)', qc_done: 'guardado', qc_unknown: 'Error desconocido', qc_nomatch: 'FCLM no confirmó — recarga y revisa', sh_prev: 'Turno anterior', sh_next: 'Turno siguiente', sh_date: 'Ir a una fecha (mantiene Día/Noche)', sh_now: 'Ahora', sh_now_h: 'Volver al turno actual', sh_future: 'sin iniciar', sh_prev_days: 'Turnos anteriores', sh_next_days: 'Turnos siguientes', sh_on_page: 'Este turno está en la página de FCLM', sh_click_h: 'clic = el dashboard cambia al instante · Shift+clic = también recarga FCLM', sh_load_page: 'Cargar en página', sh_load_page_h: 'Mostrar también este turno en la tabla de FCLM (recarga la página)', zm_open: 'Abrir en grande', zm_prev: 'Anterior', zm_next: 'Siguiente', zm_keys: 'para cambiar', sup_btn: 'Roles de apoyo', sup_hidden: 'ocultos', sup_hours: 'por horas', sup_h: 'TO Lead/PA, TO Problem Solve, Transfer Out Support y otros roles de apoyo reciben todo el volumen del path en FCLM, así que su UPH no es su propio trabajo. Ocultos o por horas trabajadas.', sup_note: 'Rol de apoyo — ordenado por horas trabajadas, no por rate', bad_rows: 'asociado(s) fuera: más horas de las que tiene el bloque (fila de FCLM mal leída)', bad_h: 'Abre FCLM ↗ de este proceso para revisar. Manda captura del encabezado de la tabla para corregir las columnas.', odd_rows: 'Rates arriba de 400% del plan — el plan de este proceso puede estar mal (revisa pprConfig) o el volumen es compartido', odd_h: 'Revisa el plan en FCLM pprConfig o Ajustes → planes JPH', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
       dk_title: 'Herramientas de página', dk_drag: 'Arrastra para mover', dk_switch: 'Cambiar a', dk_day_y: 'Día ayer', dk_night_y: 'Noche ayer', dk_day_t: 'Día hoy', dk_night_t: 'Noche hoy', dk_now: 'ahora',
       dk_only: 'Ver solo filas con estrella', dk_filter: 'Filtrar filas', dk_clear: 'Quitar todas las estrellas de esta página', dk_star: 'Marcar esta fila (se guarda)', dk_cfg_load: 'Cargar estas metas al dashboard', dk_tot: 'Ayuda TOT',
       dk_t12: 'Ver horas en formato 12 h (AM/PM) en FCLM y TOT', dk_t12_off: 'Formato 12 h apagado — recargando la página', dk_open: 'Abrir dashboard', dk_no_panel: 'El panel está apagado en Configuración', dk_filled: 'Intraday llenado — da clic en Submit', dk_loading: 'Cargando…',
@@ -861,6 +861,13 @@
       }
     }
     const ref = tAll ? totalFrom(tAll) : total;
+    // v1.39: read the column names from the table header, so hours / units are never taken from the wrong column
+    let hcol = null;
+    try {
+      const ths = [...doc.querySelectorAll('thead th[data-column], tr th[data-column]')], pick = rx => { let c = null; ths.forEach(th => { if (rx.test(clean(th.textContent))) c = th.getAttribute('data-column'); }); return c; };
+      const H = { hours: pick(/^(paid )?hours?$|^hrs$/i), jobs: pick(/^jobs?$/i), jph: pick(/^jph$/i), units: pick(/^units?$|^items?$|^volume$/i), uph: pick(/^uph$/i) };
+      if (H.hours) hcol = H;
+    } catch (e) {}
     // associates
     const emps = {};
     rows.forEach(tr => {
@@ -874,7 +881,10 @@
       if (!id) return;
       const name = ct.find(x => /[A-Za-zÀ-ÿ]{2,}\s*,\s*[A-Za-zÀ-ÿ]/.test(x)) || ((a && /[a-z]{2}/i.test(a.textContent)) ? clean(a.textContent) : '');
       let nums;
-      if (ref && ref.cols.length && ref.cols.every(Boolean) && cells.some(c => c.hasAttribute('data-column'))) {
+      if (hcol && cells.some(c => c.hasAttribute('data-column'))) {
+        const g = col => { if (!col) return null; const c = tr.querySelector('td[data-column="' + col + '"]'); return c ? num(c.textContent) : null; };
+        nums = [g(hcol.hours), g(hcol.jobs), g(hcol.jph), g(hcol.units), g(hcol.uph)];
+      } else if (ref && ref.cols.length && ref.cols.every(Boolean) && cells.some(c => c.hasAttribute('data-column'))) {
         nums = ref.cols.map(col => { const c = tr.querySelector('td[data-column="' + col + '"]'); return c ? num(c.textContent) : null; });
       } else {
         const all = [];
@@ -891,7 +901,7 @@
       return { id: e.id, name: e.name, hours: Math.round(h * 100) / 100, jobs: e.jobs, units: e.units,
         jph: e.jph != null ? e.jph : (h > 0 ? e.jobs / h : 0), uph: e.uph != null ? e.uph : (h > 0 ? e.units / h : 0) };
     });
-    return { total: total ? total.nums : null, cases, emps: list, rowsSeen: rows.length };
+    return { total: total ? total.nums : null, cases, emps: list, rowsSeen: rows.length, byHeader: !!hcol };
   }
 
   /* =====================================================================
@@ -997,7 +1007,7 @@
   function missingPids(wh) { const c = CFG.top[wh] || {}; return [].concat(c.ib || [], c.ob || []).filter(n => !pidFor(wh, n)); }   // only the processes you track
   async function loadTopBlock(wh, sh, blk, force) {
     if (+blk.start > Date.now()) return null;
-    const key = 'top4_' + wh + '_' + sh.key + '_' + blk.i + (UI.topAll ? '_all' : '');
+    const key = 'top5_' + wh + '_' + sh.key + '_' + blk.i + (UI.topAll ? '_all' : '');
     const procs = topProcs(wh);
     const data = await cached(key, maxAge(), async () => {
       const out = {};
@@ -1338,9 +1348,13 @@
     if (metric === 'UPH' && typeof cfgTarget === 'function') { const c = cfgTarget(wh, name); if (c) return c.rate; }
     const it = findItem((DATA.ppr[wh] || {}).items, name); return it && it.plan > 0 ? it.plan : null;
   }
+  // v1.39: support / indirect roles — FCLM gives them the whole path volume, so their "rate" is not their own work. Not ranked by rate.
+  const SUPPORT_RX = /lead\s*\/?\s*pa\b|\blead\b|\bpa\b|problem\s*solv|\bsupport\b|ambassador|trainer|learning|water\s*spider|admin|\bicqa\b|safety|\bhrs?\b only/i;
+  const isSupport = n => (CFG.topSupport && CFG.topSupport[n] === 'direct') ? false : (NO_PLAN_PROCESSES.includes(n) || SUPPORT_RX.test(n) || ((CFG.topSupportList || []).includes(n)));
+  function blockHours(sh, bi) { if (!sh) return 12; if (bi === 'all') return (Math.min(Date.now(), +sh.end) - +sh.start) / 36e5; const b = sh.blocks[bi]; return b ? (Math.min(Date.now(), +b.end) - +b.start) / 36e5 : 12; }
   function rankTop(wh, bi) {
-    const blocks = DATA.top[wh] || {};
-    return topProcs(wh).map(p => {
+    const blocks = DATA.top[wh] || {}, maxH = blockHours(DATA.sh || curShift(), bi) + 0.25, sup = UI.topSupport || 'hide';
+    return topProcs(wh).filter(p => !(isSupport(p.n) && sup === 'hide')).map(p => {
       let emps = [], err = null, rows = 0;
       if (bi === 'all') {
         const agg = {};
@@ -1348,7 +1362,9 @@
           (d.emps || []).forEach(e => { const a = agg[e.id] || (agg[e.id] = { id: e.id, name: e.name, hours: 0, jobs: 0, units: 0 }); a.hours += e.hours; a.jobs += e.jobs; a.units += e.units; }); });
         emps = Object.values(agg).map(a => Object.assign(a, { jph: a.hours > 0 ? a.jobs / a.hours : 0, uph: a.hours > 0 ? a.units / a.hours : 0 }));
       } else { const d = blocks[bi] && blocks[bi][p.n]; if (d) { emps = d.emps || []; err = d.err || null; rows = d.rows || 0; } }
-      const direct = !emps.length || emps.some(e => (e.jph || 0) > 0 || (e.uph || 0) > 0);
+      // sanity check: nobody can work more hours than the block has — those rows were read wrong, so they are left out (and counted)
+      const bad = emps.filter(e => e.hours > maxH); emps = emps.filter(e => e.hours <= maxH);
+      const direct = !isSupport(p.n) && (!emps.length || emps.some(e => (e.jph || 0) > 0 || (e.uph || 0) > 0));
       const metric = direct ? metricOf(p.n, emps) : 'HRS', plan = direct ? planFor(wh, p.n, metric) : null;
       let list;
       if (direct) {
@@ -1357,7 +1373,8 @@
       } else {  // support / indirect process (e.g. RC Sort Support): no units in FCLM, so rank by hours worked
         list = emps.filter(e => e.hours > 0).map(e => Object.assign({}, e, { rate: e.hours, pct: null })).sort((a, b) => b.rate - a.rate);
       }
-      return { name: p.n, dir: p.dir, metric, plan, list, err, count: emps.length, rows };
+      const odd = direct && plan ? list.filter(e => e.pct > 400).length : 0;
+      return { name: p.n, dir: p.dir, metric, plan, list, err, count: emps.length, rows, bad: bad.length, odd, support: isSupport(p.n) };
     });
   }
   function loginOf(id) { const r = (DATA.roster || []).find(e => e.id === id); return r ? r.login : ''; }
@@ -2854,7 +2871,7 @@
       (view === 'block' ? sh.blocks.map(b => B('topBlock', b.i, bi === b.i, b.label + (currentBlock(sh) === b ? ' •' : ''), +b.start > Date.now() ? 'disabled style="opacity:.4"' : '')).join('') + B('topBlock', 'all', bi === 'all', t('shift_total')) + '<span class="mut">|</span>' : '') +
       [2, 3, 5, 10].map(n => B('topN', n, UI.topN === n, t('top_n') + ' ' + n)).join('') + '<span class="mut">|</span>' +
       ['all', 'ib', 'ob'].map(d => B('topDir', d, UI.topDir === d, d === 'all' ? t('all') : t(d))).join('') +
-      B('topAll', 1, UI.topAll, '🧩 ' + t('all_paths')) + B('topDiag', 1, UI.topDiag, '🔎 ' + t('diag')) + `</div><div class="hint">${t('note_top')} ${t('min_hours')}: ${CFG.topMinHours} · ${t('verify_hint')}</div>`;
+      B('topAll', 1, UI.topAll, '🧩 ' + t('all_paths')) + B('topSup', (UI.topSupport || 'hide') === 'hide' ? 'hours' : 'hide', (UI.topSupport || 'hide') !== 'hide', '🛟 ' + t('sup_btn') + ': ' + ((UI.topSupport || 'hide') === 'hide' ? t('sup_hidden') : t('sup_hours')), 'title="' + esc(t('sup_h')) + '"') + B('topDiag', 1, UI.topDiag, '🔎 ' + t('diag')) + `</div><div class="hint">${t('note_top')} ${t('min_hours')}: ${CFG.topMinHours} · ${t('verify_hint')}</div>`;
     if (wh !== CFG.site && !DATA.top[wh]) { loadTopAll(wh, sh, false).then(() => renderSoft()).catch(() => {}); }
     { const miss = DATA.ppr[wh] ? missingPids(wh) : [];             // v1.23: processes we could not find an ID for — fill once, saved for everyone on this PC
       if (miss.length) o += `<details class="card" style="margin:.5em 0;border-left:5px solid var(--y);padding:.4em .7em"><summary style="cursor:pointer;font-weight:700">⚠ ${t('pid_missing_t', { n: miss.length, wh })} <span class="mut sm">— ${t('pid_open')}</span></summary><div class="hint" style="margin:.4em 0">${t('pid_missing_h')}</div>
@@ -2871,6 +2888,9 @@
         o += `<div class="ttl c-${d}" style="margin-top:.6em">${d === 'ib' ? '📥 ' + t('ib') : '📤 ' + t('ob')} <span class="tag mut">${bi === 'all' ? t('shift_total') : sh.blocks[bi].label}</span></div><div class="grid2">` +
           rs.map(p => `<div class="card ${p.dir}"><h3><span>${procLinkWin(wh, p.name, a, b)}</span><span class="tag mut">${p.metric}${p.plan ? ' · ' + t('plan') + ' ' + fmt(p.plan) : ''}</span></h3>` +
             (UI.topDiag ? `<div class="sm mut">${t('rows')}: ${p.rows || 0} · ${t('associate')}: ${p.count}${p.err ? ' · <span class="c-r">' + esc(p.err) + '</span>' : ''}</div>` : '') +
+            (p.support ? `<div class="sm mut" style="margin:.15em 0 .3em">🛟 ${t('sup_note')}</div>` : '') +
+            (p.bad ? `<div class="sm c-y" style="margin:.15em 0 .3em" title="${esc(t('bad_h'))}">⚠ ${p.bad} ${t('bad_rows')}</div>` : '') +
+            (p.odd ? `<div class="sm c-y" style="margin:.15em 0 .3em" title="${esc(t('odd_h'))}">⚠ ${t('odd_rows')}</div>` : '') +
             (p.list.length ? p.list.slice(0, UI.topN).map((e, i) => entry(e, i, p, true)).join('') : empty(p)) + '</div>').join('') + '</div>';
       });
     } else {
@@ -5230,11 +5250,12 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
     attStart: v => { UI.attStart = v; UI.attMax = 240; saveUI(); render(); },
     updInstall: () => { if (STATE.upd) { window.open(STATE.upd.url, '_blank'); toast(t('upd_click')); } },
     updCheck: () => checkUpdate(true),
-    pidRetry: v => { const sh = curShift(); toast(t('refreshing')); Object.keys(MEM).filter(k => /^(top[34]_|proclist_)/.test(k)).forEach(k => delete MEM[k]); (async () => { try { DATA.procList = DATA.procList || {}; DATA.procList[v] = await loadProcList(v, true); } catch (e) {} await loadTopAll(v, sh, true); render(); })(); },
+    pidRetry: v => { const sh = curShift(); toast(t('refreshing')); Object.keys(MEM).filter(k => /^(top[345]_|proclist_)/.test(k)).forEach(k => delete MEM[k]); (async () => { try { DATA.procList = DATA.procList || {}; DATA.procList[v] = await loadProcList(v, true); } catch (e) {} await loadTopAll(v, sh, true); render(); })(); },
     viewsReset: () => { Object.assign(UI, VIEW_DEFAULTS); saveUI(); toast('↺ ' + t('views_reset')); render(); },
     planReset: () => { const sh = curShift(), p = getPlan(sh); p.targets = {}; p.hc = { ib: '', ob: '' }; setPlan(sh, p); toast(t('saved')); render(); },
     attMore: () => { UI.attMax = 100000; render(); },
     topView: v => { UI.topView = v; saveUI(); render(); },
+    topSup: v => { UI.topSupport = v === 'hours' ? 'hours' : 'hide'; saveUI(); render(); },
     topAll: () => { UI.topAll = !UI.topAll; saveUI(); render(); const sh = curShift(); loadTopAll(CFG.site, sh, false).then(() => loadNow(CFG.site, sh, false)).then(d => { DATA.now[CFG.site] = d; renderSoft(); }).catch(() => {}); },
     flowIB: v => { UI.flowIB = v; saveUI(); render(); },
     flowOB: v => { UI.flowOB = v; saveUI(); render(); },
