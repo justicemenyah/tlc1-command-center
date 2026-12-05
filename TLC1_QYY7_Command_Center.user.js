@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.32.0
+// @version      1.32.1
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere. Replaces: FCLM Employee Time Details - Hide Rows 1.7, Who edited? 4.0, FCLM Process Path Review 2.2, FCLM Job Level 1.0, Tot Batch Submission Tool 1.5.1, FCLM Intradays 3.4, FCLM Highlighter 2.0, Convert 24h to 12h 1.0, FCLM Roster Dashboard 1.3.0, OB FCLM Report 4.6, Rodeo CPT Monitor 4.1 / 4.1.2, TLC1 Inbound Hub Data Bridge 1.10.0.
 // @author       Justice Menyah (jmenyah)
-// @homepageURL  https://github.com/kwekutakyi/tlc1-command-center
-// @updateURL    https://raw.githubusercontent.com/kwekutakyi/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js
-// @downloadURL  https://raw.githubusercontent.com/kwekutakyi/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js
-// @supportURL   https://github.com/kwekutakyi/tlc1-command-center/issues
+// @homepageURL  https://github.com/justicemenyah/tlc1-command-center
+// @updateURL    https://raw.githubusercontent.com/justicemenyah/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js
+// @downloadURL  https://raw.githubusercontent.com/justicemenyah/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js
+// @supportURL   https://github.com/justicemenyah/tlc1-command-center/issues
 // @match        https://fclm-portal.amazon.com/*
 // @match        https://rodeo-iad.amazon.com/QYY7/*
 // @match        https://rodeo*.amazon.com/QYY7/*
@@ -79,7 +79,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.32.0';
+  const VERSION = '1.32.1';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -5124,7 +5124,7 @@ img.tcc-sq{border-radius:12px!important;width:132px!important;height:132px!impor
    * Where it looks: Settings → Update link, or (automatic) the link the script was installed from (Tampermonkey remembers it).
    * It reads only the "@version" line of the hosted file. Clicking the button opens the file → Tampermonkey shows its Update screen. */
   const verCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; };
-  const UPDATE_HOME = 'https://raw.githubusercontent.com/kwekutakyi/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js';
+  const UPDATE_HOME = 'https://raw.githubusercontent.com/justicemenyah/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js';
   function updateURL() {
     const u = String(((CFG.update || {}).url) || '').trim(); if (u) return u;
     try { if (typeof GM_info !== 'undefined' && GM_info.script && (GM_info.script.downloadURL || GM_info.script.updateURL)) return GM_info.script.downloadURL || GM_info.script.updateURL; } catch (e) {}  // eslint-disable-line no-undef
