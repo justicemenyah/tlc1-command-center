@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.30.0
+// @version      1.31.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere. Replaces: FCLM Employee Time Details - Hide Rows 1.7, Who edited? 4.0, FCLM Process Path Review 2.2, FCLM Job Level 1.0, Tot Batch Submission Tool 1.5.1, FCLM Intradays 3.4, FCLM Highlighter 2.0, Convert 24h to 12h 1.0, FCLM Roster Dashboard 1.3.0, OB FCLM Report 4.6, Rodeo CPT Monitor 4.1 / 4.1.2, TLC1 Inbound Hub Data Bridge 1.10.0.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/kwekutakyi/tlc1-command-center
@@ -79,7 +79,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.30.0';
+  const VERSION = '1.31.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -4274,7 +4274,6 @@
       h += `<span class="dkg">${B('tdWho', '', '✍ ' + t('td_who') + (STATE.weN != null ? ' (' + STATE.weN + ')' : ''), !!wt, t('td_who_h'))}${B('tdReview', '', '📊 ' + t('td_review') + ' ▾', !!STATE.rvOpen, t('td_review_h'))}${B('tdTot', '', '⚡ ' + t('td_tot'), totOpen(), t('td_tot_h'))}${B('tdTog', 'info', '🪪 ' + t('td_info'), T.info !== false)}</span>`;
     }
     if (PAGE.type === 'pprcfg') h += `<span class="dkg">${B('cfgLoad', '', '⬇ ' + t('dk_cfg_load'), false)}</span>`;
-    if (PAGE.type === 'tot' || PAGE.type === 'ppatot' || PAGE.type === 'fr') h += `<span class="dkg">${B('tot', '', '⏱ ' + t('dk_tot'), totHelpOpen(), t('toth_h'))}</span>`;
     h += `<span class="dkg"><span class="seg">${B('t12', '24', '24h', !CFG.time12, t('dk_t12'))}${B('t12', '12', '12h', !!CFG.time12, t('dk_t12'))}</span>${NO_DASH() || barMode() ? '' : B('open', '', '📊 ' + t('dk_open_dash'), false, t('dk_open'))}</span>`;
     return top + h + '</div>' + (STATE.rvOpen && PAGE.type === 'td' ? `<div class="dkpop">${reviewHTML()}</div>` : '');
   }
@@ -4347,7 +4346,7 @@
       if (a === 'min') { UI.dkMin = !UI.dkMin; saveUI(); renderDock(); return; }
       if (a === 'open') { if (!ensurePanel()) return toast(t('dk_no_panel')); UI.min = false; saveUI(); applyGeom(); render(); return; }
       if (a === 'rvg') { if (!ensurePanel()) return; UI.min = false; UI.tab = 'rates'; UI.ratesSub = 'goal'; saveUI(); applyGeom(); render(); return; }
-      if (a === 'tot') { totHelpToggle(); return; }
+      if (a === 'tot') return;
       if (a === 'noop') return;
       if (a === 'day') { shiftDays(+v); return; }
       if (a === 'tdHide') { CFG.td.hideOn = CFG.td.hideOn === false; saveCfg(); tdHideRows(); renderDock(); return; }
@@ -4380,7 +4379,7 @@
     }, true);
     const go = () => { STATE.dkInfo = pageTableApply(); renderDock(); };
     go(); setTimeout(go, 1500); setTimeout(go, 4000);
-    if (CFG.td.helpOpen && /^(tot|ppatot|fr)$/.test(PAGE.type)) setTimeout(() => totHelpToggle(true), 1600);
+    CFG.td.helpOpen = false;   // v1.31: TOT Helper removed — one tool only (⚡ TOT Quick Code on Time Details)
     if (PAGE.type === 'ppr') document.addEventListener('change', e => { if (e.target && e.target.type === 'checkbox' && !e.target.closest('#tcc-root,#tcc-dock')) setTimeout(pprHighlight, 300); }, true);
   }
 
