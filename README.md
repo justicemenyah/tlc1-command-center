@@ -4,7 +4,7 @@ Created by **Justice Menyah (jmenyah)** — TLC1 / QYY7.
 
 ## Install (first time)
 1. Install the **Tampermonkey** extension in Chrome or Edge.
-2. Open this link: **https://raw.githubusercontent.com/kwekutakyi/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js**
+2. Open this link: **https://raw.githubusercontent.com/justicemenyah/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js**
 3. Tampermonkey opens an install screen → click **Install**.
 4. Open FCLM → Process Path Rollup. The bar appears at the top; **▾ Dashboard** opens the full dashboard.
 
