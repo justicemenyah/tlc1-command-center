@@ -1,0 +1,5593 @@
+// ==UserScript==
+// @name         TLC1 / QYY7 Command Center
+// @namespace    https://fclm-portal.amazon.com/tlc1-command-center
+// @version      1.25.1
+// @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere. Replaces: FCLM Employee Time Details - Hide Rows 1.7, Who edited? 4.0, FCLM Process Path Review 2.2, FCLM Job Level 1.0, Tot Batch Submission Tool 1.5.1, FCLM Intradays 3.4, FCLM Highlighter 2.0, Convert 24h to 12h 1.0, FCLM Roster Dashboard 1.3.0, OB FCLM Report 4.6, Rodeo CPT Monitor 4.1 / 4.1.2, TLC1 Inbound Hub Data Bridge 1.10.0.
+// @author       Justice Menyah (jmenyah)
+// @homepageURL  https://github.com/kwekutakyi/tlc1-command-center
+// @updateURL    https://raw.githubusercontent.com/kwekutakyi/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js
+// @downloadURL  https://raw.githubusercontent.com/kwekutakyi/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js
+// @supportURL   https://github.com/kwekutakyi/tlc1-command-center/issues
+// @match        https://fclm-portal.amazon.com/*
+// @match        https://rodeo-iad.amazon.com/QYY7/*
+// @match        https://rodeo*.amazon.com/QYY7/*
+// @match        https://tlc1-inbound-hub.harmony.a2z.com/*
+// @match        https://tlc1-inbound-hub.beta.harmony.a2z.com/*
+// @match        https://tlc1-inbound-hub.gamma.harmony.a2z.com/*
+// @match        http://localhost:3000/*
+// @match        http://localhost:5173/*
+// @match        https://tot.aft.amazon.dev/*
+// @require      https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js
+// @require      https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js
+// @require      https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js
+// @require      https://cdnjs.cloudflare.com/ajax/libs/vue/2.7.16/vue.min.js
+// @grant        GM_xmlhttpRequest
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_deleteValue
+// @grant        GM_listValues
+// @grant        GM_info
+// @grant        unsafeWindow
+// @connect      fclm-portal.amazon.com
+// @connect      rodeo-iad.amazon.com
+// @connect      picking-console.na.picking.aft.a2z.com
+// @connect      trans-logistics.amazon.com
+// @connect      badgephotos.corp.amazon.com
+// @connect      atoz.amazon.work
+// @connect      fcmenu-iad-regionalized.corp.amazon.com
+// @connect      zone-ra.amazon.dev
+// @connect      qi-fcresearch-na.corp.amazon.com
+// @connect      rno-tools.corp.amazon.com
+// @connect      stem-na.corp.amazon.com
+// @connect      prod-na.us-east-1.idx-website.aft.amazon.dev
+// @connect      ib-dock-tracker.beta.harmony.a2z.com
+// @connect      rxd-mx.beta.harmony.a2z.com
+// @connect      tlc1-flow.beta.harmony.a2z.com
+// @connect      tlc1-inbound-hub.harmony.a2z.com
+// @connect      eligibility.us-east-1-prod.picking.aft.amazon.dev
+// @connect      consolidation-portal-iad.iad.proxy.amazon.com
+// @connect      routing-dashboard-tlc1.beta.harmony.a2z.com
+// @connect      routing-tool-iad.aka.amazon.com
+// @connect      qifcr.na.aftx.amazonoperations.app
+// @connect      fc-inbound-transshipment-portal-prod-na.iad.proxy.amazon.com
+// @connect      afttransshipmenthub-na.aka.amazon.com
+// @connect      transshipmenthub.na.aftx.amazonoperations.app
+// @connect      menu.na.aft.amazonoperations.app
+// @connect      oidc.prod.na.maask.amazonoperations.com
+// @connect      prod.us-east-1.federated-auth.aft.a2z.com
+// @connect      api.inbound-flow.na.prod.fmc.aft.amazon.dev
+// @connect      aft-moveapp-iad-iad.iad.proxy.amazon.com
+// @connect      fans-iad.amazon.com
+// @connect      cdnjs.cloudflare.com
+// @connect      hooks.slack.com
+// @connect      internal-cdn.amazon.com
+// @connect      phonetool.amazon.com
+// @connect      ekarulf.corp.amazon.com
+// @connect      sspot.iad.corp.amazon.com
+// @connect      v2.vuejs.org
+// @connect      raw.githubusercontent.com
+// @connect      gist.githubusercontent.com
+// @connect      github.com
+// @connect      tamarin.aces.amazon.dev
+// @run-at       document-start
+// @inject-into  page
+// ==/UserScript==
+
+(function () {
+  'use strict';
+
+  /* =====================================================================
+   * 0. ENVIRONMENT
+   * ===================================================================== */
+  const VERSION = '1.25.1';
+  const AUTHOR = 'Justice Menyah';
+  const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
+  const HOST = location.hostname;
+
+  /* =====================================================================
+   * 1. INBOUND HUB DATA BRIDGE  (kept 1:1 from "TLC1 Inbound Hub Data Bridge" 1.10.0 by ocamalic)
+   *    On the Inbound Hub pages the script ONLY exposes the bridge and stops.
+   * ===================================================================== */
+  if (/^tlc1-inbound-hub\./.test(HOST) || HOST === 'localhost') {
+    W.__tlc1Helper = {
+      version: '1.10.0',
+      fetch: function (url, opts) {
+        opts = opts || {};
+        return new Promise(function (resolve, reject) {
+          GM_xmlhttpRequest({
+            method: opts.method || 'GET', url: url, headers: opts.headers || {}, data: opts.body || null,
+            timeout: opts.timeout || 30000, withCredentials: opts.withCredentials !== false,
+            onload: function (res) { resolve({ status: res.status, headers: res.responseHeaders, body: res.responseText, finalUrl: res.finalUrl }); },
+            onerror: function (err) { reject(err); },
+            ontimeout: function () { reject(new Error('Request timed out')); },
+          });
+        });
+      },
+    };
+    W.dispatchEvent(new Event('tlc1-helper-ready'));
+    return;
+  }
+  if (window.top !== window.self) return;
+
+  const FCLM = 'https://fclm-portal.amazon.com';
+  const FULL_HASH = '#tlc1-command-center', TV_HASH = '#tlc1-command-center-tv';
+  const IS_TV = location.hash === TV_HASH, IS_FULL = location.hash === FULL_HASH || IS_TV;
+
+  /* =====================================================================
+   * 2. UTILITIES
+   * ===================================================================== */
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const hms = d => `${hm(d)}:${pad(d.getSeconds())}`;
+  const sod = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const parseISO = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  const hm2m = s => { const m = /^\s*(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? (+m[1]) * 60 + (+m[2]) : 0; };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clean = s => String(s || '').replace(/[\u00A0\u200B\u200C\u200D\uFEFF\u202F]/g, ' ').replace(/\s+/g, ' ').trim();
+  const num = t => {
+    if (t == null) return null;
+    const s = String(t).replace(/[,%$\s\u00a0]/g, '');
+    if (s === '' || s === '-' || s === '---' || s === '—') return null;
+    const n = parseFloat(s); return isNaN(n) ? null : n;
+  };
+  const fmt = (v, d = 0) => (v == null || isNaN(v)) ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d, useGrouping: false });
+  const fmtPct = v => (v == null || isNaN(v)) ? '—' : Number(v).toFixed(1) + '%';
+  const fmtD = v => (v == null || isNaN(v)) ? '—' : (v >= 0 ? '+' : '') + String(Math.round(v));
+  const parseHTML = h => new DOMParser().parseFromString(h, 'text/html');
+  const initials = s => (s || '?').split(/[,\s]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const fmtName = s => (s || '').replace(/\s*,\s*/, ', ');
+  const norm = v => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const PHOTO = id => { try { const r = rosterIdx().get(String(id)); if (r && r.photo) return r.photo; } catch (e) {} return `https://badgephotos.corp.amazon.com/?employeeid=${encodeURIComponent(id)}`; };
+  const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
+  function deepMerge(a, b) {
+    if (!isObj(b)) return a;
+    Object.keys(b).forEach(k => { if (isObj(a[k]) && isObj(b[k])) a[k] = deepMerge(a[k], b[k]); else a[k] = b[k]; });
+    return a;
+  }
+  function csvq(v) { v = v == null ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function parseCSV(text) {
+    const rows = []; let row = [], f = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(f); f = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(f); if (row.length > 1 || row[0] !== '') rows.push(row); row = []; f = '';
+      } else f += ch;
+    }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    return rows;
+  }
+  // "11/26/26, 3:00 PM" (with U+202F) -> Date   (from Roster Dashboard)
+  function parsePunch(s) {
+    s = String(s).replace(/[\u202f\u00a0]/g, ' ').trim();
+    const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp])?/);
+    if (!m) return null;
+    let y = +m[3]; if (y < 100) y += 2000;
+    let h = +m[4];
+    if (m[6]) { const p = m[6].toUpperCase(); if (p === 'P' && h < 12) h += 12; if (p === 'A' && h === 12) h = 0; }
+    return new Date(y, +m[1] - 1, +m[2], h, +m[5]);
+  }
+  const parseYMD = s => { const m = /(\d{4})\D(\d{1,2})\D(\d{1,2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  async function pool(items, n, fn) {
+    const out = new Array(items.length); let i = 0;
+    await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (i < items.length) { const k = i++; try { out[k] = await fn(items[k], k); } catch (e) { out[k] = null; } }
+    }));
+    return out;
+  }
+  function copyText(txt, msg) {
+    const fallback = () => {
+      const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove(); toast(ok ? msg : 'Copy failed');
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(() => toast(msg), fallback); else fallback();
+  }
+  function download(name, text, type) {
+    const blob = new Blob(['\ufeff' + text], { type: type || 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+
+  /* =====================================================================
+   * 3. STORAGE  (GM storage = shared by every tab, so tabs reuse each other's data)
+   * ===================================================================== */
+  const store = {
+    get(k, d) { try { const raw = GM_getValue('cc_' + k); return raw == null ? d : JSON.parse(raw); } catch (e) { return d; } },
+    set(k, v) { try { GM_setValue('cc_' + k, JSON.stringify(v)); } catch (e) { console.warn('[TLC1 CC] save failed', k, e); } },
+    del(k) { try { GM_deleteValue('cc_' + k); } catch (e) {} },
+    keys() { try { return GM_listValues().filter(k => k.indexOf('cc_') === 0).map(k => k.slice(3)); } catch (e) { return []; } },
+  };
+
+  /* =====================================================================
+   * 4. CONFIGURATION  (everything here can be changed in the Settings tab)
+   * ===================================================================== */
+  const KNOWN_PIDS = {  // FCLM process IDs taken from OB FCLM Report 4.6 (used if the PPR link can't be read)
+    'Manual Sort -Total': '01785143512767', 'RC Sort Support': '01785143618796', 'TO Palletize': '01785143645486',
+    'TO RWC': '01785143680335', 'Transfer Out Dock': '01003022', 'Transfer Out Support': '01785144518570',
+    'TO Lead/PA': '01003023', 'TO Problem Solve': '01003018', 'Pallet Receive': '01003032', 'Transfer Out Pick - Total': '01003065',
+  };
+  const DISPLAY_NAMES = { 'DA Bldg to Bldg Transfer TOTAL': 'DA Bldg to Bldg', 'Manual Sort -Total': 'RC Sort - Total' };
+  const NO_PLAN_PROCESSES = ['RC Sort Support'];
+  const dn = n => DISPLAY_NAMES[n] || n;
+
+  const DEFAULTS = {
+    lang: 'en', site: 'TLC1', nodes: ['TLC1', 'QYY7'], refreshMin: 5, green: 95, yellow: 85, zoom: 1, autoFit: true, theme: 'vantage', glass: false, glow: false, miniStyle: 'square', time12: false, dock: { on: true, colors: true, autoGo: true, pos: 'inline', posBy: { ppr: 'top' }, hl: 'goal', scale: 1.1 }, barH: 62, pids: {}, update: { url: '', every: 6 }, td: { hideOn: true, hideMin: 30, who: true, review: true, info: true, totBatch: true }, panelPages: ['ppr'], colors: { preset: 'solid', ib: '#F26B00', ob: '#1F6FFF' }, tvSec: 20, tvSlides: ['kpi', 'rates', 'flow', 'top', 'att', 'cpt'], links: { atoz: '', atozMgr: 'https://atoz.amazon.work/profile', timecard: '', adapt: '' }, slack: { channel: 'https://app.slack.com/client/T016NEJQWE9/C0CPPHSR51S', name: '#my-notes-tlc1', webhook: '', useApp: false }, panelAll: true,
+    shifts: {
+      day:   { start: '07:00', end: '19:00', breaks: [['10:30', '11:00'], ['15:00', '15:30']], blocks: [['07:00', '11:30'], ['11:30', '15:30'], ['15:30', '19:00']] },
+      night: { start: '19:00', end: '05:30', breaks: [['23:30', '00:00'], ['03:00', '03:30']], blocks: [['19:00', '23:30'], ['23:30', '03:30'], ['03:30', '05:30']] },
+    },
+    // Rates tab: key processes per node (from OB FCLM Report sections + IB/OB performance view)
+    rates: {
+      TLC1: { ib: ['Each Receive - Total', 'Receive - Total', 'Pallet Receive', 'Receive Support', 'IB Problem Solve', 'IB Total'],
+              ob: ['Manual Sort -Total', 'RC Sort Support', 'TO Palletize', 'TO RWC', 'Transfer Out - Total', 'TO Lead/PA', 'TO Problem Solve', 'Transfer Out Support', 'Transfer Out Dock', 'DA Bldg to Bldg Transfer TOTAL'] },
+      QYY7: { ib: ['Case Transfer In', 'Transfer In - Total', 'RSR - Total', 'IB Total'],
+              ob: ['Transfer Out Pick - Total', 'TO Palletize', 'Transfer Out Support', 'Transfer Out Dock', 'TO Lead/PA', 'TO Problem Solve', 'DA Bldg to Bldg Transfer TOTAL'] },
+    },
+    // Top performers: direct processes ranked per time block
+    top: {
+      TLC1: { ib: ['Each Receive - Total', 'Pallet Receive', 'Case Receive', 'Receive Decant', 'Receive Support', 'IB Problem Solve'],
+              ob: ['Manual Sort -Total', 'TO Palletize', 'TO RWC', 'Transfer Out Dock', 'RC Sort Support', 'TO Problem Solve'] },
+      QYY7: { ib: ['Case Transfer In', 'Pallet Transfer In', 'Tote Transfer In', 'Each Transfer In - Total', 'Transfer In Support', 'RSR - Total'],
+              ob: ['Transfer Out Pick - Total', 'TO Palletize', 'Transfer Out Dock'] },
+    },
+    topN: 5, topMinHours: 0.25,
+    metric: { 'TO Palletize': 'JPH', 'TO RWC': 'JPH', 'Transfer Out Pick - Total': 'JPH', 'Transfer Out Dock': 'JPH' },
+    // JPH/UPH cards (OB FCLM Report jphConfig) — plan is editable
+    jph: [
+      { wh: 'TLC1', name: 'Manual Sort -Total', pid: '01785143512767', idx: 4, label: 'UPH', plan: 220 },
+      { wh: 'TLC1', name: 'TO Palletize', pid: '01785143645486', idx: 2, label: 'JPH', plan: 55 },
+      { wh: 'TLC1', name: 'TO RWC', pid: '01785143680335', idx: 2, label: 'JPH', plan: 60 },
+      { wh: 'QYY7', name: 'Transfer Out Pick - Total', pid: '01003065', idx: 2, label: 'JPH', plan: 60 },
+      { wh: 'QYY7', name: 'TO Palletize', pid: '01785143645486', idx: 2, label: 'JPH', plan: 60 },
+    ],
+    // Density cards (OB FCLM Report externalFetch): value = Function Rollup Total column idx, base = PPR volume
+    density: [
+      { wh: 'TLC1', name: 'Manual Sort -Total', pid: '01785143512767', idx: 5, unit: 'units_per_case', mode: 'ppr/fr' },
+      { wh: 'TLC1', name: 'Pallet Receive', pid: '01003032', idx: 3, unit: 'units_per_pallet', mode: 'fr/ppr' },
+      { wh: 'TLC1', name: 'TO RWC', pid: '01785143680335', idx: 3, unit: 'units_per_tote', mode: 'fr/ppr' },
+      { wh: 'QYY7', name: 'Transfer Out Pick - Total', pid: '01003065', idx: 1, unit: 'units_per_case', mode: 'ppr/fr' },
+      { wh: 'QYY7', name: 'TO Palletize', pid: '01785143645486', idx: 1, unit: 'units_per_case', mode: 'ppr/fr' },
+    ],
+    // Daily plan flows (OB FCLM Report "Plan del turno")
+    flows: [
+      { id: 'recibo', label: 'Receive', wh: 'TLC1', dir: 'ib', find: [['Receive - Total', 'single']] },
+      { id: 'sort', label: 'Sort', wh: 'TLC1', dir: 'ob', find: [['Manual Sort -Total', 'single']] },
+      { id: 'dock_tlc1', label: 'Dock TLC1', wh: 'TLC1', dir: 'ob', find: [['Transfer Out - Total', 'single']] },
+      { id: 'stow', label: 'Stow', wh: 'QYY7', dir: 'ib', unit: 'cases', find: [['Case Stow to Reserve', 'sum'], ['Case Transfer In', 'sum']] },
+      { id: 'pick', label: 'Pick', wh: 'QYY7', dir: 'ob', unit: 'cases', pid: '01003065' },
+      { id: 'dock_qyy7', label: 'Dock QYY7', wh: 'QYY7', dir: 'ob', unit: 'cases', pid: '01785143645486' },
+    ],
+    // Weekly plan -> daily plan flows. sec = "<node>|<section short name in the plan>", vol = row names to try in order
+    planMap: {
+      recibo:    { sec: 'TLC1|NVF', vol: ['Vendor Receipts Override (Units)', 'Assumed Vendor Receipts Capacity (Units)', 'Assumed Capacity (Units)'] },
+      sort:      { sec: 'TLC1|RC Sort', vol: ['Assigned Capacity', 'Assumed Assigned', 'Assumed Capacity (Units)'] },
+      dock_tlc1: { sec: 'TLC1|TSO', vol: ['Assumed Capacity (Units)', 'Required Capacity', 'Assumed Assigned'] },
+      stow:      { sec: 'QYY7|TSI', vol: ['Assumed Capacity (Cases)', 'Capacity Override (Cases)'] },
+      pick:      { sec: 'QYY7|Pick', vol: ['Assumed Capacity (Cases)', 'Required Capacity'] },
+      dock_qyy7: { sec: 'QYY7|TSO', vol: ['Assumed Capacity (Cases)', 'Required Capacity'] },
+    },
+    roster: { letters: ['A', 'B', 'J', 'R', 'X', '5'], lateTol: 5, newDays: 30, depts: { '1299010': 'ib', '1299040': 'ob' } },
+    cpt: { on: true, readyMin: 60, ssd: ['VXK6', 'VXK7'], audit: true, csx: true, green: 60, yellow: 45, orange: 30, windowH: 12, csxPerPit: 60, unitsPerPallet: 360, bufferH: 0.5 },
+    stg: { on: true, TLC1: ['BJX1', 'GDL1', 'HMO3', 'MEX2', 'MEX6', 'MID1', 'MTY1', 'MTY3', 'MEX3', 'TIJ1'],
+           QYY7: ['BJX1', 'GDL1', 'HMO3', 'MEX2', 'MEX6', 'MID1', 'MTY1', 'MTY3', 'MEX3', 'TIJ1', 'VXK6', 'VXK7'] },
+  };
+  let CFG = deepMerge(JSON.parse(JSON.stringify(DEFAULTS)), store.get('cfg', {}));
+  if (CFG.colV !== 18) { if (!CFG.colors || !CFG.colors.preset || CFG.colors.preset === 'deep') CFG.colors = { preset: 'solid', ib: '#F26B00', ob: '#1F6FFF' }; CFG.glow = false; CFG.colV = 18; try { store.set('cfg', CFG); } catch (e) {} }   // v1.18: solid IB/OB colors, no glow
+  if (CFG.pageV !== 17) { CFG.panelPages = ['ppr']; CFG.dock.pos = 'inline'; CFG.pageV = 17; try { store.set('cfg', CFG); } catch (e) {} }   // v1.17: dashboard only on Process Path Rollup
+  if (!CFG.styleV) { CFG.theme = 'vantage'; CFG.glass = false; CFG.styleV = 1; try { store.set('cfg', CFG); } catch (e) {} }   // v1.14: Vantage style becomes the default once
+  if (!CFG.slack || !String(CFG.slack.channel || '').trim()) CFG.slack = Object.assign({}, DEFAULTS.slack, CFG.slack || {}, { channel: DEFAULTS.slack.channel, name: DEFAULTS.slack.name });
+  if (JSON.stringify(CFG.shifts.day.blocks) === JSON.stringify([['07:00', '10:30'], ['10:30', '15:00'], ['15:00', '19:00']])) CFG.shifts.day.blocks = JSON.parse(JSON.stringify(DEFAULTS.shifts.day.blocks));
+  const saveCfg = () => store.set('cfg', CFG);
+
+  /* =====================================================================
+   * 5. LANGUAGE  (EN default, ES on one click)
+   * ===================================================================== */
+  const T = {
+    en: {
+      title: 'Command Center', tab_overview: 'Overview', tab_rates: 'Rates', tab_metrics: 'Metrics', tab_cpt: 'CPT QYY7',
+      tab_att: 'People', tab_top: 'Top Performers', tab_plan: 'Daily Plan', tab_eos: 'End of Shift', tab_links: 'Links',
+      tab_sources: 'Data Sources', tab_settings: 'Settings',
+      day: 'Day', night: 'Night', auto: 'Auto (current)', shift: 'Shift', updated: 'Updated', next_in: 'next', refresh: 'Refresh',
+      refreshing: 'Refreshing…', open_tab: 'Open as full page', open_window: 'Open in its own window', minimize: 'Minimize',
+      maximize: 'Maximize', restore: 'Restore', ib: 'Inbound', ob: 'Outbound', process: 'Process', volume: 'Volume', rate: 'Rate',
+      plan: 'Plan', pct_plan: '% to Plan', delta_hrs: 'Δ Hrs', hours: 'Hours', no_data: 'No data yet', loading: 'Loading…', all: 'All',
+      all_processes: 'Show all processes', productivity: 'Productivity', throughput: 'Throughput', on_target: 'on target',
+      near: 'close', below: 'below', clocked_in: 'Clocked in', on_floor: 'On floor', on_break: 'Out / break', left: 'Left',
+      no_checkin: 'No check-in', late: 'Late', new_aa: 'New AA', roster: 'Roster (shift)', ib_rate: 'IB % to plan',
+      ob_rate: 'OB % to plan', plan_progress: 'Daily plan progress', next_cpt: 'Next CPT', current_block: 'Current block',
+      block_leaders: 'Current block leaders (#1 per process)', jph_uph: 'JPH / UPH vs plan', density: 'Density',
+      units_per_case: 'units / case', units_per_pallet: 'units / pallet', units_per_tote: 'units / tote', pallets: 'Pallets',
+      units: 'Units', cases: 'Cases', ob_stages: 'OB Stages (STG containers)', destination: 'Destination', copy: 'Copy',
+      copied: 'Copied', process_links: 'FCLM Function Rollup (this shift)', pending: 'Pending', picked: 'Picked',
+      palletized: 'Palletized', loaded: 'Loaded', csx: 'CSX', pickers: 'Pickers', progress: 'Progress', expired: 'Expired CPTs',
+      viable: 'On track with {n} pit(s)', need_pits: 'Need {n} pits', at_risk: 'AT RISK', urgent: 'URGENT', eff_hours: 'effective h',
+      no_cpt: 'No upcoming CPTs in the window', reactive: 'REACTIVE', cpt_off: 'CPT monitor is turned off in Settings.',
+      search: 'Search name, login, ID or badge', status: 'Status', manager: 'Manager', first_in: 'First in', last_punch: 'Last punch',
+      current_process: 'Current process', where_now: 'Where associates are now (current block)', copy_logins: 'Copy logins',
+      csv: 'CSV', dept: 'Dept', other: 'Other', unassigned: 'No labor in a tracked process yet', days: 'days',
+      shift_total: 'Full shift', min_hours: 'Min. hours', no_associates: 'No associates with enough hours yet', node: 'Node',
+      diag: 'Data check', target: 'Target', actual: 'Actual', expected: 'Expected now', vs_expected: 'vs expected',
+      req_rate: 'Needed / h', hc_needed: 'HC needed', add_row: 'Add target', remove: 'Remove', notes: 'Notes', hc_plan: 'Planned HC',
+      saved: 'Saved', flow: 'Flow', plan_hint: 'Type the shift targets. Progress and pace update on every refresh.',
+      met: 'Met', not_met: 'Not met', summary: 'End of shift summary', copy_slack_en: 'Copy for Slack (EN)',
+      copy_slack_es: 'Copy for Slack (ES)', download_csv: 'Download CSV', snapshot_note: 'Saved automatically on every refresh, so it is still here after the shift ends.',
+      attendance: 'Attendance', top3: 'Top 3 by time block', rates: 'Rates', check_links: 'Check all links', reachable: 'Working',
+      needs_login: 'Needs login', failed: 'Failed', checking: 'Checking…', source: 'Source', last_ok: 'Last update', time_ms: 'Time',
+      error: 'Error', ok: 'OK', retest: 'Re-test all now', language: 'Language', refresh_every: 'Refresh every (minutes)',
+      thresholds: 'Color thresholds (%)', green: 'Green from', yellow: 'Yellow from', zoom: 'Text size', site: 'Site',
+      panel_all: 'Show the floating panel on every FCLM / Rodeo page', shifts: 'Shifts, breaks and time blocks', start: 'Start',
+      end: 'End', breaks: 'Breaks', blocks: 'Time blocks', roster_letters: 'Shift letters in roster (A,B,J,R,X,5)',
+      late_tol: 'Late tolerance (min)', top_lists: 'Top performer processes (one per line)', jph_plans: 'JPH / UPH plans',
+      cpt_cfg: 'CPT monitor (QYY7)', cpt_on: 'Enable CPT monitor', csx_on: 'Count CSX per CPT (more requests)', reset: 'Reset to defaults',
+      export_cfg: 'Export settings', import_cfg: 'Import settings', save_settings: 'Save settings', settings_saved: 'Settings saved',
+      format_hint: 'Format HH:MM-HH:MM, separated by commas', err_login: 'Login expired. Open FCLM / Midway in a tab and sign in again.',
+      no_plan: 'no plan', none: 'None', sec_general: 'General', sec_ranges: 'Rates and Top performers', sec_other: 'CPT, stages and roster',
+      lines_per: 'one process name per line, exactly as in FCLM PPR', shift_select: 'Shift', prev_shift: 'Previous shift',
+      on_shift: 'on shift', of: 'of', rows: 'rows', open: 'Open', test: 'Test', link_note: 'Status is checked from your browser with your login.',
+      cpt_window: 'CPT window (h)', csx_per_pit: 'CSX per pit / h', units_pallet: 'Units per pallet', buffer_h: 'Pick buffer (h)',
+      cd_thresholds: 'Countdown colors (min): green >, yellow >, red ≤', stg_on: 'Enable OB stages', refresh_stg: 'Refresh stages',
+      met_count: '{a} of {b} targets met', hc: 'HC', avg_rate: 'Rate', rank: '#', associate: 'Associate', login: 'Login',
+      note_top: 'Ranked by rate in each block; only associates with at least the minimum hours in that process.',
+      rate_basis: 'Rate basis', est: 'est.', top_n: 'Top',
+      tab_week: 'Weekly Plan & Links', wp_title: 'Weekly plan', wp_upload: 'Upload weekly plan', wp_drop: 'Drop the plan file here (PDF, Excel .xlsx, CSV) or click Upload',
+      wp_reading: 'Reading plan…', wp_saved: 'Plan {w} loaded: {n} shifts', wp_err_header: 'Could not find the Day / Night shift header row in the file',
+      wp_err_lib: 'File reader library did not load. Reinstall the script or use Excel / CSV.', wp_none: 'No weekly plan loaded yet. Upload this week\'s plan to fill the targets automatically.',
+      wp_check: 'Plan check', wp_shifts: 'Shifts found', wp_hc: 'Headcount rows', wp_sections: 'Process sections', wp_flow_found: '{f}: target found for {n} of {m} shifts',
+      wp_cur: 'Current shift is in this plan', wp_this_shift: 'This shift from the weekly plan', wp_week_view: 'Week at a glance', wp_delete: 'Delete plan',
+      wp_export: 'Download as JSON', wp_from: 'from plan', wp_manual: 'manual', wp_plan_rate: 'Plan rate', wp_act_rate: 'Actual rate', wp_needed_hc: 'Needed HC',
+      wp_avail_hc: 'Available HC', wp_hours: 'Planned hours', wp_section: 'Section', wp_loaded: 'Loaded', wp_file: 'File', wp_hc_vs: 'Planned HC vs clocked in',
+      wp_planned: 'Planned', wp_select: 'Plan', wp_map: 'Weekly plan mapping (JSON)', wp_type_hint: 'Leave a target empty to use the weekly plan value.',
+      auto_fit: 'Auto-fit to screen (no browser zoom needed)', wp_all_rows: 'All plan rows', wp_total: 'Total', wp_daily: 'day total',
+      tab_flow: 'Flow', now: 'now', goal: 'Goal', pace_line: 'Target pace', actual_line: 'Actual', projection: 'Projection to end of shift', cum_title: 'Cumulative vs target',
+      hourly_pct: 'Hourly % to plan (IB vs OB)', hourly_rate: 'Hourly rate vs plan', pct_by_process: '% to plan by process', att_mix: 'Clocked in by department',
+      status_mix: 'Associate status', hc_vs: 'Headcount: planned vs clocked in', week_trend: 'Week: target vs actual per shift', verify_fclm: 'Verify in FCLM',
+      verify_hint: 'Click FCLM ↗ next to a process to check the numbers in FCLM; click a name for the associate time details.',
+      view_grid: 'Grid', view_proc: 'By process (where now)', view_table: 'Table', show_all: 'Show all', last60: 'Where now = most hours in the last 60 min',
+      by_block: 'By block', compare_blocks: 'Compare blocks', all_paths: 'All process paths', created_by: 'Created by', saved_weeks: 'Saved weeks',
+      active_now: 'active now',
+
+
+
+      eos_numbers: 'numbers', eos_include: 'Include', eos_lang_hint: 'Write in English or Spanish — the report is sent in Mexican Spanish. Use ✔ Check to fix spelling and format, or ✨ AWS Quick to translate and polish.',
+      eos_hint2: 'Numbers fill in by themselves and go at the top of the report; IB and OB notes with their Bridge go at the bottom. Everything you type is saved for this shift.',
+      bridge_hint: '(issue that happened / what needs to bridge to next shift)', eos_w_dest: 'Trucks without destination on line(s): {l}', eos_w_en: 'English text in: {f} — use ✨ AWS Quick to translate',
+      trk_auto: 'Fill loaded trucks automatically', trk_hint: 'Open IDX or YMS, select the table (Ctrl+A, Ctrl+C) and paste it here. The script finds every VRID with its destination and pallets. Or try reading IDX directly.',
+      trk_ph: 'Paste the IDX / YMS / SSP table here', trk_add: 'Add trucks', trk_idx: 'Try read IDX', trk_none: 'No VRIDs found in the pasted text', trk_added: '{n} trucks added ({d} already in the list)',
+      trk_idx_none: 'IDX did not return trucks (the page loads them in the browser) — copy the table and paste it', img_title: 'Images for the EOS', img_add: 'Add images', img_drop: 'Drag images here, click to choose, or paste with Ctrl+V (max 8)',
+      img_rates: 'Rates image', img_max: 'Maximum 8 images', img_added: '{n} image(s) added', img_dl_all: 'Download all images', slack_send: 'Send to Slack', slack_title: 'Send to Slack',
+      slack_s1: 'The Slack channel opens in a new tab.', slack_s2: 'The report text is already copied — click the message box and press Ctrl+V.', slack_s3: 'Add the {n} image(s): drag the downloaded files into the same message, or use the Copy buttons below and paste them one by one.',
+      slack_s4: 'Press Send. Text and images go out together in one message.', slack_edit: 'You post it yourself, so you can edit the message in Slack later (⋯ → Edit message).', slack_open: 'Open channel',
+      slack_nochan: 'No Slack channel set — add it in Settings', slack_set: 'Set Slack channel', slack_chan_set: 'Slack channel set', slack_cfg_hint: 'Paste the channel link (in Slack: right-click the channel → Copy link). Webhook is optional: it posts the text in one click, but without images and the message cannot be edited.',
+      slack_chan: 'Channel link', slack_wh: 'Webhook (optional)', slack_wh_note: 'Posts only the text, as an app. It cannot carry images and cannot be edited later.', slack_wh_send: 'Post text now via webhook', slack_wh_confirm: 'Post the EOS text to Slack now via webhook?', slack_wh_ok: 'Posted to Slack',
+      pl_check: 'Check', pl_quick: 'Polish with AWS Quick', pl_quick_copied: 'Copied — paste it in AWS Quick, then paste the answer back here', pl_sug: 'Suggestion', pl_use: 'Use suggestion', pl_keep: 'Keep mine', pl_changes: 'changes',
+      pl_nochange: 'No changes needed', pl_english: 'line(s) {l} look English — use AWS Quick to translate', pl_line: 'Line', pl_emoji: 'emoji removed', pl_punct: 'spacing / punctuation', pl_cap: 'capital letter', pl_period: 'period at the end',
+      pl_empty: 'Nothing to check', pl_all_ok: 'Notes look good', pl_review_all: 'Polish all notes', pl_review_title: 'Check notes before sending', pl_review_hint: 'Your text is on the left and the suggestion on the right. Apply the suggestions or send as you wrote it.',
+      pl_yours: 'Yours', pl_apply_send: 'Apply suggestions and send', pl_send_asis: 'Send as I wrote it', cancel: 'Cancel',
+      eos_report: 'EOS report (1 click)', eos_copy: 'Copy EOS for Slack', eos_txt: 'Download .txt', eos_reset: 'Clear this shift report', eos_copied: 'EOS copied — paste it in Slack',
+      eos_hint: 'Numbers fill in by themselves (attendance, rates, plan, received, sort, stages, pick). Type only the trucks, WIP and notes — they are saved for this shift. The report comes out in Spanish, ready for Slack.',
+      eos_auto: 'auto', eos_received: 'Received units', eos_stowed: 'Stowed (QYY7)', eos_trucks_in: 'Trucks unloaded', eos_trucks_out: 'Trucks loaded (Route | VRID | Pallets)', eos_one_per_line: 'One truck per line',
+      eos_out_hint: 'One truck per line: TLC1->GDL1 | VRID | pallets. You can also paste lines like "DD128 QYY7-TLC1/MEX6 VRID:113HGF4Q1 14".',
+      eos_late: 'Late units', eos_dest: 'Destination changes', eos_notes_ib: 'IB notes', eos_notes_ob: 'OB notes', eos_notes_hint: 'One note per line — kept exactly as written',
+      eos_wip: 'WIP for next shift', eos_wip_other: 'Other WIP (one per line)', eos_q_empty: 'Empty cages', eos_q_full: 'Cages with product', eos_q_pend: 'Pending',
+      eos_preview: 'Preview', eos_warn: 'Check before sending', eos_ok: 'Everything is filled in', eos_w_aa: 'Attendance is blank', eos_w_data: 'Rates not loaded yet — press Refresh',
+      eos_w_ib: 'IB notes are empty', eos_w_ob: 'OB notes are empty', eos_w_wip: 'WIP is empty', eos_w_out: 'No loaded trucks entered', eos_w_pal: 'Trucks without pallets on line(s): {l}',
+
+
+      tr_test: 'Test translator', tr_testing: 'Testing translator…', tr_browser: 'Browser', tr_lib: 'Phrase library result', tr_err_noapi: 'This browser has no built-in translator (needs Chrome 138 or newer)',
+      tr_err_unavail: 'English → Spanish is not available on this PC', tr_ok_hint: 'Chrome translator works — ✨ Polish will use it.', tr_fail_hint: 'Chrome translator is not available here, so ✨ Polish uses the EOS phrase library and word dictionary. Update Chrome (chrome://settings/help) to 138+ for full translation; send me this screen if it still fails.',
+      slack_web: 'Open in browser', slack_app: 'Open in Slack app', slack_name: 'Channel name', slack_use_app: 'Open in the Slack desktop app instead of the browser',
+
+
+
+
+
+
+      theme_vantage: 'Vantage (default)', col_solid: 'Solid (default)', g_now: 'Now', g_gap: 'Gap to goal', g_goal_s: '100% of plan', g_above: 'above goal', g_below: 'below goal', g_mean_g: 'On target', g_mean_y: 'Close — push to reach goal', g_mean_r: 'Below 85% — act now', g_mean_na: 'No data', glow_on: 'Glow (IB orange / OB blue)', views_reset: 'Reset views to default', pick_left: 'Time left to pick', pick_by: 'Pick by', ready_load: 'palletized & ready to load', pick_late: 'Pick time over', ready_min: 'Minutes before CPT that everything must be palletized & ready to load',
+      ssd_rules_title: 'SSD rules (OM guidance)', ssd_r1: 'Do not palletize anything going to SSD using UPPs (blue sleeves).', ssd_r2: 'CPT is when it must LEAVE, not when it must be picked. At CPT time all volume must already be palletized and ready to load — so pick must finish {m} min before.',
+      ssd_r3: 'Mark SSD cages with magnets and do not mix SSD docking with other destinations.', ssd_r4: 'Audit Rodeo: after docking each SSD batch / CPT there must be 0 units in PickingPicked and all volume in Palletized. If not, inventory was left in the cage or bins (physically or virtually) — analyze and correct right away.',
+      aud_title: 'SSD Rodeo audit', aud_hint: 'After each SSD CPT: PickingPicked must be 0 and all volume Palletized. While units stay in PickingPicked they do not leave the building but keep a delivery promise to the customer.',
+      aud_fail: 'Units left in PickingPicked', aud_late: 'Still to pick after pick-by', aud_ok: 'Clean — all palletized', aud_open: 'In progress', aud_bad: 'to fix', emp_status: 'Status', agency: 'Temp agency', atoz_mgr: 'Manager A to Z profile link',
+      dk_barh: 'Dashboard height (% of screen)', td_who_h: 'Show / hide who last edited each time segment', td_review_h: 'Open the time summary — click anywhere else to close', td_tot_h: 'Show / hide the TOT batch coding panel', td_wait: 'Time table not loaded yet — try again in a moment', td_close_h: 'click outside to close', we_none: 'No edited time segments on this page', tot_need: 'the edit time form (process list) was not found on this page', tot_none: 'panel could not be created', hl_mode: 'Process Path Rollup highlight', hl_goal: 'Green = goal met (≥100%) · Red = not met', hl_tiers: 'Green ≥95% · Yellow ≥85% · Red <85%', hl_off: 'Off',
+      col_open: 'Change IB / OB colors', col_where: 'Colors are changed from the dashboard: click 🎨 in the header or the IB / OB legend.', col_hint2: 'Pick any color — words, bars and labels are adjusted automatically so they stay easy to read in day and night mode.', col_presets: 'Ready-made pairs', col_pick: 'Pick a color', col_close: 'IB and OB colors are too similar — pick colors that are easier to tell apart.', col_swap: 'Swap IB / OB', col_reset: 'Reset to default', col_preview: 'Preview', col_sample: 'Sample text', cfg_optional: 'No target-rate column on this pprConfig page — the PPR plan rate is used instead (OK).',
+      src_explain: 'Data Sources = the FCLM, Rodeo and other pages the dashboard reads in the background to get its numbers. Green = loaded OK. Red = that page could not be read (usually not logged in / Midway expired, or the page changed) — the numbers that come from it stay empty until it works again. Press Re-test after logging in.', src_all_ok: 'all data loaded', src_some_bad: 'some pages could not be read — see Data Sources', fit_screen: 'Fit to screen', fit_hint: 'Shrink all 4 boxes so they fit on one screen (for screenshots). Click again to scroll instead.',
+      pid_missing_t: '{n} {wh} processes have no Function Rollup ID yet', pid_open: 'click to add them (optional)', pid_missing_h: 'FCLM does not put a link on these rows, so their top performers cannot load. Open Function Rollup, pick the process, copy the processId from the address bar (the long number) and paste it here. It is saved and used from now on.', pid_title: 'Process IDs typed by hand (warehouse → process → processId)', upd_title: 'Updates', upd_url: 'Update link (hosted .user.js file)', upd_check: 'Check for update now', upd_hint: 'Leave empty to use the link the script was installed from. Everyone who installed from that link sees “⬆ Update available” when a newer version is uploaded.', upd_nourl: 'No update link yet — install the script from your hosted link, or paste the link in Settings → Updates', upd_bad: 'The update link did not return a userscript', upd_err: 'Could not reach the update link', upd_avail: 'Update available', upd_latest: 'You have the latest version', upd_click: 'Opens the new version — click “Update” in the Tampermonkey screen, then reload the page',
+      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', td_tot: 'TOT batch', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
+      dk_title: 'Page tools', dk_drag: 'Drag to move', dk_switch: 'Switch to', dk_day_y: 'Day yesterday', dk_night_y: 'Night yesterday', dk_day_t: 'Day today', dk_night_t: 'Night today', dk_now: 'now',
+      dk_only: 'Show only starred rows', dk_filter: 'Filter rows', dk_clear: 'Remove all stars on this page', dk_star: 'Star this row (saved)', dk_cfg_load: 'Load these targets into the dashboard', dk_tot: 'Time on Task helper',
+      dk_t12: 'Show times in 12-hour format (AM/PM) on FCLM and TOT pages', dk_t12_off: '12-hour time off — reloading the page', dk_open: 'Open dashboard', dk_no_panel: 'Dashboard panel is off in Settings', dk_filled: 'Intraday filled — press Submit', dk_loading: 'Loading…',
+      dk_set_on: 'Page tools bar on FCLM pages (node switch, intraday shifts, stars, filters)', dk_set_colors: 'Color the % to plan cells on FCLM pages (green / yellow / red)', dk_set_autogo: 'Intraday buttons load the report right away',
+      mini_style: 'Minimized icon', mini_square: 'Square (compact)', mini_bar: 'Long bar',
+      rvg_title: 'Rate vs Goal', rvg_hint: 'Rate = performance against the target rate (pprConfig). Goal = volume against the weekly plan target. You can be on rate and still miss the goal (not enough hours / HC), or the other way around.',
+      rvg_target: 'Target rate', rvg_perf: 'Performance', rvg_goal: 'Volume goal', rvg_goal_pct: '% of goal', rvg_pace: 'Pace vs expected', rvg_targets: 'targets', rvg_no_cfg: 'not loaded — open pprConfig and press "Load these targets"', rvg_cfg_list: 'Target rates read from pprConfig',
+      rvg_both_ok: 'On rate and on goal', rvg_rate_ok_goal_bad: 'Good rate, behind goal (needs hours / HC)', rvg_goal_ok_rate_bad: 'Goal on track, low rate', rvg_both_bad: 'Low rate and behind goal', rvg_rate_ok: 'On rate', rvg_rate_low: 'Low rate',
+      cfg_none: 'No target rates found on the pprConfig page', tot_hint: 'Rows read from the page you are on. 👤 = profile, ↪ = change function.',
+      chg_btn: 'Change', chg_title: 'Change function / process path', chg_pick: 'Choose the new process path', chg_do: 'Open where the change is saved', chg_transfer: 'FCLM Labor Transfer', chg_kiosk: 'Labor Tracking Kiosk',
+      chg_note: 'The login and the chosen process are copied for you; the change itself is saved in FCLM / Kiosk. To make it truly one-click, send me a screenshot of the Labor Transfer form.', chg_copied: 'Login + process copied',
+      col_title: 'Inbound / Outbound colors', col_hint: 'IB = Inbound, OB = Outbound. Pick a preset or your own two colors — it changes right away and is saved for you only. Green / yellow / red always mean ≥95% / ≥85% / <85%.',
+      col_light: 'Light (original)', col_deep: 'Deeper (default)', col_vivid: 'Vivid', col_purple_red: 'Purple / Red', col_teal_pink: 'Teal / Pink', col_gold_navy: 'Gold / Navy', col_custom: 'Custom',
+      dz_short: 'do not change', dz_title: 'DANGER', dz_text: 'This mapping tells the script which rows of the weekly plan file are the targets. If you change it by mistake, the Daily Plan, End of Shift and alerts will show WRONG targets. Only change it if the weekly plan file format changed.',
+      dz_ok: 'I understand — unlock to edit', dz_reset: 'Restore the original mapping', dz_bad: 'Mapping NOT saved — the format is wrong. Each entry needs "sec" and a "vol" list.',
+      theme: 'Theme', theme_dark: 'Dark', theme_light: 'Light (day)', theme_auto: 'Auto (Windows setting)', theme_shift: 'By shift (day = light, night = dark)', glass_on: 'Glass style (turn off on slow PCs)', theme_toggle: 'Light / dark',
+      rtp: 'Ready to pick', nyp: 'Not yet picked', cpt_later: 'CPTs after the next {h} h', cpt_pools_hint: 'Number of Rodeo tables found per work pool. If ReadyToPick or PickingNotYetPicked shows 0, send me a screenshot of Rodeo.',
+      mgr_profile: 'Manager profile', mgr_years: 'Years at Amazon', mgr_site: 'Site / area', mgr_team_n: 'Associates', mgr_need_list: 'Team members who need attention', mgr_not_found: 'not found in the roster',
+      mgr_not_found_hint: 'This manager was not found in the FCLM roster, so photo, login and years are missing. If the roster shows a manager login column, it will be used automatically.',
+      years: 'years', months: 'months', email: 'Email', emp_profile: 'profile', tc_link: 'Time Card', tc_copy_open: 'copies ID + opens', tc_copied: 'Employee ID copied — paste it in the A to Z time card search',
+      adapt_set: 'set link in ⚙ Settings', adapt_na2: 'ADAPT / engagement history from ADAPT is not pulled yet — use the ADAPT link, and log check-ins, huddles, coaching and STU above.',
+      eng_title: 'Engagements (check-in · huddle · coaching · STU)', eng_ci: 'Check-in', eng_huddle: 'Huddle', eng_coach: 'Coaching', eng_stu: 'STU', eng_recog: 'Recognition',
+      eng_note_ph: 'Note (optional)', eng_none: 'No engagements logged yet.', eng_local: 'Saved in this browser only (not in ADAPT).', eng_sug_stu: 'Suggest STU / coaching — {p} {v}', eng_sug_ci: 'Suggest check-in — new associate', eng_sug_late: 'Suggest huddle — arrived late',
+      links_tpl: 'Associate & manager links', links_tpl_hint: 'Paste one real link for an associate and replace their login with {login} or their employee ID with {id} (also {badge}, {site}, {date}). Empty = the button copies the ID/login and opens the main page.',
+      emp_open: 'Open profile', emp_copy_login: 'Copy login', emp_copy_name: 'Copy name', emp_copy_id: 'Copy ID', emp_copy_all: 'Copy all', emp_zoom: 'Click the photo to enlarge', emp_zoom_out: 'Click the photo to make it small again',
+      emp_rates_shift: 'Performance this shift', emp_no_rates: 'No rate yet in the tracked processes this shift.', emp_links: 'Profiles and links', emp_fclm: 'Time Details', emp_photo: 'Badge photo',
+      emp_mgr_of: 'Manager of {n} associates', job: 'Job title', tenure: 'Tenure', badge: 'Badge', fl_none: 'No check-in', fl_late: 'Late', fl_low: 'Low rate', fl_new1: 'New — week 1 (needs support)', fl_new2: 'New — week 2',
+      fl_ok: 'Nothing to flag this shift', adapt_na: 'Engagement / ADAPT and process permissions are not connected yet — send me where that data lives and I will add it here.',
+      atoz_tpl: 'A to Z profile link', atoz_hint: 'Optional. Paste the A to Z profile link format with {login} or {id} (for example open one associate in A to Z and replace their login with {login}). Empty = the A to Z button copies the login and opens A to Z.',
+      atoz_copy_open: 'copies login + opens', atoz_copied: 'Login copied — paste it in the A to Z search', mgr_team_of: 'Team of', mgr_need: '{n} need attention', mgr_click: 'Click to show the team below',
+      view_mgr: 'Managers', mgr_team: 'See team', mgr_att: 'Attendance', mgr_clear: 'All managers', mgr_sort: 'Sort', mgr_size: 'Team size', name_az: 'Name A–Z', mgr_copy: 'Copy for Slack', mgr_n: 'managers', mgr_title: 'Attendance by manager', mgr_noroster: 'not in roster',
+      tab_now: 'Now', tab_plans: 'Plans', sub_metrics: 'JPH · Density · Stages', al_behind: 'behind', al_src: 'data source(s) failing', al_ok: 'All on track — nothing needs attention',
+      simple_mode: 'Simple mode (fewer buttons)', full_mode: 'Full mode (all buttons)', pl_polish: 'Polish', pl_working: 'Polishing…', pl_english2: 'line(s) {l} still in English — edit before sending',
+      eos_lang_hint2: 'Write in English or Spanish. ✨ Polish translates to Mexican Spanish, fixes spelling and codes, and shows a suggestion you can use or ignore — all on this page.',
+      eos_w_en2: 'English text in: {f} — press ✨ Polish', tr_dl: 'Downloading Spanish translator', tr_done: 'translated', tr_phr: '{n} EOS phrases translated', tr_ready: 'Translator ready',
+      tr_dlable: 'Translator downloads on first use', tr_none: 'Phrase library only', tr_note: 'Chrome built-in translator runs on this computer; notes do not leave the PC. Without it, the EOS phrase library is used.',
+      by_short: 'by', tv_screens: 'Screens', tv_on: 'On', tv_add: 'Add', tv_min1: 'Keep at least one screen', done: 'Done', tv_order_hint: 'Choose which screens show on the TV and in what order. Saved right away.',
+      snap_view: 'Screenshot view (fits screen)', detail_view: 'Detailed view', dl_png: 'Download rates image', copy_img: 'Copy image',
+      snap_hint: 'Fits the panel with no scrolling. Maximize (▢) for bigger numbers, then Win+Shift+S — or download / copy the image.',
+      img_copied: 'Image copied — paste it in Slack', copy_img_fail: 'Copy not allowed here — use Download', tv_view: 'TV View', tv_window: 'TV in its own window',
+      tv_sec: 'TV: seconds per slide', tv_kpi: 'Rates at a glance', tv_flow: 'Flow vs target', tv_top: 'Top performers', tv_att: 'Attendance', tv_cpt: 'Next CPTs (QYY7)',
+      click_details: 'Click any chart for details', hour: 'Hour', cumulative: 'Cumulative', no_pickers: 'No active pickers on this destination', pickers_by_dest: 'Pickers by destination (QYY7)',
+      expected_site: 'Expected on site', ten_w1: 'New · week 1', ten_w1_s: '0–7 days, clocked in', ten_w2: 'New · week 2', ten_w2_s: '8–13 days, clocked in', ten_w3: '2+ weeks', ten_w3_s: '14+ days, clocked in',
+      by_start: 'By shift start time (expected vs clocked in)', wp_filled: 'targets filled from the weekly plan', reset_plan: 'Reset to weekly plan', wp_hc_note: 'Planned HC comes from the weekly plan (Needed HC) unless you type it in Daily Plan.', click_shift: 'Click a day / night column to open that shift.',
+    },
+    es: {
+      title: 'Centro de Mando', tab_overview: 'Resumen', tab_rates: 'Rates', tab_metrics: 'Métricas', tab_cpt: 'CPT QYY7',
+      tab_att: 'Personal', tab_top: 'Mejores AA', tab_plan: 'Plan del Día', tab_eos: 'Fin de Turno', tab_links: 'Ligas',
+      tab_sources: 'Fuentes de datos', tab_settings: 'Configuración',
+      day: 'Día', night: 'Noche', auto: 'Auto (actual)', shift: 'Turno', updated: 'Actualizado', next_in: 'sig.', refresh: 'Actualizar',
+      refreshing: 'Actualizando…', open_tab: 'Abrir en pantalla completa', open_window: 'Abrir en su propia ventana', minimize: 'Minimizar',
+      maximize: 'Maximizar', restore: 'Restaurar', ib: 'Inbound', ob: 'Outbound', process: 'Proceso', volume: 'Volumen', rate: 'Rate',
+      plan: 'Plan', pct_plan: '% al Plan', delta_hrs: 'Δ Hrs', hours: 'Horas', no_data: 'Sin datos todavía', loading: 'Cargando…', all: 'Todos',
+      all_processes: 'Ver todos los procesos', productivity: 'Productividad', throughput: 'Throughput', on_target: 'en meta',
+      near: 'cerca', below: 'bajo', clocked_in: 'Checaron', on_floor: 'En piso', on_break: 'Fuera / break', left: 'Salieron',
+      no_checkin: 'Sin checada', late: 'Tarde', new_aa: 'AA nuevos', roster: 'Roster (turno)', ib_rate: 'IB % al plan',
+      ob_rate: 'OB % al plan', plan_progress: 'Avance del plan del día', next_cpt: 'Próximo CPT', current_block: 'Bloque actual',
+      block_leaders: 'Líderes del bloque actual (#1 por proceso)', jph_uph: 'JPH / UPH vs plan', density: 'Densidad',
+      units_per_case: 'unidades / caja', units_per_pallet: 'unidades / pallet', units_per_tote: 'unidades / tote', pallets: 'Pallets',
+      units: 'Unidades', cases: 'Cajas', ob_stages: 'Stages OB (contenedores STG)', destination: 'Destino', copy: 'Copiar',
+      copied: 'Copiado', process_links: 'Function Rollup FCLM (este turno)', pending: 'Pendiente', picked: 'Pickeado',
+      palletized: 'Paletizado', loaded: 'Cargado', csx: 'CSX', pickers: 'Pickers', progress: 'Avance', expired: 'CPTs vencidos',
+      viable: 'Llegas con {n} pit(s)', need_pits: 'Necesitas {n} pits', at_risk: 'EN RIESGO', urgent: 'URGENTE', eff_hours: 'h efectivas',
+      no_cpt: 'No hay CPTs próximos en la ventana', reactive: 'REACTIVE', cpt_off: 'El monitor de CPT está apagado en Configuración.',
+      search: 'Buscar nombre, login, ID o gafete', status: 'Estado', manager: 'Manager', first_in: 'Primera entrada', last_punch: 'Última checada',
+      current_process: 'Proceso actual', where_now: 'Dónde están los AA ahora (bloque actual)', copy_logins: 'Copiar logins',
+      csv: 'CSV', dept: 'Depto', other: 'Otro', unassigned: 'Aún sin labor en un proceso medido', days: 'días',
+      shift_total: 'Turno completo', min_hours: 'Horas mín.', no_associates: 'Aún no hay AA con horas suficientes', node: 'Nodo',
+      diag: 'Revisión de datos', target: 'Meta', actual: 'Real', expected: 'Esperado ahora', vs_expected: 'vs esperado',
+      req_rate: 'Necesario / h', hc_needed: 'HC necesario', add_row: 'Agregar meta', remove: 'Quitar', notes: 'Notas', hc_plan: 'HC planeado',
+      saved: 'Guardado', flow: 'Flujo', plan_hint: 'Escribe las metas del turno. El avance y el ritmo se actualizan en cada refresh.',
+      met: 'Cumplido', not_met: 'No cumplido', summary: 'Resumen de fin de turno', copy_slack_en: 'Copiar para Slack (EN)',
+      copy_slack_es: 'Copiar para Slack (ES)', download_csv: 'Descargar CSV', snapshot_note: 'Se guarda solo en cada refresh, así sigue aquí cuando termina el turno.',
+      attendance: 'Asistencia', top3: 'Top 3 por bloque', rates: 'Rates', check_links: 'Revisar todas las ligas', reachable: 'Funciona',
+      needs_login: 'Pide login', failed: 'Falló', checking: 'Revisando…', source: 'Fuente', last_ok: 'Última actualización', time_ms: 'Tiempo',
+      error: 'Error', ok: 'OK', retest: 'Volver a probar todo', language: 'Idioma', refresh_every: 'Actualizar cada (minutos)',
+      thresholds: 'Colores (%)', green: 'Verde desde', yellow: 'Amarillo desde', zoom: 'Tamaño de letra', site: 'Sitio',
+      panel_all: 'Mostrar el panel flotante en todas las páginas de FCLM / Rodeo', shifts: 'Turnos, breaks y bloques', start: 'Inicio',
+      end: 'Fin', breaks: 'Breaks', blocks: 'Bloques', roster_letters: 'Letras de turno en roster (A,B,J,R,X,5)',
+      late_tol: 'Tolerancia de retardo (min)', top_lists: 'Procesos para mejores AA (uno por línea)', jph_plans: 'Planes de JPH / UPH',
+      cpt_cfg: 'Monitor de CPT (QYY7)', cpt_on: 'Activar monitor de CPT', csx_on: 'Contar CSX por CPT (más consultas)', reset: 'Regresar a valores iniciales',
+      export_cfg: 'Exportar configuración', import_cfg: 'Importar configuración', save_settings: 'Guardar configuración', settings_saved: 'Configuración guardada',
+      format_hint: 'Formato HH:MM-HH:MM, separados por comas', err_login: 'La sesión venció. Abre FCLM / Midway en una pestaña y vuelve a entrar.',
+      no_plan: 'sin plan', none: 'Ninguno', sec_general: 'General', sec_ranges: 'Rates y mejores AA', sec_other: 'CPT, stages y roster',
+      lines_per: 'un proceso por línea, igual que en el PPR de FCLM', shift_select: 'Turno', prev_shift: 'Turno anterior',
+      on_shift: 'en turno', of: 'de', rows: 'filas', open: 'Abrir', test: 'Probar', link_note: 'El estado se revisa desde tu navegador con tu login.',
+      cpt_window: 'Ventana de CPT (h)', csx_per_pit: 'CSX por pit / h', units_pallet: 'Unidades por pallet', buffer_h: 'Margen de pick (h)',
+      cd_thresholds: 'Colores del conteo (min): verde >, amarillo >, rojo ≤', stg_on: 'Activar stages OB', refresh_stg: 'Actualizar stages',
+      met_count: '{a} de {b} metas cumplidas', hc: 'HC', avg_rate: 'Rate', rank: '#', associate: 'Asociado', login: 'Login',
+      note_top: 'Ordenado por rate en cada bloque; solo AA con las horas mínimas en ese proceso.',
+      rate_basis: 'Base del rate', est: 'aprox.', top_n: 'Top',
+      tab_week: 'Plan Semanal y Ligas', wp_title: 'Plan semanal', wp_upload: 'Subir plan semanal', wp_drop: 'Suelta aquí el archivo del plan (PDF, Excel .xlsx, CSV) o da clic en Subir',
+      wp_reading: 'Leyendo plan…', wp_saved: 'Plan {w} cargado: {n} turnos', wp_err_header: 'No se encontró la fila de turnos Day / Night en el archivo',
+      wp_err_lib: 'No cargó el lector de archivos. Reinstala el script o usa Excel / CSV.', wp_none: 'Aún no hay plan semanal. Sube el plan de esta semana para llenar las metas solas.',
+      wp_check: 'Revisión del plan', wp_shifts: 'Turnos encontrados', wp_hc: 'Filas de headcount', wp_sections: 'Secciones de proceso', wp_flow_found: '{f}: meta encontrada en {n} de {m} turnos',
+      wp_cur: 'El turno actual está en este plan', wp_this_shift: 'Este turno según el plan semanal', wp_week_view: 'La semana completa', wp_delete: 'Borrar plan',
+      wp_export: 'Descargar como JSON', wp_from: 'del plan', wp_manual: 'manual', wp_plan_rate: 'Rate del plan', wp_act_rate: 'Rate real', wp_needed_hc: 'HC necesario',
+      wp_avail_hc: 'HC disponible', wp_hours: 'Horas planeadas', wp_section: 'Sección', wp_loaded: 'Cargado', wp_file: 'Archivo', wp_hc_vs: 'HC planeado vs checaron',
+      wp_planned: 'Planeado', wp_select: 'Plan', wp_map: 'Relación con el plan semanal (JSON)', wp_type_hint: 'Deja la meta vacía para usar el valor del plan semanal.',
+      auto_fit: 'Ajustar a la pantalla (sin usar zoom del navegador)', wp_all_rows: 'Todas las filas del plan', wp_total: 'Total', wp_daily: 'total del día',
+      tab_flow: 'Flujo', now: 'ahora', goal: 'Meta', pace_line: 'Ritmo de la meta', actual_line: 'Real', projection: 'Proyección al fin del turno', cum_title: 'Acumulado vs meta',
+      hourly_pct: '% al plan por hora (IB vs OB)', hourly_rate: 'Rate por hora vs plan', pct_by_process: '% al plan por proceso', att_mix: 'Checaron por departamento',
+      status_mix: 'Estado de los AA', hc_vs: 'Headcount: planeado vs checaron', week_trend: 'Semana: meta vs real por turno', verify_fclm: 'Verificar en FCLM',
+      verify_hint: 'Da clic en FCLM ↗ junto al proceso para revisar los números en FCLM; da clic en un nombre para ver el detalle del AA.',
+      view_grid: 'Cuadrícula', view_proc: 'Por proceso (dónde están)', view_table: 'Tabla', show_all: 'Ver todos', last60: 'Dónde están = más horas en los últimos 60 min',
+      by_block: 'Por bloque', compare_blocks: 'Comparar bloques', all_paths: 'Todos los procesos', created_by: 'Creado por', saved_weeks: 'Semanas guardadas',
+      active_now: 'activa ahora',
+
+
+
+      eos_numbers: 'números', eos_include: 'Incluir', eos_lang_hint: 'Escribe en inglés o español — el reporte sale en español mexicano. Usa ✔ Revisar para corregir ortografía y formato, o ✨ AWS Quick para traducir y pulir.',
+      eos_hint2: 'Los números se llenan solos y van arriba del reporte; las notas IB y OB con su Bridge van abajo. Todo lo que escribes se guarda para este turno.',
+      bridge_hint: '(problema que pasó / lo que pasa al siguiente turno)', eos_w_dest: 'Camiones sin destino en la(s) línea(s): {l}', eos_w_en: 'Texto en inglés en: {f} — usa ✨ AWS Quick para traducir',
+      trk_auto: 'Llenar camiones cargados automáticamente', trk_hint: 'Abre IDX o YMS, selecciona la tabla (Ctrl+A, Ctrl+C) y pégala aquí. El script encuentra cada VRID con su destino y pallets. O intenta leer IDX directo.',
+      trk_ph: 'Pega aquí la tabla de IDX / YMS / SSP', trk_add: 'Agregar camiones', trk_idx: 'Intentar leer IDX', trk_none: 'No se encontraron VRID en el texto', trk_added: '{n} camiones agregados ({d} ya estaban)',
+      trk_idx_none: 'IDX no regresó camiones (la página los carga en el navegador) — copia la tabla y pégala', img_title: 'Imágenes del EOS', img_add: 'Agregar imágenes', img_drop: 'Arrastra imágenes aquí, da clic para elegir, o pega con Ctrl+V (máx. 8)',
+      img_rates: 'Imagen de rates', img_max: 'Máximo 8 imágenes', img_added: '{n} imagen(es) agregada(s)', img_dl_all: 'Descargar todas las imágenes', slack_send: 'Enviar a Slack', slack_title: 'Enviar a Slack',
+      slack_s1: 'El canal de Slack se abre en otra pestaña.', slack_s2: 'El texto ya está copiado — da clic en el cuadro de mensaje y presiona Ctrl+V.', slack_s3: 'Agrega la(s) {n} imagen(es): arrastra los archivos descargados al mismo mensaje, o usa los botones Copiar de abajo y pégalas una por una.',
+      slack_s4: 'Da Enviar. Texto e imágenes salen juntos en un solo mensaje.', slack_edit: 'Lo publicas tú, así que puedes editar el mensaje en Slack después (⋯ → Editar mensaje).', slack_open: 'Abrir canal',
+      slack_nochan: 'No hay canal de Slack — agrégalo en Configuración', slack_set: 'Poner canal de Slack', slack_chan_set: 'Canal de Slack listo', slack_cfg_hint: 'Pega la liga del canal (en Slack: clic derecho en el canal → Copiar enlace). El webhook es opcional: publica el texto en un clic, pero sin imágenes y el mensaje no se puede editar.',
+      slack_chan: 'Liga del canal', slack_wh: 'Webhook (opcional)', slack_wh_note: 'Publica solo el texto, como app. No lleva imágenes y no se puede editar después.', slack_wh_send: 'Publicar texto ahora por webhook', slack_wh_confirm: '¿Publicar el EOS en Slack ahora por webhook?', slack_wh_ok: 'Publicado en Slack',
+      pl_check: 'Revisar', pl_quick: 'Pulir con AWS Quick', pl_quick_copied: 'Copiado — pégalo en AWS Quick y luego pega aquí la respuesta', pl_sug: 'Sugerencia', pl_use: 'Usar sugerencia', pl_keep: 'Dejar el mío', pl_changes: 'cambios',
+      pl_nochange: 'No hace falta cambiar nada', pl_english: 'la(s) línea(s) {l} parecen en inglés — usa AWS Quick para traducir', pl_line: 'Línea', pl_emoji: 'se quitó emoji', pl_punct: 'espacios / puntuación', pl_cap: 'mayúscula', pl_period: 'punto final',
+      pl_empty: 'No hay nada que revisar', pl_all_ok: 'Las notas se ven bien', pl_review_all: 'Pulir todas las notas', pl_review_title: 'Revisa las notas antes de enviar', pl_review_hint: 'Tu texto está a la izquierda y la sugerencia a la derecha. Aplica las sugerencias o envía como lo escribiste.',
+      pl_yours: 'El tuyo', pl_apply_send: 'Aplicar sugerencias y enviar', pl_send_asis: 'Enviar como lo escribí', cancel: 'Cancelar',
+      eos_report: 'Reporte EOS (1 clic)', eos_copy: 'Copiar EOS para Slack', eos_txt: 'Descargar .txt', eos_reset: 'Borrar reporte de este turno', eos_copied: 'EOS copiado — pégalo en Slack',
+      eos_hint: 'Los números se llenan solos (asistencia, rates, plan, recibo, sort, stages, pick). Solo escribe camiones, WIP y notas — se guardan para este turno. El reporte sale en español, listo para Slack.',
+      eos_auto: 'auto', eos_received: 'Unidades recibidas', eos_stowed: 'Estibado (QYY7)', eos_trucks_in: 'Camiones descargados', eos_trucks_out: 'Camiones cargados (Ruta | VRID | Pallets)', eos_one_per_line: 'Un camión por línea',
+      eos_out_hint: 'Un camión por línea: TLC1->GDL1 | VRID | pallets. También puedes pegar líneas como "DD128 QYY7-TLC1/MEX6 VRID:113HGF4Q1 14".',
+      eos_late: 'Unidades late', eos_dest: 'Cambios de destino', eos_notes_ib: 'Notas IB', eos_notes_ob: 'Notas OB', eos_notes_hint: 'Una nota por línea — se queda tal cual la escribes',
+      eos_wip: 'WIP para siguiente turno', eos_wip_other: 'Otro WIP (uno por línea)', eos_q_empty: 'Jaulas vacías', eos_q_full: 'Jaulas con mercancía', eos_q_pend: 'Pendientes',
+      eos_preview: 'Vista previa', eos_warn: 'Revisa antes de enviar', eos_ok: 'Todo está lleno', eos_w_aa: 'La asistencia está vacía', eos_w_data: 'Aún no cargan los rates — da clic en Actualizar',
+      eos_w_ib: 'Las notas IB están vacías', eos_w_ob: 'Las notas OB están vacías', eos_w_wip: 'El WIP está vacío', eos_w_out: 'No hay camiones cargados', eos_w_pal: 'Camiones sin pallets en la(s) línea(s): {l}',
+
+
+      tr_test: 'Probar traductor', tr_testing: 'Probando traductor…', tr_browser: 'Navegador', tr_lib: 'Resultado con biblioteca de frases', tr_err_noapi: 'Este navegador no tiene traductor integrado (requiere Chrome 138 o más nuevo)',
+      tr_err_unavail: 'Inglés → español no está disponible en esta PC', tr_ok_hint: 'El traductor de Chrome funciona — ✨ Pulir lo va a usar.', tr_fail_hint: 'El traductor de Chrome no está disponible aquí, así que ✨ Pulir usa la biblioteca de frases EOS y el diccionario. Actualiza Chrome (chrome://settings/help) a 138+ para traducción completa; mándame esta pantalla si sigue fallando.',
+      slack_web: 'Abrir en navegador', slack_app: 'Abrir en la app de Slack', slack_name: 'Nombre del canal', slack_use_app: 'Abrir en la app de escritorio de Slack en vez del navegador',
+
+
+
+
+
+
+      theme_vantage: 'Vantage (default)', col_solid: 'Sólido (default)', g_now: 'Ahora', g_gap: 'Diferencia vs meta', g_goal_s: '100% del plan', g_above: 'arriba de la meta', g_below: 'abajo de la meta', g_mean_g: 'En meta', g_mean_y: 'Cerca — empujar para llegar', g_mean_r: 'Abajo de 85% — actuar ya', g_mean_na: 'Sin datos', glow_on: 'Brillo (IB naranja / OB azul)', views_reset: 'Restablecer vistas', pick_left: 'Tiempo para pickear', pick_by: 'Pickear antes de', ready_load: 'paletizado y listo para cargar', pick_late: 'Se pasó la hora de pick', ready_min: 'Minutos antes del CPT en que todo debe estar paletizado y listo para cargar',
+      ssd_rules_title: 'Reglas SSD (indicaciones del OM)', ssd_r1: 'No podemos paletizar nada de lo que va a SSD usando UPPs (mangas azules).', ssd_r2: 'El CPT es cuando tiene que SALIR, no cuando se tiene que pickear. A la hora del CPT todo el volumen ya tiene que estar paletizado y listo para cargar — el pick debe terminar {m} min antes.',
+      ssd_r3: 'Identificar jaulas con imanes y no mezclar el dockeo de SSD con el de otros destinos.', ssd_r4: 'Auditar Rodeo: al terminar de dockear cada batch / CPT de SSD debe haber 0 units en PickingPicked y todo el volumen en Palletized. Si no, quedó inventario en la jaula o en los bines (física o virtualmente) — analizar y corregir de inmediato.',
+      aud_title: 'Auditoría Rodeo SSD', aud_hint: 'Después de cada CPT de SSD: PickingPicked debe estar en 0 y todo el volumen en Palletized. Mientras haya units en PickingPicked no salen del edificio pero siguen ofreciendo una promesa de entrega al cliente.',
+      aud_fail: 'Quedan units en PickingPicked', aud_late: 'Falta pickear después de la hora límite', aud_ok: 'Limpio — todo paletizado', aud_open: 'En proceso', aud_bad: 'por corregir', emp_status: 'Estatus', agency: 'Agencia', atoz_mgr: 'Liga de perfil A to Z del manager',
+      dk_barh: 'Altura del dashboard (% de pantalla)', td_who_h: 'Mostrar / ocultar quién editó cada segmento', td_review_h: 'Abrir el resumen de tiempo — clic afuera para cerrar', td_tot_h: 'Mostrar / ocultar el panel de TOT en lote', td_wait: 'La tabla de tiempo aún no carga — intenta en un momento', td_close_h: 'clic afuera para cerrar', we_none: 'No hay segmentos editados en esta página', tot_need: 'no se encontró el formulario de edición (lista de procesos) en esta página', tot_none: 'no se pudo crear el panel', hl_mode: 'Resaltado en Process Path Rollup', hl_goal: 'Verde = meta cumplida (≥100%) · Rojo = no cumplida', hl_tiers: 'Verde ≥95% · Amarillo ≥85% · Rojo <85%', hl_off: 'Apagado',
+      col_open: 'Cambiar colores IB / OB', col_where: 'Los colores se cambian desde el dashboard: clic en 🎨 en el encabezado o en la leyenda IB / OB.', col_hint2: 'Elige cualquier color — las letras, barras y etiquetas se ajustan solas para que se lean bien en modo día y noche.', col_presets: 'Combinaciones listas', col_pick: 'Elige un color', col_close: 'Los colores de IB y OB se parecen mucho — elige colores más fáciles de distinguir.', col_swap: 'Intercambiar IB / OB', col_reset: 'Restablecer', col_preview: 'Vista previa', col_sample: 'Texto de ejemplo', cfg_optional: 'Esta página de pprConfig no tiene columna de rate meta — se usa el plan rate del PPR (OK).',
+      src_explain: 'Fuentes de datos = las páginas de FCLM, Rodeo y otras que el dashboard lee en segundo plano para sacar sus números. Verde = cargó bien. Rojo = no se pudo leer esa página (casi siempre sesión vencida / Midway, o la página cambió) — los números que vienen de ahí se quedan vacíos hasta que funcione. Presiona Volver a probar después de iniciar sesión.', src_all_ok: 'todos los datos cargados', src_some_bad: 'algunas páginas no se pudieron leer — ver Fuentes de datos', fit_screen: 'Ajustar a pantalla', fit_hint: 'Reduce los 4 cuadros para que quepan en una pantalla (para capturas). Clic otra vez para usar scroll.',
+      pid_missing_t: '{n} procesos de {wh} todavía no tienen ID de Function Rollup', pid_open: 'clic para agregarlos (opcional)', pid_missing_h: 'FCLM no pone liga en estas filas, por eso no cargan sus top performers. Abre Function Rollup, elige el proceso, copia el processId de la barra de dirección (el número largo) y pégalo aquí. Se guarda y se usa desde ahora.', pid_title: 'Process IDs escritos a mano (almacén → proceso → processId)', upd_title: 'Actualizaciones', upd_url: 'Liga de actualización (archivo .user.js publicado)', upd_check: 'Buscar actualización ahora', upd_hint: 'Déjalo vacío para usar la liga desde donde se instaló el script. Todos los que instalaron desde esa liga ven “⬆ Actualización disponible” cuando subes una versión nueva.', upd_nourl: 'Todavía no hay liga de actualización — instala el script desde tu liga publicada, o pégala en Configuración → Actualizaciones', upd_bad: 'La liga no regresó un userscript', upd_err: 'No se pudo abrir la liga de actualización', upd_avail: 'Actualización disponible', upd_latest: 'Ya tienes la última versión', upd_click: 'Abre la versión nueva — da clic en “Actualizar” en la pantalla de Tampermonkey y recarga la página',
+      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', td_tot: 'TOT en lote', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
+      dk_title: 'Herramientas de página', dk_drag: 'Arrastra para mover', dk_switch: 'Cambiar a', dk_day_y: 'Día ayer', dk_night_y: 'Noche ayer', dk_day_t: 'Día hoy', dk_night_t: 'Noche hoy', dk_now: 'ahora',
+      dk_only: 'Ver solo filas con estrella', dk_filter: 'Filtrar filas', dk_clear: 'Quitar todas las estrellas de esta página', dk_star: 'Marcar esta fila (se guarda)', dk_cfg_load: 'Cargar estas metas al dashboard', dk_tot: 'Ayuda Time on Task',
+      dk_t12: 'Ver horas en formato 12 h (AM/PM) en FCLM y TOT', dk_t12_off: 'Formato 12 h apagado — recargando la página', dk_open: 'Abrir dashboard', dk_no_panel: 'El panel está apagado en Configuración', dk_filled: 'Intraday llenado — da clic en Submit', dk_loading: 'Cargando…',
+      dk_set_on: 'Barra de herramientas en páginas de FCLM (cambio de nodo, turnos intraday, estrellas, filtros)', dk_set_colors: 'Colorear las celdas de % al plan en FCLM (verde / amarillo / rojo)', dk_set_autogo: 'Los botones de intraday cargan el reporte al momento',
+      mini_style: 'Icono minimizado', mini_square: 'Cuadrado (compacto)', mini_bar: 'Barra larga',
+      rvg_title: 'Rate vs Meta', rvg_hint: 'Rate = desempeño contra el rate meta (pprConfig). Meta = volumen contra la meta del plan semanal. Puedes estar en rate y no llegar a la meta (faltan horas / HC), o al revés.',
+      rvg_target: 'Rate meta', rvg_perf: 'Desempeño', rvg_goal: 'Meta de volumen', rvg_goal_pct: '% de la meta', rvg_pace: 'Ritmo vs esperado', rvg_targets: 'metas', rvg_no_cfg: 'no cargado — abre pprConfig y da clic en "Cargar estas metas"', rvg_cfg_list: 'Rates meta leídos de pprConfig',
+      rvg_both_ok: 'En rate y en meta', rvg_rate_ok_goal_bad: 'Buen rate, atrasado en meta (faltan horas / HC)', rvg_goal_ok_rate_bad: 'Meta en camino, rate bajo', rvg_both_bad: 'Rate bajo y atrasado en meta', rvg_rate_ok: 'En rate', rvg_rate_low: 'Rate bajo',
+      cfg_none: 'No se encontraron rates meta en la página de pprConfig', tot_hint: 'Filas leídas de la página donde estás. 👤 = perfil, ↪ = cambiar función.',
+      chg_btn: 'Cambiar', chg_title: 'Cambiar función / process path', chg_pick: 'Elige el nuevo process path', chg_do: 'Abrir donde se guarda el cambio', chg_transfer: 'Labor Transfer de FCLM', chg_kiosk: 'Labor Tracking Kiosk',
+      chg_note: 'El login y el proceso elegido se copian; el cambio se guarda en FCLM / Kiosk. Para que sea de un solo clic, mándame una captura del formulario de Labor Transfer.', chg_copied: 'Login + proceso copiados',
+      col_title: 'Colores Inbound / Outbound', col_hint: 'IB = Inbound, OB = Outbound. Elige un preset o tus dos colores — cambia al momento y se guarda solo para ti. Verde / amarillo / rojo siempre significan ≥95% / ≥85% / <85%.',
+      col_light: 'Claros (original)', col_deep: 'Más intensos (default)', col_vivid: 'Vivos', col_purple_red: 'Morado / Rojo', col_teal_pink: 'Turquesa / Rosa', col_gold_navy: 'Dorado / Azul marino', col_custom: 'Personalizado',
+      dz_short: 'no modificar', dz_title: 'PELIGRO', dz_text: 'Esta relación le dice al script qué filas del plan semanal son las metas. Si la cambias por error, el Plan del Día, el Fin de Turno y las alertas van a mostrar metas INCORRECTAS. Cámbiala solo si cambió el formato del archivo del plan.',
+      dz_ok: 'Entiendo — desbloquear para editar', dz_reset: 'Regresar a la relación original', dz_bad: 'NO se guardó la relación — el formato está mal. Cada entrada necesita "sec" y una lista "vol".',
+      theme: 'Tema', theme_dark: 'Oscuro', theme_light: 'Claro (día)', theme_auto: 'Auto (según Windows)', theme_shift: 'Por turno (día = claro, noche = oscuro)', glass_on: 'Estilo vidrio (apágalo en PCs lentas)', theme_toggle: 'Claro / oscuro',
+      rtp: 'Listo para pick', nyp: 'Sin pickear', cpt_later: 'CPTs después de las próximas {h} h', cpt_pools_hint: 'Tablas de Rodeo encontradas por work pool. Si ReadyToPick o PickingNotYetPicked salen en 0, mándame captura de Rodeo.',
+      mgr_profile: 'Perfil del manager', mgr_years: 'Años en Amazon', mgr_site: 'Sitio / área', mgr_team_n: 'Asociados', mgr_need_list: 'Asociados del equipo que requieren atención', mgr_not_found: 'no está en el roster',
+      mgr_not_found_hint: 'Este manager no está en el roster de FCLM, por eso falta la foto, el login y los años. Si el roster trae una columna con el login del manager, se usa sola.',
+      years: 'años', months: 'meses', email: 'Correo', emp_profile: 'perfil', tc_link: 'Time Card', tc_copy_open: 'copia ID + abre', tc_copied: 'ID copiado — pégalo en la búsqueda de time card de A to Z',
+      adapt_set: 'pon la liga en ⚙ Configuración', adapt_na2: 'El historial de ADAPT / engagements aún no se lee de ADAPT — usa la liga de ADAPT y registra check-ins, huddles, coaching y STU arriba.',
+      eng_title: 'Engagements (check-in · huddle · coaching · STU)', eng_ci: 'Check-in', eng_huddle: 'Huddle', eng_coach: 'Coaching', eng_stu: 'STU', eng_recog: 'Reconocimiento',
+      eng_note_ph: 'Nota (opcional)', eng_none: 'Aún no hay engagements registrados.', eng_local: 'Se guarda solo en este navegador (no en ADAPT).', eng_sug_stu: 'Sugerencia: STU / coaching — {p} {v}', eng_sug_ci: 'Sugerencia: check-in — asociado nuevo', eng_sug_late: 'Sugerencia: huddle — llegó tarde',
+      links_tpl: 'Ligas de asociado y manager', links_tpl_hint: 'Pega una liga real de un asociado y cambia su login por {login} o su ID por {id} (también {badge}, {site}, {date}). Vacío = el botón copia el ID/login y abre la página principal.',
+      emp_open: 'Abrir perfil', emp_copy_login: 'Copiar login', emp_copy_name: 'Copiar nombre', emp_copy_id: 'Copiar ID', emp_copy_all: 'Copiar todo', emp_zoom: 'Da clic en la foto para agrandarla', emp_zoom_out: 'Da clic en la foto para hacerla chica otra vez',
+      emp_rates_shift: 'Desempeño en este turno', emp_no_rates: 'Aún no tiene rate en los procesos medidos este turno.', emp_links: 'Perfiles y ligas', emp_fclm: 'Detalle de tiempo', emp_photo: 'Foto de gafete',
+      emp_mgr_of: 'Manager de {n} asociados', job: 'Puesto', tenure: 'Antigüedad', badge: 'Gafete', fl_none: 'Sin checada', fl_late: 'Tarde', fl_low: 'Rate bajo', fl_new1: 'Nuevo — semana 1 (necesita apoyo)', fl_new2: 'Nuevo — semana 2',
+      fl_ok: 'Nada que marcar este turno', adapt_na: 'Engagement / ADAPT y permisos de proceso aún no están conectados — mándame dónde está esa información y la agrego aquí.',
+      atoz_tpl: 'Liga de perfil A to Z', atoz_hint: 'Opcional. Pega el formato de la liga de perfil de A to Z con {login} o {id} (abre a un asociado en A to Z y cambia su login por {login}). Vacío = el botón A to Z copia el login y abre A to Z.',
+      atoz_copy_open: 'copia login + abre', atoz_copied: 'Login copiado — pégalo en la búsqueda de A to Z', mgr_team_of: 'Equipo de', mgr_need: '{n} requieren atención', mgr_click: 'Da clic para ver el equipo abajo',
+      view_mgr: 'Managers', mgr_team: 'Ver equipo', mgr_att: 'Asistencia', mgr_clear: 'Todos los managers', mgr_sort: 'Ordenar', mgr_size: 'Tamaño de equipo', name_az: 'Nombre A–Z', mgr_copy: 'Copiar para Slack', mgr_n: 'managers', mgr_title: 'Asistencia por manager', mgr_noroster: 'fuera de roster',
+      tab_now: 'Ahora', tab_plans: 'Planes', sub_metrics: 'JPH · Densidad · Stages', al_behind: 'atrasado', al_src: 'fuente(s) de datos con falla', al_ok: 'Todo en meta — nada requiere atención',
+      simple_mode: 'Modo simple (menos botones)', full_mode: 'Modo completo (todos los botones)', pl_polish: 'Pulir', pl_working: 'Puliendo…', pl_english2: 'la(s) línea(s) {l} siguen en inglés — edítalas antes de enviar',
+      eos_lang_hint2: 'Escribe en inglés o español. ✨ Pulir traduce a español mexicano, corrige ortografía y códigos, y te muestra una sugerencia que puedes usar o ignorar — todo en esta página.',
+      eos_w_en2: 'Texto en inglés en: {f} — da clic en ✨ Pulir', tr_dl: 'Descargando traductor a español', tr_done: 'traducido', tr_phr: '{n} frases EOS traducidas', tr_ready: 'Traductor listo',
+      tr_dlable: 'El traductor se descarga al primer uso', tr_none: 'Solo biblioteca de frases', tr_note: 'El traductor integrado de Chrome corre en esta computadora; las notas no salen de la PC. Si no está, se usa la biblioteca de frases EOS.',
+      by_short: 'por', tv_screens: 'Pantallas', tv_on: 'Activa', tv_add: 'Agregar', tv_min1: 'Deja al menos una pantalla', done: 'Listo', tv_order_hint: 'Elige qué pantallas salen en la TV y en qué orden. Se guarda al momento.',
+      snap_view: 'Vista para captura (cabe en pantalla)', detail_view: 'Vista detallada', dl_png: 'Descargar imagen de rates', copy_img: 'Copiar imagen',
+      snap_hint: 'Cabe en el panel sin scroll. Maximiza (▢) para números más grandes y usa Win+Shift+S — o descarga / copia la imagen.',
+      img_copied: 'Imagen copiada — pégala en Slack', copy_img_fail: 'No se permite copiar aquí — usa Descargar', tv_view: 'Vista TV', tv_window: 'TV en su propia ventana',
+      tv_sec: 'TV: segundos por pantalla', tv_kpi: 'Rates de un vistazo', tv_flow: 'Flujo vs meta', tv_top: 'Mejores AA', tv_att: 'Asistencia', tv_cpt: 'Próximos CPT (QYY7)',
+      click_details: 'Da clic en cualquier gráfica para ver detalle', hour: 'Hora', cumulative: 'Acumulado', no_pickers: 'No hay pickers activos en este destino', pickers_by_dest: 'Pickers por destino (QYY7)',
+      expected_site: 'Esperados en sitio', ten_w1: 'Nuevos · semana 1', ten_w1_s: '0–7 días, checaron', ten_w2: 'Nuevos · semana 2', ten_w2_s: '8–13 días, checaron', ten_w3: '2+ semanas', ten_w3_s: '14+ días, checaron',
+      by_start: 'Por hora de entrada (esperados vs checaron)', wp_filled: 'metas llenadas con el plan semanal', reset_plan: 'Regresar al plan semanal', wp_hc_note: 'El HC planeado viene del plan semanal (Needed HC) si no lo escribes en Plan del Día.', click_shift: 'Da clic en una columna de día / noche para abrir ese turno.',
+    },
+  };
+  const t = (k, vars) => {
+    let s = (T[CFG.lang] && T[CFG.lang][k]) || T.en[k] || k;
+    if (vars) Object.keys(vars).forEach(v => { s = s.replace('{' + v + '}', vars[v]); });
+    return s;
+  };
+  const pctCls = p => (p == null || isNaN(p)) ? 'na' : p >= CFG.green ? 'g' : p >= CFG.yellow ? 'y' : 'r';
+
+  /* =====================================================================
+   * 6. SHIFTS, BREAKS AND TIME BLOCKS
+   * ===================================================================== */
+  function shiftAt(type, date) {
+    const s = CFG.shifts[type]; const sm = hm2m(s.start); const base = sod(date);
+    const at = hhmm => { const m = hm2m(hhmm); const d = new Date(base); if (m < sm) d.setDate(d.getDate() + 1); d.setHours(Math.floor(m / 60), m % 60, 0, 0); return d; };
+    const span = ([a, b]) => { const x = at(a); let y = at(b); if (y <= x) y = new Date(y.getTime() + 864e5); return [x, y]; };
+    const start = at(s.start), end = at(s.end);
+    return {
+      type, date: base, start, end, breaks: (s.breaks || []).map(span),
+      blocks: (s.blocks || []).map((b, i) => { const [x, y] = span(b); return { i, label: b[0] + '–' + b[1], start: x, end: y }; }),
+      key: (type === 'day' ? 'D' : 'N') + '_' + iso(base),
+    };
+  }
+  function autoShift(now) {
+    now = now || new Date();
+    const m = now.getHours() * 60 + now.getMinutes();
+    const ns = hm2m(CFG.shifts.night.start), ne = hm2m(CFG.shifts.night.end);
+    if (m >= ns) return shiftAt('night', sod(now));
+    if (m < ne) return shiftAt('night', addDays(sod(now), -1));
+    return shiftAt('day', sod(now));
+  }
+  function prevShiftOf(sh) { return sh.type === 'day' ? shiftAt('night', addDays(sh.date, -1)) : shiftAt('day', sh.date); }
+  const shiftLabel = sh => (sh.type === 'day' ? t('day') : t('night')) + ' · ' + iso(sh.date) + ' · ' + hm(sh.start) + '–' + hm(sh.end);
+  function workHours(sh, a, b) {
+    const s = Math.max(+a, +sh.start), e = Math.min(+b, +sh.end); if (e <= s) return 0;
+    let br = 0; sh.breaks.forEach(([x, y]) => { const i = Math.max(s, +x), f = Math.min(e, +y); if (f > i) br += f - i; });
+    return (e - s - br) / 36e5;
+  }
+  function currentBlock(sh) { const n = Date.now(); return sh.blocks.find(b => n >= +b.start && n < +b.end) || null; }
+  // Pace vs plan (from OB FCLM Report ptAvance)
+  function pace(plan, actual, sh, uph) {
+    if (!plan || plan <= 0) return null;
+    actual = actual || 0;
+    const tot = workHours(sh, sh.start, sh.end), tr = workHours(sh, sh.start, new Date(Math.min(Date.now(), +sh.end))), rest = Math.max(0, tot - tr);
+    const expected = tot > 0 ? plan * tr / tot : 0, remaining = Math.max(0, plan - actual);
+    return { expected, delta: actual - expected, pct: actual / plan * 100, pctExp: expected > 0 ? actual / expected * 100 : null,
+      req: rest > 0 ? remaining / rest : null, planRate: tot > 0 ? plan / tot : null,
+      hc: (uph > 0 && rest > 0) ? Math.max(0, Math.ceil(remaining / (uph * rest))) : null, rest, tr, tot };
+  }
+
+  /* =====================================================================
+   * 7. NETWORK + DATA SOURCE HEALTH
+   * ===================================================================== */
+  function http(url, o) {
+    o = o || {};
+    const same = (() => { try { return new URL(url, location.href).origin === location.origin; } catch (e) { return false; } })();
+    if (same && !o.forceGM) {
+      return fetch(url, { method: o.method || 'GET', headers: o.headers || {}, body: o.body || null, credentials: 'include', cache: 'no-store' })
+        .then(async r => ({ status: r.status, text: await r.text(), url: r.url }));
+    }
+    return new Promise((resolve, reject) => {
+      GM_xmlhttpRequest({
+        method: o.method || 'GET', url, headers: o.headers || {}, data: o.body || null, timeout: o.timeout || 30000,
+        anonymous: false, withCredentials: true,
+        onload: r => resolve({ status: r.status, text: r.responseText || '', url: r.finalUrl || url }),
+        onerror: () => reject(new Error('Network error')), ontimeout: () => reject(new Error('Timeout')),
+      });
+    });
+  }
+  async function getText(url, tries) {
+    tries = tries || 3;
+    for (let i = 1; ; i++) {
+      try {
+        const r = await http(url + (url.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now());
+        if (/midway-auth|\/SSO\/redirect|federate/i.test(r.url || '')) throw new Error(t('err_login'));
+        if (r.status === 401 || r.status === 403) throw new Error('HTTP ' + r.status + ' — ' + t('err_login'));
+        if (r.status < 200 || r.status >= 300) throw new Error('HTTP ' + r.status);
+        return r.text;
+      } catch (e) {
+        if (i >= tries || /login|sesi/i.test(e.message)) throw e;
+        await sleep(1200 * i);
+      }
+    }
+  }
+  const SRC = store.get('src', {});
+  // v1.21: pprConfig without a target-rate column is optional — drop old saved errors, never count it as a failure
+  Object.keys(SRC).forEach(k => { if (/^pprcfg_/.test(k) && SRC[k] && !SRC[k].ok) delete SRC[k]; });
+  const OPTIONAL_SRC = k => /^(pprcfg_|proclist_)/.test(k);
+  function srcList() { return Object.entries(SRC).filter(([k, x]) => !(OPTIONAL_SRC(k) && !x.ok)).map(([, x]) => x); }
+  async function track(key, label, url, fn) {
+    const t0 = Date.now();
+    try { const v = await fn(); SRC[key] = { label, url, ok: true, ts: Date.now(), ms: Date.now() - t0, err: '' }; return v; }
+    catch (e) { SRC[key] = { label, url, ok: false, ts: Date.now(), ms: Date.now() - t0, err: String((e && e.message) || e) }; throw e; }
+    finally { store.set('src', SRC); }
+  }
+  // Shared cache: if another tab already loaded this in the last few minutes, reuse it
+  const MEM = {};
+  async function cached(key, maxAgeMs, fn, force) {
+    const c = MEM[key] || store.get('c_' + key, null);
+    if (c && (c.final || (!force && Date.now() - c.ts < maxAgeMs))) { MEM[key] = c; return c.data; }
+    const data = await fn();
+    const o = { ts: Date.now(), data };
+    MEM[key] = o; store.set('c_' + key, o);
+    return data;
+  }
+  function markFinal(key) { const c = MEM[key]; if (c) { c.final = true; store.set('c_' + key, c); } }
+  function cleanupCache() {  // drop cached data older than 3 days
+    const lim = Date.now() - 3 * 864e5;
+    store.keys().forEach(k => { if (k.indexOf('eosimg_') === 0) { const v = store.get(k, null); if (!v || v.ts < Date.now() - 7 * 864e5) store.del(k); return; } if (k.indexOf('c_') === 0) { const v = store.get(k, null); if (!v || v.ts < lim) store.del(k); } });
+  }
+  const maxAge = () => Math.max(1, CFG.refreshMin) * 60000 * 0.9;
+
+  /* =====================================================================
+   * 8. FCLM — URLS AND PARSERS (from OB FCLM Report 4.6 + Roster Dashboard 1.3.0)
+   * ===================================================================== */
+  const rangeQS = (a, b) => '&maxIntradayDays=1&spanType=Intraday&startDateIntraday=' + encodeURIComponent(ymd(a)) + '&startHourIntraday=' + a.getHours() +
+    '&startMinuteIntraday=' + a.getMinutes() + '&endDateIntraday=' + encodeURIComponent(ymd(b)) + '&endHourIntraday=' + b.getHours() + '&endMinuteIntraday=' + b.getMinutes();
+  const pprURL = (wh, a, b) => FCLM + '/reports/processPathRollup?reportFormat=HTML&warehouseId=' + wh + rangeQS(a, b) +
+    '&_adjustPlanHours=on&_hideEmptyLineItems=on&employmentType=AllEmployees';
+  const frURL = (wh, pid, a, b) => FCLM + '/reports/functionRollup?reportFormat=HTML&warehouseId=' + wh + '&processId=' + pid + rangeQS(a, b);
+
+  function dirOf(name, section) {
+    const s = (section || '').toLowerCase(), n = (name || '').toLowerCase();
+    if (/\bib\b|inbound/.test(n)) return 'ib';
+    if (/inbound/.test(s)) return 'ib';
+    if (/outbound|transfer out/.test(s)) return 'ob';
+    if (/receive|stow|transfer in|rsr|prep|decant|unload/.test(n)) return 'ib';
+    if (/sort|transfer out|^to |pick|pack|dock|ship|palletiz|rwc|\bda\b|outbound|load/.test(n)) return 'ob';
+    return 'other';
+  }
+  function rowNums(ct, name) {  // OB report extractRowData rule
+    const ignore = ['EACH', 'Case', 'Pallet', 'each', 'case', 'pallet', 'Package', 'RC Summary'];
+    let pct = null; const nums = [];
+    ct.forEach(x => { if (x.includes('%') && !x.includes('---')) { const v = parseFloat(x.replace('%', '').replace(/,/g, '')); if (!isNaN(v) && pct === null) pct = v; } });
+    ct.forEach(x => { if (x.includes('%') || ['---', '-', ''].includes(x)) return; if (x.toLowerCase() === name.toLowerCase()) return; if (ignore.includes(x)) return; const n = parseFloat(x.replace(/,/g, '')); if (!isNaN(n)) nums.push(n); });
+    return { nums, pct };
+  }
+  function rcRow(ct, name) {  // OB report extractRCSummaryRow: 1 vol · 2 hrs · 3 rate · 4 plan · 6 Δhrs
+    const unitIdx = ct.findIndex(x => ['EACH', 'Case', 'Pallet', 'Package'].includes(x));
+    const nums = [];
+    ct.forEach((x, i) => { if (unitIdx >= 0 && i <= unitIdx) return; if (x.toLowerCase() === name.toLowerCase()) return; if (x.includes('%') || ['---', '-', ''].includes(x)) return; const n = parseFloat(x.replace(/,/g, '')); if (!isNaN(n)) nums.push(n); });
+    if (nums.length >= 6) return { vol: nums[0], hours: nums[1], rate: nums[2], plan: nums[3], delta: nums[5], pct: nums[3] > 0 ? nums[2] / nums[3] * 100 : null };
+    const r = rowNums(ct, name);
+    if (r.nums.length >= 4) return { vol: r.nums[0], rate: r.nums[2], plan: r.nums[3], delta: r.nums.length >= 6 ? r.nums[5] : (r.nums[4] != null ? r.nums[4] : null), pct: r.pct != null ? r.pct : (r.nums[3] > 0 ? r.nums[2] / r.nums[3] * 100 : null) };
+    return null;
+  }
+  // normalized process name: "Each Receive - Total" → "eachreceive", "Manual Sort -Total" → "manualsort"
+  const normProc = n => String(n || '').toLowerCase().replace(/[-–—]\s*total\b|\btotal\b/g, '').replace(/[^a-z0-9]/g, '');
+  function parsePPR(html) {
+    const doc = parseHTML(html), items = {}; let section = '';
+    doc.querySelectorAll('tr').forEach(tr => {
+      tr.querySelectorAll('td,th').forEach(c => {
+        const cs = parseInt(c.getAttribute('colspan') || '0', 10), tx = clean(c.textContent);
+        if (cs > 2 && tx && tx.length < 40 && /inbound|outbound|summary|icqa|other|support|transfer|admin|hr/i.test(tx)) section = tx;
+      });
+      const nc = tr.querySelector('td.lineItemName'); if (!nc) return;
+      const a = nc.querySelector('a');
+      const name = a ? clean(a.textContent) : clean(String(nc.textContent).split('\n')[0]);
+      if (!name || items[name]) return;
+      let pid = null; if (a) { const m = /processId=(\d+)/.exec(a.getAttribute('href') || ''); if (m) pid = m[1]; }
+      const vals = []; tr.querySelectorAll('td.numeric, td.actualVolume').forEach(td => { const v = num(td.textContent); vals.push(v); });
+      const vv = vals.filter(v => v !== null);
+      const vc = tr.querySelector('td.actualVolume'), pc = tr.querySelector('td.actualProductivity');
+      const it = { name, pid: pid || KNOWN_PIDS[name] || null, section, dir: dirOf(name, section), vol: vc ? num(vc.textContent) : (vv[0] != null ? vv[0] : null),
+        uph: pc ? num(pc.textContent) : null, rate: null, plan: null, delta: null, pct: null, hours: null };
+      if (vv.length >= 7) { it.hours = vv[1]; it.rate = vv[2]; it.plan = vv[3]; it.delta = vv[5]; it.pct = vv[6]; }
+      else if (vv.length >= 4) { it.rate = vv[0]; it.plan = vv[1]; it.delta = vv[2]; it.pct = vv[3]; }
+      if (it.rate == null && it.uph != null) it.rate = it.uph;
+      if (NO_PLAN_PROCESSES.includes(name)) { it.plan = null; it.pct = null; it.delta = null; }
+      if ((it.pct == null || isNaN(it.pct)) && it.plan > 0 && it.rate != null) it.pct = it.rate / it.plan * 100;
+      items[name] = it;
+    });
+    // v1.23: rows without a link (most Inbound totals) take the processId of a linked row with the same name start
+    //        e.g. "Each Receive - Total" ← "Each Receive - Small". The Function Rollup process list fills the rest (pidFor).
+    const pfx = n => normProc(n), byPfx = {};
+    Object.values(items).forEach(it => { if (it.pid) { const k = pfx(it.name); if (k && !byPfx[k]) byPfx[k] = it.pid; } });
+    Object.values(items).forEach(it => { if (!it.pid) { const k = pfx(it.name); if (byPfx[k]) { it.pid = byPfx[k]; it.pidSrc = 'same name'; } } });
+    // fallback (exact cell match) for configured processes not found by class
+    const want = new Set(); Object.values(CFG.rates).forEach(n => { (n.ib || []).concat(n.ob || []).forEach(x => want.add(x)); });
+    doc.querySelectorAll('table tr').forEach(tr => {
+      const ct = [...tr.querySelectorAll('td,th')].map(c => clean(c.textContent));
+      want.forEach(p => {
+        if (items[p] || !ct.some(x => x.toLowerCase() === p.toLowerCase())) return;
+        const r = rowNums(ct, p); if (r.nums.length < 4) return;
+        const it = { name: p, pid: KNOWN_PIDS[p] || null, section: '', dir: dirOf(p, ''), vol: r.nums[0], rate: r.nums[2], plan: r.nums[3], delta: r.nums.length >= 6 ? r.nums[5] : null, pct: r.pct, hours: r.nums[1] };
+        if (it.pct == null && it.plan > 0) it.pct = it.rate / it.plan * 100;
+        if (NO_PLAN_PROCESSES.includes(p)) { it.plan = null; it.pct = null; it.delta = null; }
+        items[p] = it;
+      });
+    });
+    // RC Summary — DA (Outbound) and THROUGHPUT
+    const prod = {}; let inRC = false;
+    for (const row of doc.querySelectorAll('table tr')) {
+      const cells = row.querySelectorAll('td,th');
+      for (const cell of cells) {
+        const tx = clean(cell.textContent), cs = cell.getAttribute('colspan');
+        if (/^RC\s*Summary$/i.test(tx)) inRC = true;
+        if (inRC && cs && parseInt(cs, 10) > 2 && (/^FC\s*Summary$/i.test(tx) || /^Outbound$/i.test(tx) || /^ICQA$/i.test(tx) || /^Other$/i.test(tx))) inRC = false;
+      }
+      if (inRC && cells.length > 3) {
+        const ct = [...cells].map(c => clean(c.textContent));
+        ['DA', 'THROUGHPUT'].forEach(p => { if (!prod[p] && ct.some(x => x.toLowerCase() === p.toLowerCase())) { const d = rcRow(ct, p); if (d) prod[p] = d; } });
+      }
+    }
+    return { items, prod, n: Object.keys(items).length };
+  }
+  function findItem(items, name) {
+    if (!items) return null;
+    if (items[name]) return items[name];
+    const sq = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const q = sq(name);
+    const k = Object.keys(items).find(x => sq(x) === q);
+    return k ? items[k] : null;
+  }
+
+  // Function Rollup: Total row (OB report rule) + cases (Plan del turno rule) + every associate row
+  function parseFR(html) {
+    const doc = parseHTML(html), rows = [...doc.querySelectorAll('tr')];
+    let total = null;
+    const totalFrom = tr => {
+      const cells = [...tr.querySelectorAll('td,th')], ct = cells.map(c => clean(c.textContent));
+      const nums = [], cols = [];
+      cells.forEach((c, i) => { const x = ct[i]; if (x === 'Total' || x === '' || x === '---') return; if (/[a-zA-Z]{3,}/.test(x) && !/^\d/.test(x)) return; const n = parseFloat(x.replace(/,/g, '')); if (!isNaN(n)) { nums.push(n); cols.push(c.getAttribute('data-column')); } });
+      return { nums, cols };
+    };
+    for (const tr of rows) {
+      const ct = [...tr.querySelectorAll('td,th')].map(c => clean(c.textContent));
+      if (!ct.some(x => x === 'Total')) continue;
+      if (ct.join(' ').toLowerCase().includes('grand total')) continue;
+      total = totalFrom(tr); break;
+    }
+    const tAll = doc.querySelector('tr.total.empl-all');
+    // cases (ptParseFR)
+    let cases = { vol: 0, uph: 0 };
+    if (tAll) {
+      const cc = tAll.querySelector('td[data-column="21"]'), cu = tAll.querySelector('td[data-column="22"]');
+      const v = cc ? num(cc.textContent) : null, u = cu ? num(cu.textContent) : null;
+      if (v > 0) cases = { vol: v, uph: u || 0 };
+      else {
+        const c = tAll.querySelectorAll('td');
+        if (c.length >= 7) {
+          const cv = num(c[5].textContent), cuph = num(c[6].textContent), ev = num(c[3].textContent), euph = num(c[4].textContent);
+          if (cv > 0) cases = { vol: cv, uph: cuph || 0 }; else if (ev > 0) cases = { vol: ev, uph: euph || 0 };
+        }
+      }
+    }
+    const ref = tAll ? totalFrom(tAll) : total;
+    // associates
+    const emps = {};
+    rows.forEach(tr => {
+      if (tr.classList.contains('total')) return;
+      const cells = [...tr.querySelectorAll('td')]; if (cells.length < 2) return;
+      const ct = cells.map(c => clean(c.textContent));
+      if (ct.some(x => /^(grand )?total$/i.test(x))) return;
+      let id = null; const a = tr.querySelector('a[href*="mployeeId="]');
+      if (a) { const m = /mployeeId=([^&#]+)/.exec(a.getAttribute('href') || ''); if (m) id = decodeURIComponent(m[1]); }
+      if (!id) { const k = ct.findIndex(x => /^\d{6,12}$/.test(x)); if (k >= 0) id = ct[k]; }
+      if (!id) return;
+      const name = ct.find(x => /[A-Za-zÀ-ÿ]{2,}\s*,\s*[A-Za-zÀ-ÿ]/.test(x)) || ((a && /[a-z]{2}/i.test(a.textContent)) ? clean(a.textContent) : '');
+      let nums;
+      if (ref && ref.cols.length && ref.cols.every(Boolean) && cells.some(c => c.hasAttribute('data-column'))) {
+        nums = ref.cols.map(col => { const c = tr.querySelector('td[data-column="' + col + '"]'); return c ? num(c.textContent) : null; });
+      } else {
+        const all = [];
+        cells.forEach((c, i) => { const x = ct[i]; if (x === id || x === '') return; if (/[a-zA-Z]{3,}/.test(x) && !/^\d/.test(x)) return; const n = parseFloat(x.replace(/,/g, '')); if (!isNaN(n)) all.push(n); });
+        nums = ref ? all.slice(-ref.nums.length) : all;
+      }
+      const e = emps[id] || (emps[id] = { id, name, hours: 0, jobs: 0, units: 0, rows: 0, jph: null, uph: null });
+      if (!e.name && name) e.name = name;
+      e.hours += nums[0] || 0; e.jobs += nums[1] || 0; e.units += nums[3] || 0; e.rows++;
+      if (e.rows === 1) { e.jph = nums[2]; e.uph = nums[4]; } else { e.jph = null; e.uph = null; }
+    });
+    const list = Object.values(emps).map(e => {
+      const h = e.hours;
+      return { id: e.id, name: e.name, hours: Math.round(h * 100) / 100, jobs: e.jobs, units: e.units,
+        jph: e.jph != null ? e.jph : (h > 0 ? e.jobs / h : 0), uph: e.uph != null ? e.uph : (h > 0 ? e.units / h : 0) };
+    });
+    return { total: total ? total.nums : null, cases, emps: list, rowsSeen: rows.length };
+  }
+
+  /* =====================================================================
+   * 9. LOADERS
+   * ===================================================================== */
+  const DATA = { cfgT: {}, rosterQ: null, ppr: {}, fr: {}, roster: null, att: null, top: {}, now: {}, hr: {}, stg: null, cpt: null, sh: null };
+
+  // a shift that ended more than 45 min ago does not change any more: keep its data for good (instant when you come back to it)
+  const finalIfPast = (key, sh) => { if (Date.now() > +sh.end + 45 * 60000) markFinal(key); };
+  function loadPPR(wh, sh, force) {
+    const url = pprURL(wh, sh.start, sh.end), key = 'ppr_' + wh + '_' + sh.key;
+    return cached(key, maxAge(), () => track('ppr_' + wh, 'FCLM Process Path Rollup ' + wh, url, async () => {
+      const r = parsePPR(await getText(url)); if (!r.n) throw new Error('PPR empty (no process rows found)'); return r;
+    }), force).then(d => { finalIfPast(key, sh); return d; });
+  }
+  function loadFR(wh, pid, sh, force) {
+    const url = frURL(wh, pid, sh.start, sh.end), key = 'fr_' + wh + '_' + pid + '_' + sh.key;
+    return cached(key, maxAge(), () => track('fr_' + wh + '_' + pid, 'FCLM Function Rollup ' + wh + ' ' + pid, url, async () => {
+      const r = parseFR(await getText(url)); return { total: r.total, cases: r.cases };
+    }), force).then(d => { finalIfPast(key, sh); return d; });
+  }
+  async function loadFRAll(sh, force, ok) {
+    const set = {};
+    CFG.jph.concat(CFG.density).forEach(j => { set[j.wh + '|' + j.pid] = 1; });
+    CFG.flows.filter(f => f.pid).forEach(f => { set[f.wh + '|' + f.pid] = 1; });
+    await pool(Object.keys(set), 6, async k => { const [wh, pid] = k.split('|'); const d = await loadFR(wh, pid, sh, force); if (!ok || ok()) DATA.fr[k] = d; });
+  }
+
+  // ---- Roster + attendance (FCLM Roster Dashboard 1.3.0) ----
+  function loadRoster(wh, force) {
+    const q = new URLSearchParams({ reportFormat: 'HTML', warehouseId: wh, employeeStatusActive: 'true', _employeeStatusActive: 'on', _employeeStatusLeaveOfAbsence: 'on', _employeeStatusExempt: 'on',
+      employeeTypeAmzn: 'true', _employeeTypeAmzn: 'on', employeeTypeTemp: 'true', _employeeTypeTemp: 'on', employeeType3Pty: 'true', _employeeType3Pty: 'on' });
+    ['Photo', 'Employee ID', 'User ID', 'Employee Name', 'Badge Barcode ID', 'Department ID', 'Employment Start Date', 'Employment Type', 'Employee Status', 'Manager Name', 'Temp Agency Code', 'Shift Pattern', 'Job Title'].forEach(c => q.append(c, c));
+    q.append('hideColumns', 'Management Area ID,Badge RFID,Exempt'); q.append('submit', 'true');
+    const url = FCLM + '/employee/employeeRoster?' + q.toString();
+    return cached('rost2_' + wh, 12 * 36e5, () => track('roster_' + wh, 'FCLM Employee Roster ' + wh, url, async () => {
+      const doc = parseHTML(await getText(url));
+      const tb = doc.querySelector('table.employeeList');
+      if (!tb || !tb.tHead) throw new Error('Employee Roster table not found — ' + t('err_login'));
+      const heads = [...tb.tHead.rows[0].cells].map(c => clean(c.textContent)); const ix = n => heads.indexOf(n);
+      const I = { id: ix('Employee ID'), login: ix('User ID'), name: ix('Employee Name'), badge: ix('Badge Barcode ID'), start: ix('Employment Start Date'),
+        type: ix('Employment Type'), mgr: ix('Manager Name'), job: ix('Job Title'), shift: ix('Shift Pattern'), dept: ix('Department ID'),
+        mlg: ['Manager Login', 'Manager User ID', 'Manager Alias', 'Manager Login ID'].map(ix).find(k => k >= 0), mid: ['Manager Employee ID', 'Manager ID', 'Manager Emp ID'].map(ix).find(k => k >= 0),
+        photo: ix('Photo'), status: ix('Employee Status'), agency: ix('Temp Agency Code') };
+      if (I.mlg == null) I.mlg = -1; if (I.mid == null) I.mid = -1;
+      const list = [];
+      for (const tr of tb.tBodies[0].rows) {
+        const c = k => (I[k] >= 0 && tr.cells[I[k]]) ? clean(tr.cells[I[k]].textContent) : '';
+        const id = c('id'); if (!id) continue;
+        let photo = ''; if (I.photo >= 0 && tr.cells[I.photo]) { const im = tr.cells[I.photo].querySelector('img'); const s = im && (im.getAttribute('src') || im.getAttribute('data-src')); if (s) { try { photo = new URL(s, FCLM + '/employee/').href; } catch (e) {} } }
+        list.push({ photo, status: c('status'), agency: c('agency'), id, login: c('login'), name: c('name'), badge: c('badge'), start: c('start'), type: c('type'), mgr: c('mgr'), job: c('job'), shift: c('shift'), dept: c('dept'), mgrLogin: c('mlg'), mgrId: c('mid') });
+      }
+      if (!list.length) throw new Error('Roster returned empty');
+      return list;
+    }), force);
+  }
+  function loadAttendance(wh, sh, force) {
+    const a = new Date(+sh.start - 90 * 60000), b = new Date(+sh.end + 90 * 60000);
+    const q = new URLSearchParams({ reportFormat: 'CSV', warehouseId: wh, spanType: 'Intraday', startDateDay: ymd(a), maxIntradayDays: '30',
+      startDateIntraday: ymd(a), startHourIntraday: String(a.getHours()), startMinuteIntraday: String(a.getMinutes()),
+      endDateIntraday: ymd(b), endHourIntraday: String(b.getHours()), endMinuteIntraday: String(b.getMinutes()) });
+    const url = FCLM + '/reports/employeeAttendance?' + q.toString();
+    const akey = 'att_' + wh + '_' + sh.key;
+    return cached(akey, Math.min(maxAge(), 3 * 60000), () => track('att_' + wh, 'FCLM Employee Attendance ' + wh, url, async () => {
+      const txt = await getText(url);
+      if (/^\s*</.test(txt)) throw new Error('Attendance did not return CSV — ' + t('err_login'));
+      const rows = parseCSV(txt); const h = (rows.shift() || []).map(x => x.trim().toLowerCase());
+      const I = { id: h.indexOf('employee id'), name: h.indexOf('employee name'), mgr: h.indexOf('manager'), shift: h.indexOf('shift'), type: h.indexOf('punch type'), time: h.indexOf('punch time') };
+      if (I.id < 0 || I.time < 0 || I.type < 0) throw new Error('Unexpected CSV format: ' + h.join(' | '));
+      const out = [];
+      rows.forEach(r => { const tm = parsePunch(r[I.time] || ''); if (!tm) return; out.push([r[I.id], r[I.name] || '', r[I.mgr] || '', r[I.shift] || '', /^\s*in/i.test(r[I.type]) ? 'In' : 'Out', tm.getTime()]); });
+      return out;
+    }), force).then(d => { finalIfPast(akey, sh); return d; });
+  }
+
+  // ---- Top performers per time block ----
+  function topProcs(wh) {
+    if (UI.topAll && DATA.ppr[wh]) { const all = Object.values(DATA.ppr[wh].items).filter(i => (i.dir === 'ib' || i.dir === 'ob') && !/^(ib|ob) total$/i.test(i.name) && !!pidFor(wh, i.name)).map(i => ({ n: i.name, dir: i.dir }));
+      const c = CFG.top[wh] || {}; [].concat((c.ib || []).map(n => ({ n, dir: 'ib' })), (c.ob || []).map(n => ({ n, dir: 'ob' }))).forEach(x => { if (pidFor(wh, x.n) && !all.some(a => a.n === x.n)) all.push(x); });
+      if (all.length) return all; }
+    const c = CFG.top[wh] || { ib: [], ob: [] }; return [].concat((c.ib || []).map(n => ({ n, dir: 'ib' })), (c.ob || []).map(n => ({ n, dir: 'ob' }))); }
+  function pidFor(wh, name) {
+    const man = ((CFG.pids || {})[wh] || {})[name]; if (man) return String(man).trim();          // typed in Settings → wins
+    const it = findItem((DATA.ppr[wh] || {}).items, name); if (it && it.pid) return it.pid;
+    if (KNOWN_PIDS[name]) return KNOWN_PIDS[name];
+    const pl = (DATA.procList || {})[wh]; if (pl) { const k = normProc(name); if (pl[k]) return pl[k]; }
+    return null;
+  }
+  // list of every process in the Function Rollup dropdown: { normalizedName: processId }
+  function loadProcList(wh, force) {
+    const url = FCLM + '/reports/functionRollup?reportFormat=HTML&warehouseId=' + wh;
+    return cached('proclist_' + wh, 7 * 864e5, () => track('proclist_' + wh, 'FCLM Function Rollup process list ' + wh, url, async () => {
+      const doc = parseHTML(await getText(url, 2)), out = {}, raw = [];
+      doc.querySelectorAll('select').forEach(sel => {
+        if (!/process/i.test((sel.name || '') + ' ' + (sel.id || ''))) return;
+        [...sel.options].forEach(o => { const v = clean(o.value); if (!/^\d{6,}$/.test(v)) return; const nm = clean(o.text).replace(/^\d{5,}\s*[-–:]?\s*/, ''); const k = normProc(nm); if (k && !out[k]) { out[k] = v; raw.push(nm + ' = ' + v); } });
+      });
+      doc.querySelectorAll('a[href*="processId="]').forEach(a => { const m = /processId=(\d+)/.exec(a.getAttribute('href') || ''); const k = normProc(a.textContent); if (m && k && !out[k]) { out[k] = m[1]; raw.push(clean(a.textContent) + ' = ' + m[1]); } });
+      if (!Object.keys(out).length) throw new Error('process list not found on Function Rollup page');
+      out.__raw = raw; return out;
+    }), force);
+  }
+  function missingPids(wh) { const c = CFG.top[wh] || {}; return [].concat(c.ib || [], c.ob || []).filter(n => !pidFor(wh, n)); }   // only the processes you track
+  async function loadTopBlock(wh, sh, blk, force) {
+    if (+blk.start > Date.now()) return null;
+    const key = 'top4_' + wh + '_' + sh.key + '_' + blk.i + (UI.topAll ? '_all' : '');
+    const procs = topProcs(wh);
+    const data = await cached(key, maxAge(), async () => {
+      const out = {};
+      await pool(procs, 6, async p => {
+        const pid = pidFor(wh, p.n); if (!pid) return;   // no ID = skip (listed in the small ⚠ box instead)
+        const url = frURL(wh, pid, blk.start, blk.end);
+        try {
+          const r = await track('top_' + wh + '_' + pid, 'FCLM Function Rollup (associates) ' + wh + ' ' + dn(p.n), url, async () => parseFR(await getText(url, 2)));
+          out[p.n] = { dir: p.dir, pid, emps: r.emps, rows: r.rowsSeen, total: r.total };
+        } catch (e) { out[p.n] = { dir: p.dir, pid, err: e.message, emps: [] }; }
+      });
+      return out;
+    }, force);
+    if (Date.now() > +blk.end + 10 * 60000) markFinal(key);
+    return data;
+  }
+  async function loadTopAll(wh, sh, force, ok) {
+    if (missingPids(wh).length) { try { DATA.procList = DATA.procList || {}; DATA.procList[wh] = await loadProcList(wh, false); } catch (e) { console.warn('[TLC1 CC] process list', e.message); } }
+    const res = await Promise.all(sh.blocks.map(b => loadTopBlock(wh, sh, b, force).catch(() => null)));
+    if (ok && !ok()) return;
+    DATA.top[wh] = DATA.top[wh] || {}; sh.blocks.forEach((b, k) => { DATA.top[wh][b.i] = res[k]; });
+  }
+
+
+  // ---- Where each associate is NOW: Function Rollup of the last 60 minutes, process with most hours wins ----
+  function nowRange(sh) {
+    const end = new Date(Math.min(Date.now(), +sh.end)), start = new Date(Math.max(+sh.start, +end - 60 * 60000));
+    return [start, end];
+  }
+  async function loadNow(wh, sh, force) {
+    const [start, end] = nowRange(sh); if (end <= start) return { map: {}, from: +start, to: +end };
+    const procs = topProcs(wh);
+    return cached('now2_' + wh + '_' + sh.key + '_' + (UI.topAll ? 'all' : 'cfg'), maxAge(), async () => {
+      const map = {}; let ok = 0, err = '';
+      await pool(procs, 4, async p => {
+        const pid = pidFor(wh, p.n); if (!pid) return;
+        try {
+          const r = parseFR(await getText(frURL(wh, pid, start, end), 2)); ok++;
+          r.emps.forEach(e => { if (e.hours > 0 && (!map[e.id] || e.hours > map[e.id].hours)) map[e.id] = { proc: dn(p.n), name: p.n, dir: p.dir, hours: e.hours, pid }; });
+        } catch (e) { err = e.message; }
+      });
+      SRC['now_' + wh] = { label: 'FCLM Function Rollup — last 60 min (where associates are) ' + wh, url: FCLM + '/reports/functionRollup?warehouseId=' + wh, ok: ok > 0 || !procs.length, ts: Date.now(), ms: 0, err: ok ? '' : err };
+      store.set('src', SRC);
+      return { map, from: +start, to: +end };
+    }, force);
+  }
+
+  // ---- Hourly PPR for the Flow charts. Finished hours are saved for good, so only the current hour is re-read ----
+  function hourSlots(sh) {
+    const out = [], now = Date.now(), last = Math.min(now, +sh.end);
+    for (let s = +sh.start, i = 0; s < last; s += 36e5, i++) {
+      const fullEnd = Math.min(s + 36e5, +sh.end);
+      out.push({ i, start: new Date(s), fullEnd: new Date(fullEnd), endQ: new Date(Math.min(fullEnd, now)) });
+    }
+    return out;
+  }
+  function trackedNames(wh) {
+    const s = new Set(); const r = CFG.rates[wh] || {};
+    (r.ib || []).concat(r.ob || []).forEach(n => s.add(n));
+    CFG.flows.filter(f => f.wh === wh && f.find).forEach(f => f.find.forEach(x => s.add(x[0])));
+    return [...s];
+  }
+  async function loadHourly(wh, sh, force) {
+    const names = trackedNames(wh), out = [];
+    await pool(hourSlots(sh), 3, async sl => {
+      const key = 'hr_' + wh + '_' + sh.key + '_' + sl.i, url = pprURL(wh, sl.start, sl.endQ);
+      try {
+        const d = await cached(key, maxAge(), async () => {
+          const r = parsePPR(await getText(url, 2)), items = {};
+          names.forEach(n => { const it = findItem(r.items, n); if (it) items[n] = { vol: it.vol, rate: it.rate, plan: it.plan, pct: it.pct }; });
+          const prod = {}; Object.keys(r.prod || {}).forEach(k => { prod[k] = { pct: r.prod[k].pct, rate: r.prod[k].rate, plan: r.prod[k].plan }; });
+          SRC['hr_' + wh] = { label: 'FCLM PPR hourly (Flow charts) ' + wh, url, ok: true, ts: Date.now(), ms: 0, err: '' };
+          return { items, prod, end: +sl.endQ };
+        }, force);
+        const c = MEM[key]; if (c && c.ts > +sl.fullEnd + 10 * 60000) markFinal(key);
+        out[sl.i] = Object.assign({ start: +sl.start, fullEnd: +sl.fullEnd }, d);
+      } catch (e) { SRC['hr_' + wh] = { label: 'FCLM PPR hourly (Flow charts) ' + wh, url, ok: false, ts: Date.now(), ms: 0, err: e.message }; }
+    });
+    store.set('src', SRC);
+    return out;
+  }
+
+  // ---- OB stages via tantei (OB FCLM Report "OB Stages") ----
+  const STG_TANTEI = 'https://trans-logistics.amazon.com/sortcenter/tantei';
+  const STG_GRAPHQL = 'https://trans-logistics.amazon.com/sortcenter/tantei/graphql';
+  const STG_QUERY = 'query ($queryInput: [SearchTermInput!]!) { searchEntities(searchTerms: $queryInput) { searchTerm { nodeId searchId } summary { ... on ContainerSummary { containerLabel childrenCountDetails { childrenCount hasMoreChildren } } } } }';
+  let stgToken = null;
+  async function stgFetchToken() {
+    const r = await http(STG_TANTEI + '?nodeId=TLC1', { forceGM: true });
+    const m = r.text.match(/name=['"]__token_['"]\s+value=['"]([^'"]+)['"]/) || r.text.match(/value=['"]([^'"]+)['"]\s+name=['"]__token_['"]/);
+    if (!m) throw new Error('tantei token not found — ' + t('err_login'));
+    stgToken = m[1]; return stgToken;
+  }
+  async function stgQueryNode(node) {
+    const input = (CFG.stg[node] || []).map(d => ({ nodeId: node, searchId: 'STG-' + d, searchIdType: 'UNKNOWN' }));
+    for (let i = 0; i < 2; i++) {
+      if (!stgToken) await stgFetchToken();
+      const r = await http(STG_GRAPHQL, { method: 'POST', forceGM: true, headers: { 'Content-Type': 'application/json', 'anti-csrftoken-a2z': stgToken }, body: JSON.stringify({ query: STG_QUERY, variables: { queryInput: input } }) });
+      if (r.status === 401 || r.status === 403) { stgToken = null; continue; }
+      if (r.status < 200 || r.status >= 300) throw new Error('HTTP ' + r.status + ' ' + node);
+      const j = JSON.parse(r.text), out = {};
+      if (!j.data || !j.data.searchEntities) throw new Error('Empty response ' + node);
+      j.data.searchEntities.forEach(e => { if (e.searchTerm && e.summary && e.summary.childrenCountDetails) out[e.searchTerm.searchId.replace('STG-', '')] = e.summary.childrenCountDetails.childrenCount || 0; });
+      return out;
+    }
+    throw new Error('Token rejected ' + node);
+  }
+  function loadSTG(force) {
+    return cached('stg', maxAge(), () => track('stg', 'Tantei OB stages (STG)', STG_TANTEI + '?nodeId=TLC1', async () => {
+      const res = {};
+      for (const n of ['TLC1', 'QYY7']) { const o = await stgQueryNode(n); (CFG.stg[n] || []).forEach(d => { res[d] = res[d] || {}; res[d][n] = o[d] != null ? o[d] : 0; }); }
+      return res;
+    }), force);
+  }
+
+  // ---- QYY7 CPT monitor (Rodeo CPT Monitor 4.1 / 4.1.2) ----
+  const RODEO_BASE = 'https://rodeo-iad.amazon.com';
+  const RODEO_EXSD = RODEO_BASE + '/QYY7/ExSD?yAxis=PROCESS_PATH&zAxis=WORK_POOL&shipmentTypes=TRANSSHIPMENTS&exSDRange.quickRange=ALL&exSDRange.dailyStart=00%3A00&exSDRange.dailyEnd=00%3A00&giftOption=ALL&fulfillmentServiceClass=ALL&fracs=ALL&isEulerExSDMiss=ALL&isEulerPromiseMiss=ALL&isEulerUpgraded=ALL&isReactiveTransfer=ALL&_workPool=on&workPool=ReadyToPick&workPool=ReadyToPickHardCapped&workPool=ReadyToPickUnconstrained&workPool=PickingNotYetPicked&workPool=PickingNotYetPickedPrioritized&workPool=PickingNotYetPickedNotPrioritized&workPool=PickingNotYetPickedHardCapped&workPool=CrossdockNotYetPicked&_workPool=on&workPool=PickingPicked&workPool=PickingPickedInProgress&workPool=PickingPickedInTransit&workPool=PickingPickedRouting&workPool=PickingPickedAtDestination&workPool=Inducted&workPool=RebinBuffered&workPool=Sorted&workPool=GiftWrap&workPool=Packing&workPool=Scanned&workPool=ProblemSolving&workPool=ProcessPartial&workPool=SoftwareException&workPool=Crossdock&workPool=PreSort&workPool=TransshipSorted&workPool=Palletized&_workPool=on&workPool=ManifestPending&workPool=ManifestPendingVerification&workPool=Manifested&workPool=Loaded&workPool=TransshipManifested&_workPool=on&processPath=&minPickPriority=MIN_PRIORITY&shipMethod=&shipOption=&sortCode=&fnSku=';
+  const PICK_API = 'https://picking-console.na.picking.aft.a2z.com/api/fcs/QYY7/workforce';
+  function extractFC(pp) { const r = /Reactive/i.test(pp); const m = pp.match(/PPTrans([A-Z]{2,4}\d)/i); const fc = m ? m[1] : pp.replace(/PPTrans/i, '').replace(/Reactive/i, '').trim(); return r ? fc + ' (R)' : fc; }
+  const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  function parseHeaderDate(str) {
+    const m = str.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\s+(\d{1,2}):(\d{2})/i); if (!m) return null;
+    return new Date(new Date().getFullYear(), MONTHS[m[1].toLowerCase()], parseInt(m[2], 10), parseInt(m[3], 10), parseInt(m[4], 10), 0);
+  }
+  function rodeoSections(doc) {
+    const result = {}, wp = ['ReadyToPick', 'CrossdockNotYetPicked', 'PickingNotYetPicked', 'PickingPicked', 'Palletized', 'Crossdock', 'Loaded', 'Scanned', 'Inducted', 'Sorted', 'Packing', 'TransshipSorted', 'PreSort', 'ProblemSolving'];
+    const labels = [];
+    doc.querySelectorAll('*').forEach(el => {
+      if (['TABLE', 'TR', 'TD', 'TBODY'].includes(el.tagName) || el.children.length > 10) return;
+      const tx = clean(el.textContent);
+      for (const w of wp) { if (tx === w || tx === w + ' +' || tx.indexOf(w) === 0) { labels.push({ name: w, node: el }); break; } }
+    });
+    const seen = {}, uniq = []; labels.forEach(l => { if (!seen[l.name]) { seen[l.name] = 1; uniq.push(l); } });
+    [...doc.querySelectorAll('table')].filter(tb => tb.querySelectorAll('td').length > 0).forEach(tb => {
+      let best = null;
+      uniq.forEach(l => { if (l.node.compareDocumentPosition(tb) & Node.DOCUMENT_POSITION_FOLLOWING) { if (!best || (best.node.compareDocumentPosition(l.node) & Node.DOCUMENT_POSITION_FOLLOWING)) best = l; } });
+      if (best) (result[best.name] = result[best.name] || []).push(tb);
+    });
+    return result;
+  }
+  function rodeoTable(tb) {
+    const entries = [], totals = {}, rows = [...tb.querySelectorAll('tr')]; if (rows.length < 2) return { entries, totals };
+    const cols = []; let n = 0;
+    [...rows[0].querySelectorAll('th')].forEach((c, i) => { const tx = clean(c.textContent); if (i <= 1 || tx === 'Total' || !tx) { cols[i] = null; return; } const d = parseHeaderDate(tx); cols[i] = d ? { date: d, label: tx } : null; if (d) n++; });
+    if (!n) return { entries, totals };
+    for (let r = 1; r < rows.length; r++) {
+      const th = rows[r].querySelector('th'), tds = [...rows[r].querySelectorAll('td')]; if (!th || !tds.length) continue;
+      const pp = clean(th.textContent); if (pp.indexOf('PPTrans') !== 0) continue;
+      const dest = extractFC(pp); totals[dest] = (totals[dest] || 0) + (parseInt(clean(tds[0].textContent).replace(/,/g, ''), 10) || 0);
+      for (let i = 1; i < tds.length; i++) {
+        const col = cols[i + 1]; if (!col) continue;
+        const u = parseInt(clean(tds[i].textContent).replace(/,/g, ''), 10) || 0;
+        if (u > 0) entries.push({ dest, pp, cpt: col.date.getTime(), label: col.label, units: u, reactive: /Reactive/i.test(pp) });
+      }
+    }
+    return { entries, totals };
+  }
+  function dedup(list) { const d = {}; list.forEach(e => { const k = e.dest + '_' + e.cpt; if (d[k]) { if (e.units > d[k].units) d[k].units = e.units; } else d[k] = Object.assign({}, e); }); return d; }
+  async function fetchCSX(pp, cpt, wpool) {
+    const site = 360, browser = new Date(cpt).getTimezoneOffset(); const ms = cpt - (browser - site) * 60000;
+    const url = RODEO_BASE + '/QYY7/ItemList?WorkPool=' + (wpool || 'PickingNotYetPicked') + '&ProcessPath=' + pp + '&ExSDRange.RangeStartMillis=' + (ms - 1) + '&ExSDRange.RangeEndMillis=' + (ms + 60000) + '&shipmentType=TRANSSHIPMENTS';
+    try {
+      const doc = parseHTML((await http(url)).text); const body = doc.body ? doc.body.textContent : '';
+      const m = body.match(/of\s+([\d,]+)\s+result/i) || body.match(/Showing\s+\d+\s*[-\u2013]\s*\d+\s+of\s+([\d,]+)/i) || body.match(/([\d,]+)\s+result/i);
+      if (m) return parseInt(m[m.length - 1].replace(/,/g, ''), 10) || 0;
+      for (const tb of doc.querySelectorAll('table')) { const rr = tb.querySelectorAll('tr'); if (rr.length > 2) return rr.length - 1; }
+      return 0;
+    } catch (e) { return 0; }
+  }
+  function loadCPT(force, withCsx) {
+    return cached('cpt5' + (withCsx ? 'x' : ''), Math.min(maxAge(), 2 * 60000), () => track('cpt', 'Rodeo ExSD QYY7 (CPT)', RODEO_EXSD, async () => {
+      const doc = parseHTML(await getText(RODEO_EXSD, 2));
+      const sec = rodeoSections(doc); const raw = { r: [], p: [], k: [], pl: [], l: [] };
+      (sec.ReadyToPick || []).forEach(tb => { raw.r = raw.r.concat(rodeoTable(tb).entries); });
+      (sec.PickingNotYetPicked || []).forEach(tb => { raw.p = raw.p.concat(rodeoTable(tb).entries); });
+      (sec.PickingPicked || []).forEach(tb => { raw.k = raw.k.concat(rodeoTable(tb).entries); });
+      (sec.Palletized || []).forEach(tb => { raw.pl = raw.pl.concat(rodeoTable(tb).entries); });
+      (sec.Loaded || []).forEach(tb => { raw.l = raw.l.concat(rodeoTable(tb).entries); });
+      // pending = ReadyToPick + PickingNotYetPicked (each pool de-duplicated on its own, then added)
+      const RT = dedup(raw.r), NY = dedup(raw.p), K = dedup(raw.k), PL = dedup(raw.pl), L = dedup(raw.l), P = {};
+      new Set(Object.keys(RT).concat(Object.keys(NY))).forEach(k => { const a = RT[k], b = NY[k], base = Object.assign({}, b || a);
+        base.rtp = a ? a.units : 0; base.nyp = b ? b.units : 0; base.units = base.rtp + base.nyp; base.ppR = a ? a.pp : ''; base.ppN = b ? b.pp : ''; P[k] = base; });
+      const pools = { ReadyToPick: (sec.ReadyToPick || []).length, PickingNotYetPicked: (sec.PickingNotYetPicked || []).length, PickingPicked: (sec.PickingPicked || []).length, Palletized: (sec.Palletized || []).length, Loaded: (sec.Loaded || []).length };
+      const units = o => { const r = {}; Object.keys(o).forEach(k => { r[k] = o[k].units; }); return r; };
+      const meta = {}; [RT, NY, K, PL, L].forEach(o => Object.keys(o).forEach(k => { if (!meta[k]) meta[k] = { dest: o[k].dest, cpt: o[k].cpt, label: o[k].label, reactive: o[k].reactive }; }));
+      const entries = Object.values(P).sort((a, b) => a.cpt === b.cpt ? (b.reactive - a.reactive) : a.cpt - b.cpt);
+      if (!entries.length && !/PPTrans/.test(doc.body ? doc.body.textContent : '')) throw new Error('Rodeo returned no PPTrans rows — ' + t('err_login'));
+      const csx = {};
+      if (withCsx) {
+        const lim = Date.now() + CFG.cpt.windowH * 36e5;
+        const todo = entries.filter(e => e.cpt > Date.now() && e.cpt <= lim);
+        await pool(todo, 3, async e => { let s = 0; if (e.nyp) s += await fetchCSX(e.ppN || e.pp, e.cpt, 'PickingNotYetPicked'); if (e.rtp) s += await fetchCSX(e.ppR || e.pp, e.cpt, 'ReadyToPick'); csx[e.dest + '_' + e.cpt] = s; });
+      }
+      let pickers = {}, pickTotal = 0, pickList = {}, pickKeys = '';
+      try {
+        const r = await http(PICK_API, { headers: { Accept: 'application/json' }, forceGM: true });
+        const raw = JSON.parse(r.text).pickerStatusList || [];
+        if (raw[0]) pickKeys = Object.keys(raw[0]).join(', ');
+        raw.forEach(p => {
+          if (!(p.active === true && p.processPath && p.processPath.indexOf('PPTrans') === 0)) return;
+          const d = extractFC(p.processPath).replace(' (R)', ''); pickers[d] = (pickers[d] || 0) + 1; pickTotal++;
+          const g = (...ks) => { for (const k of ks) { const v = p[k]; if (v != null && v !== '' && typeof v !== 'object') return String(v); } return ''; };
+          (pickList[d] = pickList[d] || []).push({
+            login: g('login', 'userLogin', 'employeeLogin', 'pickerLogin', 'associateLogin', 'alias', 'userId', 'user', 'pickerId', 'workerId'),
+            id: g('employeeId', 'personId', 'empId', 'badgeId', 'badge', 'employeeNumber'),
+            name: g('name', 'employeeName', 'pickerName', 'fullName', 'associateName', 'displayName'),
+            zone: g('zone', 'area', 'pickArea', 'station', 'location', 'floor', 'mod'),
+            pp: p.processPath, reactive: /Reactive/i.test(p.processPath) });
+        });
+        SRC.pickers = { label: 'Picking Console workforce QYY7', url: PICK_API, ok: true, ts: Date.now(), ms: 0, err: '' };
+      } catch (e) { SRC.pickers = { label: 'Picking Console workforce QYY7', url: PICK_API, ok: false, ts: Date.now(), ms: 0, err: e.message }; }
+      return { entries, picked: units(K), palletized: units(PL), loaded: units(L), csx, csxOn: !!withCsx, pickers, pickTotal, pickList, pickKeys, pools, meta };
+    }), force);
+  }
+
+  /* ---------- v1.14 CPT = ready-to-load time (OM guidance): pick-by, SSD rules, Rodeo audit ---------- */
+  const ssdBase = d => String(d || '').replace(/\s*\(R\)\s*$/, '').toUpperCase();
+  const isSSD = d => (CFG.cpt.ssd || []).map(x => String(x).toUpperCase()).includes(ssdBase(d));
+  const pickBy = cpt => cpt - Math.max(0, +CFG.cpt.readyMin || 0) * 60000;
+  function cptAudit(c) {
+    if (!c || !c.meta || CFG.cpt.audit === false) return [];
+    const now = Date.now(), pend = {}; c.entries.forEach(e => { pend[e.dest + '_' + e.cpt] = e; });
+    return Object.keys(c.meta).map(k => {
+      const m = c.meta[k]; if (!isSSD(m.dest)) return null;
+      if (m.cpt < now - 18 * 36e5 || m.cpt > now + CFG.cpt.windowH * 36e5) return null;
+      const pe = pend[k], pn = pe ? pe.units : 0, pk = c.picked[k] || 0, pl = c.palletized[k] || 0, ld = c.loaded[k] || 0, pb = pickBy(m.cpt);
+      let st = 'open';
+      if (pk > 0 && (pn === 0 || now >= pb)) st = 'fail';            // something is stuck in PickingPicked
+      else if (pn > 0 && now >= pb) st = 'late';                      // still to pick after the pick-by time
+      else if (pn === 0 && pk === 0 && (pl > 0 || ld > 0)) st = 'ok';
+      return { k, dest: m.dest, cpt: m.cpt, label: m.label, pend: pn, picked: pk, pall: pl, loaded: ld, pb, st };
+    }).filter(Boolean).sort((a, b) => a.cpt - b.cpt);
+  }
+  function cptRulesCard() {
+    return `<details class="card" style="margin-top:.6em" ${UI.cptRules ? 'open' : ''}><summary data-act="cptRulesT" style="cursor:pointer"><b style="color:var(--hd)">📌 ${t('ssd_rules_title')}</b> <span class="tag ssd">SSD: ${esc((CFG.cpt.ssd || []).join(', '))}</span></summary>
+      <ol class="rules"><li>${t('ssd_r1')}</li><li>${t('ssd_r2', { m: CFG.cpt.readyMin })}</li><li>${t('ssd_r3')}</li><li>${t('ssd_r4')}</li></ol></details>`;
+  }
+  function cptAuditCard(c) {
+    const A = cptAudit(c); if (!A.length) return '';
+    const S = { fail: ['r', '⛔ ' + t('aud_fail')], late: ['o', '⏰ ' + t('aud_late')], ok: ['g', '✔ ' + t('aud_ok')], open: ['na', t('aud_open')] };
+    const bad = A.filter(a => a.st === 'fail' || a.st === 'late').length;
+    return `<div class="card" style="margin-top:.6em;${bad ? 'border-color:rgba(255,92,92,.55)' : ''}"><h3><span>🔎 ${t('aud_title')}</span><span class="pill p-${bad ? 'r' : 'g'}" style="min-width:auto">${bad ? bad + ' ' + t('aud_bad') : '✔ OK'}</span></h3>
+      <div class="hint" style="margin:0 0 .4em">${t('aud_hint')}</div><table><thead><tr><th>${t('destination')}</th><th>CPT</th><th class="n">${t('pick_by')}</th><th class="n">${t('pending')}</th><th class="n">PickingPicked</th><th class="n">${t('palletized')}</th><th class="n">${t('loaded')}</th><th>${t('status')}</th></tr></thead><tbody>` +
+      A.map(a => `<tr><td><b>${esc(a.dest)}</b> <span class="tag ssd">SSD</span></td><td>${esc(a.label)}</td><td class="n">${hm(new Date(a.pb))}</td><td class="n">${fmt(a.pend)}</td><td class="n"><b class="${a.picked ? 'c-r' : 'c-g'}">${fmt(a.picked)}</b></td><td class="n">${fmt(a.pall)}</td><td class="n">${fmt(a.loaded)}</td><td><span class="pill p-${S[a.st][0]}" style="min-width:auto">${S[a.st][1]}</span></td></tr>`).join('') + '</tbody></table></div>';
+  }
+  // Effective pick hours (CPT monitor calcEffectiveHours)
+  function effHours(from, to) {
+    if (to <= from) return 0;
+    const dayB = [[11, 0, 30], [15, 0, 30]], nightB = [[23, 30, 30], [3, 0, 30]];
+    let mins = 0, cur = new Date(from);
+    while (cur < to) {
+      const x = cur.getHours() + cur.getMinutes() / 60; let prod = false;
+      if (x >= 7.5 && x < 18.5) { prod = !dayB.some(b => x >= b[0] + b[1] / 60 && x < b[0] + b[1] / 60 + b[2] / 60); }
+      else if (x >= 19.5 || x < 5) { prod = !nightB.some(b => x >= b[0] + b[1] / 60 && x < b[0] + b[1] / 60 + b[2] / 60); }
+      if (prod) mins += 15; cur = new Date(cur.getTime() + 15 * 60000);
+    }
+    return Math.round(mins / 60 * 100) / 100;
+  }
+  function cdClass(min) { const c = CFG.cpt; if (min <= c.orange) return 'r'; if (min <= c.yellow) return 'o'; if (min <= c.green) return 'y'; return 'g'; }
+  function countdown(ms) { if (ms <= 0) return '00:00:00'; const s = Math.floor(ms / 1000); return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60); }
+
+  /* =====================================================================
+   * 10. MODELS (attendance, plan, top performers, snapshot)
+   * ===================================================================== */
+  const ST_ORDER = { none: 0, out: 1, in: 2, left: 3 };
+  function attModel(sh) {
+    const roster = DATA.roster || [], rows = DATA.att || [];
+    const map = new Map();
+    rows.forEach(([id, name, mgr, shift, type, ms]) => { let e = map.get(id); if (!e) { e = { name, mgr, shift, punches: [] }; map.set(id, e); } e.punches.push({ type, t: ms }); });
+    map.forEach(e => e.punches.sort((a, b) => a.t - b.t));
+    const byId = new Map(roster.map(e => [e.id, e]));
+    const sel = new Set(CFG.roster.letters.map(l => (sh.type === 'day' ? 'D' : 'N') + l));
+    const end = +sh.end, cur = currentProcMap(sh);
+    const ev = (e, a, other) => {
+      const ps = a ? a.punches : []; const fi = ps.find(p => p.type === 'In') || null; const last = ps.length ? ps[ps.length - 1] : null;
+      const noIn = ps.length > 0 && ps[0].type === 'Out';
+      let st = 'none'; if (last) st = last.type === 'In' ? 'in' : (last.t >= end - 45 * 60000 ? 'left' : 'out');
+      let late = null; const m = /X(\d{2})(\d{2})/.exec(e.shift || '');
+      if (!other && fi && m && !noIn) { const s0 = new Date(sh.date); s0.setHours(+m[1], +m[2], 0, 0); late = Math.round((fi.t - s0) / 60000); }
+      const sd = parseYMD(e.start); const tenure = sd ? Math.round((+sh.date - sd) / 864e5) : null;
+      const dept = CFG.roster.depts[e.dept] || (e.dept ? 'other' : (cur[e.id] ? cur[e.id].dir : 'other'));
+      return { e, other, ps, noIn, firstIn: fi ? fi.t : null, last: last ? last.t : null, st, late, isLate: late != null && late > CFG.roster.lateTol,
+        tenure, isNew: tenure != null && tenure < CFG.roster.newDays, dept, proc: cur[e.id] || null };
+    };
+    const list = [], seen = new Set();
+    roster.forEach(e => { if (!sel.has((e.shift || '').slice(0, 2).toUpperCase())) return; seen.add(e.id); list.push(ev(e, map.get(e.id), false)); });
+    map.forEach((a, id) => { if (seen.has(id) || !a.punches.some(p => p.type === 'In')) return; const e = byId.get(id) || { id, login: '', name: a.name, mgr: a.mgr, shift: a.shift, dept: '', start: '' }; list.push(ev(e, a, true)); });
+    return { list, byId };
+  }
+  function attCounts(list) {
+    const c = { roster: 0, clocked: 0, in: 0, out: 0, left: 0, none: 0, late: 0, isNew: 0, ib: 0, ob: 0, other: 0, t1: 0, t2: 0, t3: 0, ibR: 0, obR: 0, otherR: 0 };
+    list.forEach(x => {
+      if (!x.other) c.roster++;
+      if (!x.other) c[x.dept === 'ib' ? 'ibR' : x.dept === 'ob' ? 'obR' : 'otherR']++;
+      if (x.firstIn || x.st === 'in') { c.clocked++; c[x.dept === 'ib' ? 'ib' : x.dept === 'ob' ? 'ob' : 'other']++; const tb = tenB(x); if (tb) c[tb]++; }
+      c[x.st]++; if (x.isLate) c.late++; if (x.isNew) c.isNew++;
+    });
+    return c;
+  }
+  // tenure buckets: t1 = first week (0–7 days), t2 = second week (8–13), t3 = 2 weeks or more
+  const tenB = x => x.tenure == null ? null : x.tenure <= 7 ? 't1' : x.tenure < 14 ? 't2' : 't3';
+  function attStartEff(sh, list) { const v = UI.attStart; if (v !== 'shift') return v || 'all'; const k = hm(sh.start); return (list || []).some(x => shStart(x) === k) ? k : 'all'; }
+  const shStart = x => { const m = /X(\d{2})(\d{2})/.exec(x.e.shift || ''); return m ? m[1] + ':' + m[2] : (x.e.shift ? String(x.e.shift).slice(0, 2) : '—'); };
+  function currentProcMap(sh) {
+    const wh = CFG.site, blocks = DATA.top[wh] || {}, nw = DATA.now[wh];
+    if (nw && nw.map && Object.keys(nw.map).length) return nw.map;
+    let b = currentBlock(sh); if (!b) { const past = sh.blocks.filter(x => +x.start <= Date.now()); b = past[past.length - 1]; }
+    const d = b ? blocks[b.i] : null, out = {};
+    if (!d) return out;
+    Object.keys(d).forEach(pn => { const p = d[pn]; (p.emps || []).forEach(e => { if (!out[e.id] || e.hours > out[e.id].hours) out[e.id] = { proc: dn(pn), dir: p.dir, hours: e.hours }; }); });
+    return out;
+  }
+  const blankPlan = () => ({ targets: {}, custom: [], hc: { ib: '', ob: '' }, notes: '' });
+  const getPlan = sh => Object.assign(blankPlan(), store.get('plan_' + sh.key, {}));
+  const setPlan = (sh, p) => store.set('plan_' + sh.key, p);
+  function flowActual(f) {
+    if (f.pid) { const fr = DATA.fr[f.wh + '|' + f.pid]; return fr ? { vol: fr.cases.vol, uph: fr.cases.uph } : { vol: null, uph: 0 }; }
+    const items = (DATA.ppr[f.wh] || {}).items; if (!items) return { vol: null, uph: 0 };
+    let vol = 0, uph = 0;
+    (f.find || []).forEach(([name, op]) => { const it = findItem(items, name); const v = it ? (it.vol || 0) : 0, u = it ? (it.uph || it.rate || 0) : 0; vol = op === 'sum' ? vol + v : v; if (u > uph) uph = u; });
+    return { vol, uph };
+  }
+  function planRows(sh) {
+    const p = getPlan(sh), rows = [], wp = wpFor(sh);
+    CFG.flows.forEach(f => {
+      const a = flowActual(f), man = num(p.targets[f.id]), w = wpFlow(wp, f.id);
+      const target = man != null ? man : (w ? w.vol : null);
+      rows.push({ id: f.id, label: f.label, wh: f.wh, dir: f.dir, unit: f.unit || 'units', target, manual: man, wp: w, src: man != null ? 'manual' : (w && w.vol != null ? 'plan' : ''), actual: a.vol, uph: a.uph });
+    });
+    (p.custom || []).forEach((c, i) => { const it = findItem((DATA.ppr[c.wh] || {}).items, c.name); rows.push({ id: 'c' + i, custom: i, label: dn(c.name), wh: c.wh, dir: it ? it.dir : dirOf(c.name, ''), unit: c.unit || 'units', target: num(c.target), manual: num(c.target), src: 'manual', actual: it ? it.vol : null, uph: it ? (it.uph || it.rate) : null }); });
+    rows.forEach(r => { r.pace = pace(r.target, r.actual, sh, r.uph); });
+    return rows;
+  }
+  function metricOf(name, emps) { let m = CFG.metric[name] || 'UPH'; if (m === 'UPH' && emps.length && emps.every(e => !e.uph)) m = 'JPH'; return m; }
+  function planFor(wh, name, metric) {
+    const j = CFG.jph.find(x => x.wh === wh && x.name === name && x.label === metric); if (j) return j.plan;
+    if (metric === 'UPH' && typeof cfgTarget === 'function') { const c = cfgTarget(wh, name); if (c) return c.rate; }
+    const it = findItem((DATA.ppr[wh] || {}).items, name); return it && it.plan > 0 ? it.plan : null;
+  }
+  function rankTop(wh, bi) {
+    const blocks = DATA.top[wh] || {};
+    return topProcs(wh).map(p => {
+      let emps = [], err = null, rows = 0;
+      if (bi === 'all') {
+        const agg = {};
+        Object.values(blocks).forEach(b => { const d = b && b[p.n]; if (!d) return; if (d.err) err = d.err; rows += d.rows || 0;
+          (d.emps || []).forEach(e => { const a = agg[e.id] || (agg[e.id] = { id: e.id, name: e.name, hours: 0, jobs: 0, units: 0 }); a.hours += e.hours; a.jobs += e.jobs; a.units += e.units; }); });
+        emps = Object.values(agg).map(a => Object.assign(a, { jph: a.hours > 0 ? a.jobs / a.hours : 0, uph: a.hours > 0 ? a.units / a.hours : 0 }));
+      } else { const d = blocks[bi] && blocks[bi][p.n]; if (d) { emps = d.emps || []; err = d.err || null; rows = d.rows || 0; } }
+      const direct = !emps.length || emps.some(e => (e.jph || 0) > 0 || (e.uph || 0) > 0);
+      const metric = direct ? metricOf(p.n, emps) : 'HRS', plan = direct ? planFor(wh, p.n, metric) : null;
+      let list;
+      if (direct) {
+        list = emps.filter(e => e.hours >= CFG.topMinHours).map(e => Object.assign({}, e, { rate: metric === 'JPH' ? e.jph : e.uph }))
+          .filter(e => e.rate > 0).sort((a, b) => b.rate - a.rate).map(e => Object.assign(e, { pct: plan ? e.rate / plan * 100 : null }));
+      } else {  // support / indirect process (e.g. RC Sort Support): no units in FCLM, so rank by hours worked
+        list = emps.filter(e => e.hours > 0).map(e => Object.assign({}, e, { rate: e.hours, pct: null })).sort((a, b) => b.rate - a.rate);
+      }
+      return { name: p.n, dir: p.dir, metric, plan, list, err, count: emps.length, rows };
+    });
+  }
+  function loginOf(id) { const r = (DATA.roster || []).find(e => e.id === id); return r ? r.login : ''; }
+  function snapshot(sh) {
+    if (!Object.keys(DATA.ppr).length) return;
+    const plan = planRows(sh).map(r => ({ label: r.label, wh: r.wh, dir: r.dir, unit: r.unit, target: r.target, actual: r.actual, pct: r.pace ? r.pace.pct : null }));
+    const rates = {};
+    CFG.nodes.forEach(wh => { const pp = DATA.ppr[wh]; if (!pp) return; rates[wh] = { ib: [], ob: [], prod: pp.prod };
+      ['ib', 'ob'].forEach(d => ((CFG.rates[wh] || {})[d] || []).forEach(n => { const it = findItem(pp.items, n); if (it) rates[wh][d].push({ name: dn(n), vol: it.vol, rate: it.rate, plan: it.plan, pct: it.pct }); })); });
+    const att = attCounts(attModel(sh).list);
+    const top = {};
+    sh.blocks.forEach(b => { if (+b.start > Date.now()) return; top[b.label] = rankTop(CFG.site, b.i).map(p => ({ name: dn(p.name), dir: p.dir, metric: p.metric, list: p.list.slice(0, 3).map(e => ({ id: e.id, name: e.name, login: loginOf(e.id), rate: e.rate, pct: e.pct })) })); });
+    const pl = getPlan(sh);
+    const hp = hcPlan(sh), wpe = wpFor(sh);
+    store.set('eos_' + sh.key, { ts: Date.now(), key: sh.key, type: sh.type, date: iso(sh.date), plan, rates, att, top, notes: pl.notes, hc: { ib: hp.ib != null ? Math.round(hp.ib) : '', ob: hp.ob != null ? Math.round(hp.ob) : '' }, week: wpe ? wpe.plan.week : '' });
+    const idx = store.get('eos_index', []).filter(k => k !== sh.key); idx.unshift(sh.key); store.set('eos_index', idx.slice(0, 20));
+  }
+
+
+  /* =====================================================================
+   * 11b. WEEKLY PLAN  (upload PDF / Excel / CSV / JSON -> targets for every shift)
+   * ===================================================================== */
+  const MONTHS3 = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11, ene: 0, abr: 3, ago: 7, dic: 11 };
+  function planDate(v) {
+    const s = String(v == null ? '' : v).trim(), now = new Date();
+    const mk = (d, mo, y) => { if (y == null) { y = now.getFullYear(); const df = mo - now.getMonth(); if (df > 6) y--; if (df < -6) y++; } return iso(new Date(y, mo, d)); };
+    let m = /^(\d{1,2})[-\/ .]([A-Za-zé]{3})/i.exec(s);
+    if (m) { const mo = MONTHS3[m[2].toLowerCase().replace('é', 'e')]; if (mo != null) return mk(+m[1], mo); }
+    m = /^([A-Za-z]{3})[-\/ .](\d{1,2})/i.exec(s);
+    if (m) { const mo = MONTHS3[m[1].toLowerCase()]; if (mo != null) return mk(+m[2], mo); }
+    m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return s.slice(0, 10);
+    m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(s); if (m) { let y = +m[3]; if (y < 100) y += 2000; return mk(+m[2], +m[1] - 1, y); }
+    if (/^\d{5}(\.\d+)?$/.test(s)) { const d = new Date(Math.round((+s - 25569) * 864e5)); return iso(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); }
+    return null;
+  }
+  const isShiftWord = s => /^(day|night|d[ií]a|noche)$/i.test(String(s || '').trim());
+  const shiftWordType = s => /^(day|d[ií]a)$/i.test(String(s || '').trim()) ? 'day' : 'night';
+  function pval(v) {
+    if (v == null) return null; if (typeof v === 'number') return v;
+    const s = String(v).trim(); if (!s || /^(na|n\/a|-|—|#.*)$/i.test(s)) return null;
+    const m = /^(-?[\d,]*\.?\d+)\s*(%|\/.*)?$/.exec(s.replace(/\s/g, '')); if (!m) return null;
+    const n = parseFloat(m[1].replace(/,/g, '')); return isNaN(n) ? null : n;
+  }
+  const secKey = s => { s = clean(s); const p = /\(([^)]*)\)/.exec(s); if (p && /^[A-Z0-9 ]{2,6}$/.test(p[1].trim())) return p[1].trim(); return s.replace(/\s*\(.*$/, '').trim(); };
+  const NODE_RX = /^(HEADCOUNT|[A-Z]{3}\d(\s*\[.*\])?|Summary|Total\s+[A-Z]{3}\d|ALPS DATA)$/i;
+  const DIR_OF_SEC = { NVF: 'ib', 'Pre-Sort': 'ib', TSI: 'ib', 'RC Sort': 'ob', TSO: 'ob', Pick: 'ob' };
+  const WP_RATE = ['Estimated TPH', 'Estimated CPLH', 'TPH', 'CPLH'], WP_HC = ['Needed HC'], WP_AVAIL = ['Available HC'], WP_HRS = ['Used hours', 'Estimated hours'];
+
+  // Amazon week number (weeks start Sunday; week 1 holds Jan 1)
+  function amzWeek(d) {
+    const st = y => { const j = new Date(y, 0, 1); return addDays(j, -j.getDay()); };
+    d = sod(d); let y = d.getFullYear(); if (d >= st(y + 1)) return 1; if (d < st(y)) y--;
+    return Math.floor(Math.round((d - st(y)) / 864e5) / 7) + 1;
+  }
+  const normWeek = s => { const m = /WK\s*-?\s*(\d{1,2})/i.exec(String(s || '')); return m ? 'WK-' + pad(+m[1]) : ''; };
+  // Common builder: rows [{y,label,vals[n],raw[n],daily[n/2]|null,count}] + section labels [{y,text}]
+  function buildPlan(rows, secLabels, cols, week, file) {
+    const firstDate = (cols.find(c => c.date) || {}).date;
+    week = normWeek(week) || normWeek(file) || (firstDate ? 'WK-' + pad(amzWeek(parseISO(firstDate))) : 'WK');
+    const plan = { week, file: file || '', ts: Date.now(),
+      cols: cols.map(c => ({ date: c.date, type: c.type, key: (c.type === 'day' ? 'D' : 'N') + '_' + c.date })), sections: {} };
+    let node = null, cur = []; const blocks = [];
+    const flush = () => { if (cur.length && node) blocks.push({ node, rows: cur }); cur = []; };
+    rows.forEach(r => {
+      const lab = clean(r.label);
+      if (!r.count && NODE_RX.test(lab)) {
+        flush();
+        if (/^(summary|alps data)$/i.test(lab)) { node = null; return; }
+        const tm = /^Total\s+([A-Z]{3}\d)/i.exec(lab);
+        node = /^HEADCOUNT$/i.test(lab) ? 'HEADCOUNT' : tm ? 'TOTAL_' + tm[1].toUpperCase() : lab.match(/^[A-Z]{3}\d/i)[0].toUpperCase();
+        return;
+      }
+      if (!node || !lab) return;
+      cur.push(r);
+      if (/^Used HC$/i.test(lab) && node !== 'HEADCOUNT' && node.indexOf('TOTAL_') !== 0) flush();
+    });
+    flush();
+    blocks.forEach((b, bi) => {
+      let name = 'Total';
+      if (b.node !== 'HEADCOUNT' && b.node.indexOf('TOTAL_') !== 0) {
+        const y0 = b.rows[0].y, y1 = b.rows[b.rows.length - 1].y;
+        const inside = secLabels.filter(s => s.y >= y0 - 3 && s.y <= y1 + 3);
+        name = inside.length ? secKey(inside[0].text) : 'Section ' + (bi + 1);
+      }
+      const nd = b.node.replace(/^TOTAL_/, '');
+      let key = b.node === 'HEADCOUNT' ? 'HEADCOUNT' : nd + '|' + name;
+      while (plan.sections[key]) key += '+';
+      const sec = plan.sections[key] = { node: nd, name, dir: DIR_OF_SEC[name] || null, rows: {}, raw: {}, daily: {} };
+      b.rows.forEach(r => { const l = clean(r.label); if (r.daily) { if (!sec.daily[l]) sec.daily[l] = r.daily; } else if (!sec.rows[l]) { sec.rows[l] = r.vals; sec.raw[l] = r.raw; } });
+    });
+    return plan;
+  }
+
+  // ---- PDF (pdf.js getTextContent items) ----
+  function pdfToRows(pages) {
+    const up = [], rot = [];
+    pages.forEach((p, pi) => (p.items || []).forEach(it => {
+      const s = String(it.str || ''); if (!s.trim() || !it.transform) return;
+      const a = it.transform[0], b = it.transform[1], e = it.transform[4], f = it.transform[5], off = pi * 100000, w = it.width || 0;
+      if (Math.abs(b) > Math.abs(a)) { const top = p.height - f; rot.push({ y: (b > 0 ? top - w / 2 : top + w / 2) + off, t: clean(s) }); return; }
+      const parts = s.trim().split(/\s+/), tot = s.trim().length || 1; let cx = e;
+      parts.forEach(pt => { const pw = w * pt.length / tot; up.push({ x0: cx, x1: cx + pw, y: p.height - f + off, t: pt }); cx += pw + w / tot; });
+    }));
+    up.sort((a, b) => a.y - b.y || a.x0 - b.x0);
+    const lines = [];
+    up.forEach(it => { const L = lines[lines.length - 1]; if (L && Math.abs(L.y - it.y) < 2) L.its.push(it); else lines.push({ y: it.y, its: [it] }); });
+    const hdr = lines.find(L => L.its.filter(i => isShiftWord(i.t)).length >= 10);
+    if (!hdr) throw new Error(t('wp_err_header'));
+    const cx = hdr.its.filter(i => isShiftWord(i.t)).map(i => ({ x: (i.x0 + i.x1) / 2, type: shiftWordType(i.t) })).sort((a, b) => a.x - b.x);
+    const gaps = cx.slice(1).map((c, i) => c.x - cx[i].x).sort((a, b) => a - b), gap = gaps[Math.floor(gaps.length / 2)] || 20;
+    const colx0 = cx[0].x - gap * 0.62;
+    const near = x => { let j = 0, d = 1e9; cx.forEach((c, k) => { const dd = Math.abs(c.x - x); if (dd < d) { d = dd; j = k; } }); return { j, d }; };
+    const dates = cx.map(() => null);
+    lines.forEach(L => { if (L.y > hdr.y) return; L.its.forEach(i => { if (i.x0 < colx0) return; const d = planDate(i.t); if (d) { const n = near((i.x0 + i.x1) / 2); if (n.d < gap / 2 && !dates[n.j]) dates[n.j] = d; } }); });
+    let week = ''; lines.forEach(L => L.its.forEach(i => { if (!week && /^WK-?\d+/i.test(i.t)) week = i.t.toUpperCase(); }));
+    const rows = [];
+    lines.forEach(L => {
+      if (L.y <= hdr.y + 1) return;
+      const lab = L.its.filter(i => (i.x0 + i.x1) / 2 < colx0).map(i => i.t).join(' ');
+      const vs = L.its.filter(i => (i.x0 + i.x1) / 2 >= colx0);
+      const vals = cx.map(() => null), raw = cx.map(() => ''); let daily = null;
+      const placed = vs.map(i => Object.assign({ v: pval(i.t), t: i.t }, near((i.x0 + i.x1) / 2), { x: (i.x0 + i.x1) / 2 }));
+      if (placed.length && placed.length <= cx.length / 2 && placed.every(p => p.d > gap * 0.3)) {
+        daily = new Array(Math.ceil(cx.length / 2)).fill(null);
+        placed.forEach(p => { const k = clamp(Math.round((p.x - cx[0].x - gap / 2) / (2 * gap)), 0, daily.length - 1); daily[k] = p.v; });
+      } else placed.forEach(p => { if (p.d <= gap * 0.6 && !raw[p.j]) { vals[p.j] = p.v; raw[p.j] = p.t; } });
+      rows.push({ y: L.y, label: lab, vals, raw, daily, count: placed.length });
+    });
+    return { rows, secLabels: rot.map(r => ({ y: r.y, text: r.t })), cols: cx.map((c, j) => ({ type: c.type, date: dates[j] })), week };
+  }
+
+  // ---- Excel / CSV (array of arrays) ----
+  function aoaToRows(aoa, merges) {
+    const cell = (r, c) => { const v = (aoa[r] || [])[c]; return v == null ? '' : String(v).trim(); };
+    let hr = -1, ci = [];
+    for (let r = 0; r < Math.min(aoa.length, 60); r++) { const idx = []; (aoa[r] || []).forEach((v, c) => { if (isShiftWord(v)) idx.push(c); }); if (idx.length >= 10) { hr = r; ci = idx; break; } }
+    if (hr < 0) throw new Error(t('wp_err_header'));
+    const cols = ci.map(c => ({ type: shiftWordType(cell(hr, c)), date: null }));
+    for (let r = 0; r < hr; r++) { const ds = ci.map(c => planDate(cell(r, c))); if (ds.filter(Boolean).length >= 10) { ds.forEach((d, j) => { cols[j].date = d; }); break; } }
+    let week = ''; for (let r = 0; r <= hr && !week; r++) (aoa[r] || []).forEach(v => { if (!week && /^WK-?\d+/i.test(String(v).trim())) week = String(v).trim().toUpperCase(); });
+    const c0 = ci[0], mg = {}, mgRow = {};
+    (merges || []).forEach(m => { mg[m.s.r + ':' + m.s.c] = m; for (let r = m.s.r; r <= m.e.r; r++) for (let c = m.s.c; c <= m.e.c; c++) if (r !== m.s.r || c !== m.s.c) mgRow[r + ':' + c] = m; });
+    const lastText = r => { for (let c = c0 - 1; c >= 0; c--) if (cell(r, c)) return c; return -1; };
+    const lc = {}; for (let r = hr + 1; r < aoa.length; r++) { if (ci.some(c => cell(r, c))) { const c = lastText(r); if (c >= 0) lc[c] = (lc[c] || 0) + 1; } }
+    const labelCol = +Object.keys(lc).sort((a, b) => lc[b] - lc[a])[0];
+    const rows = [], secLabels = [];
+    for (let r = hr + 1; r < aoa.length; r++) {
+      const vals = ci.map(() => null), raw = ci.map(() => ''); let count = 0, daily = null;
+      ci.forEach((c, j) => { const s = cell(r, c); if (s) { vals[j] = pval(s); raw[j] = s; count++; } });
+      const isDaily = ci.some((c, j) => j % 2 === 0 && mg[r + ':' + c] && mg[r + ':' + c].e.c >= ci[j + 1]);
+      if (isDaily) { daily = []; for (let j = 0; j < ci.length; j += 2) daily.push(vals[j]); count = daily.filter(v => v != null).length; }
+      let label = cell(r, labelCol);
+      if (!label && !count) { for (let c = 0; c < c0; c++) if (cell(r, c)) { label = cell(r, c); break; } }
+      for (let c = 0; c < labelCol; c++) {
+        const s = cell(r, c); if (!s || NODE_RX.test(s) || s === label) continue;
+        const m = mg[r + ':' + c]; secLabels.push({ y: m ? (m.s.r + m.e.r) / 2 : r, text: s });
+      }
+      rows.push({ y: r, label, vals, raw, daily, count });
+    }
+    return { rows, secLabels, cols, week };
+  }
+
+  // ---- read an uploaded file ----
+  function libPDF() { return (typeof pdfjsLib !== 'undefined' && pdfjsLib) || globalThis.pdfjsLib || W.pdfjsLib || globalThis['pdfjs-dist/build/pdf'] || null; }
+  function libXLSX() { return (typeof XLSX !== 'undefined' && XLSX) || globalThis.XLSX || W.XLSX || null; }
+  async function readPlanFile(file) {
+    const name = file.name || 'plan', ext = (name.split('.').pop() || '').toLowerCase(), buf = await file.arrayBuffer();
+    let parsed;
+    if (ext === 'json') {
+      const p = JSON.parse(new TextDecoder().decode(buf)); if (!p || !p.cols || !p.sections) throw new Error('JSON is not a saved weekly plan'); p.file = name; p.ts = Date.now(); return p;
+    } else if (ext === 'pdf') {
+      const L = libPDF(); if (!L) throw new Error(t('wp_err_lib'));
+      const hasMain = (typeof pdfjsWorker !== 'undefined') || globalThis.pdfjsWorker;
+      if (!hasMain && L.GlobalWorkerOptions && !L.GlobalWorkerOptions.workerSrc) L.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const doc = await L.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise, pages = [];
+      for (let i = 1; i <= doc.numPages; i++) { const pg = await doc.getPage(i); const tc = await pg.getTextContent(); pages.push({ height: pg.view[3], items: tc.items }); }
+      parsed = pdfToRows(pages);
+    } else if (ext === 'csv' || ext === 'txt') {
+      parsed = aoaToRows(parseCSV(new TextDecoder().decode(buf)), []);
+    } else {
+      const X = libXLSX(); if (!X) throw new Error(t('wp_err_lib'));
+      const wb = X.read(new Uint8Array(buf), { type: 'array' }); let err = null;
+      for (const sn of wb.SheetNames) {
+        const ws = wb.Sheets[sn];
+        try { parsed = aoaToRows(X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }), ws['!merges'] || []); break; } catch (e) { err = e; }
+      }
+      if (!parsed) throw err || new Error(t('wp_err_header'));
+    }
+    return buildPlan(parsed.rows, parsed.secLabels, parsed.cols, parsed.week, name);
+  }
+
+  // ---- storage + lookups ----
+  const WPMEM = {};
+  const wpIndex = () => store.get('wplan_index', []);
+  function wpLoad(id) { if (!WPMEM[id]) WPMEM[id] = store.get('wplan_' + id, null); return WPMEM[id]; }
+  function wpSave(plan) {
+    const c = plan.cols.filter(x => x.date); plan.id = (plan.week || 'WK') + '_' + (c.length ? c[0].date.slice(0, 4) : new Date().getFullYear());
+    store.set('wplan_' + plan.id, plan); WPMEM[plan.id] = plan;
+    const idx = wpIndex().filter(x => x.id !== plan.id);
+    idx.unshift({ id: plan.id, week: plan.week, from: c.length ? c[0].key : '', to: c.length ? c[c.length - 1].key : '', file: plan.file, ts: plan.ts });
+    idx.sort((a, b) => String(b.from).slice(2).localeCompare(String(a.from).slice(2)));
+    store.set('wplan_index', idx.slice(0, 12)); return plan;
+  }
+  function wpDelete(id) { store.del('wplan_' + id); delete WPMEM[id]; store.set('wplan_index', wpIndex().filter(x => x.id !== id)); }
+  function wpFor(sh) {
+    for (const e of wpIndex()) { const p = wpLoad(e.id); if (!p) continue; const j = p.cols.findIndex(c => c.key === sh.key); if (j >= 0) return { plan: p, j }; }
+    return null;
+  }
+  function wpRow(sec, names) {
+    if (!sec) return null; const keys = Object.keys(sec.rows), sq = s => String(s).toLowerCase().replace(/[^a-z0-9%]/g, '');
+    for (const n of names) { const k = keys.find(x => sq(x) === sq(n)); if (k && sec.rows[k].some(v => v != null)) return sec.rows[k]; }
+    return null;
+  }
+  const wpV = (wp, sec, names) => { const r = wpRow(wp.plan.sections[sec], names); return r ? r[wp.j] : null; };
+  function wpSecInfo(wp, key) {
+    return { vol: null, rate: wpV(wp, key, WP_RATE), hc: wpV(wp, key, WP_HC), avail: wpV(wp, key, WP_AVAIL), hrs: wpV(wp, key, WP_HRS) };
+  }
+  function wpFlow(wp, flowId) {
+    const m = (CFG.planMap || {})[flowId]; if (!m || !wp) return null;
+    const i = wpSecInfo(wp, m.sec); i.vol = wpV(wp, m.sec, m.vol || []); i.sec = m.sec; return i;
+  }
+  function wpHC(wp, dir) {
+    if (!wp) return null; let s = 0, any = false;
+    Object.keys(wp.plan.sections).forEach(k => { const sec = wp.plan.sections[k]; if (sec.dir !== dir) return; const v = wpV(wp, k, WP_HC); if (v != null) { s += v; any = true; } });
+    return any ? s : null;
+  }
+  function hcPlan(sh) {
+    const p = getPlan(sh), wp = wpFor(sh);
+    const ib = num(p.hc.ib), ob = num(p.hc.ob);
+    return { ib: ib != null ? ib : wpHC(wp, 'ib'), ob: ob != null ? ob : wpHC(wp, 'ob'), ibWp: wpHC(wp, 'ib'), obWp: wpHC(wp, 'ob') };
+  }
+  function wpChecks(plan) {
+    const out = [], c = plan.cols, okDates = c.filter(x => x.date).length;
+    out.push({ ok: c.length >= 2 && okDates === c.length, txt: t('wp_shifts') + ': ' + c.length + (c.length ? ' (' + (c[0].date || '?') + ' ' + t(c[0].type) + ' → ' + (c[c.length - 1].date || '?') + ' ' + t(c[c.length - 1].type) + ')' : '') });
+    const hc = plan.sections.HEADCOUNT;
+    out.push({ ok: !!(hc && wpRow(hc, ['Total HC (TLC1 + QYY7)', 'Total HC'])), txt: t('wp_hc') + ': ' + (hc ? Object.keys(hc.rows).length : 0) });
+    const secs = Object.keys(plan.sections).filter(k => k !== 'HEADCOUNT' && !/\|Total$/.test(k));
+    out.push({ ok: secs.length > 0, txt: t('wp_sections') + ': ' + (secs.length ? secs.join(', ') : t('none')) });
+    CFG.flows.forEach(f => {
+      const m = (CFG.planMap || {})[f.id]; if (!m) return;
+      const r = wpRow(plan.sections[m.sec], m.vol || []), n = r ? r.filter(v => v != null).length : 0;
+      out.push({ ok: n === c.length, warn: n > 0 && n < c.length, txt: t('wp_flow_found', { f: f.label + ' (' + m.sec + ')', n, m: c.length }) });
+    });
+    const sh = autoShift(); out.push({ ok: c.some(x => x.key === sh.key), warn: true, txt: t('wp_cur') + ': ' + shiftLabel(sh) });
+    return out;
+  }
+  async function wpUpload(file) {
+    if (!file) return; toast(t('wp_reading'));
+    try {
+      const plan = wpSave(await readPlanFile(file));
+      UI.wpSel = plan.id; saveUI(); toast(t('wp_saved', { w: plan.week || plan.file, n: plan.cols.length })); render();
+    } catch (e) { console.error('[TLC1 CC] plan upload', e); UI.wpErr = (e && e.message) || String(e); render(); }
+  }
+
+  /* =====================================================================
+   * 11. LINKS (every link from the 4 scripts, in one place)
+   * ===================================================================== */
+  const PROCESS_LINKS = {
+    TLC1: { 'Manual Sort -Total': '01785143512767', 'RC Sort Support': '01785143618796', 'TO Palletize': '01785143645486', 'TO RWC': '01785143680335',
+      'Transfer Out Dock': '01003022', 'Transfer Out Support': '01785144518570', 'TO Lead/PA': '01003023', 'TO Problem Solve': '01003018', 'Pallet Receive': '01003032' },
+    QYY7: { 'Transfer Out Pick - Total': '01003065', 'TO Palletize': '01785143645486', 'Transfer Out Support': '01785144518570', 'TO Lead/PA': '01003023',
+      'TO Problem Solve': '01003018', 'Transfer Out Dock': '01003022' },
+  };
+  function getLinks(sh) {
+    const s = CFG.site;
+    return [
+      { g: 'FCLM', items: [
+        ['Process Path Rollup TLC1', pprURL('TLC1', sh.start, sh.end)], ['Process Path Rollup QYY7', pprURL('QYY7', sh.start, sh.end)],
+        ['Employee Roster ' + s, FCLM + '/employee/employeeRoster?warehouseId=' + s], ['PPA Attendance', FCLM + '/reports/ppaAttendance?&warehouseId=' + s],
+        ['Time on Task', FCLM + '/reports/timeOnTask?&warehouseId=' + s], ['Labor Transfers', FCLM + '/laborTransfer/schedule?&warehouseId=' + s] ] },
+      { g: 'A to Z', items: [['Time Card (manager)', 'https://atoz.amazon.work/timecard/managerView/'],
+        ['Engage', 'https://atoz.amazon.work/engage/conversation-hub?f=NrBEHkDkH0AUCUCiBZAkgZUaANAb1AG4CGANgK4CmoAXKAC4BOloAvgLptA']] },
+      { g: 'Labor & floor tools', items: [['Labor Tracking Kiosk', 'https://fcmenu-iad-regionalized.corp.amazon.com/TLC1/laborTrackingKiosk'],
+        ['ZoneRa (OB Dock)', 'https://zone-ra.amazon.dev/roster/tlc1/ob/dock/'], ['Troubleshoot (Tantei)', 'https://trans-logistics.amazon.com/sortcenter/tantei?nodeId=TLC1'],
+        ['FC Research', 'https://qi-fcresearch-na.corp.amazon.com/TLC1/results?s='], ['ASIN Profile', 'https://rno-tools.corp.amazon.com/kiosk/asin_profile/?fc=TLC1'],
+        ['STKS printers (STEM)', 'https://stem-na.corp.amazon.com/node/TLC1/equipment']] },
+      { g: 'Dock & Yard', items: [['Loads (IDX day schedule)', 'https://prod-na.us-east-1.idx-website.aft.amazon.dev/en_US/TLC1/day-schedule?view=grid'],
+        ['Yard (YMS)', 'https://trans-logistics.amazon.com/yms/shipclerk/#/yard?availability=false'], ['IB Dock Tracker', 'https://ib-dock-tracker.beta.harmony.a2z.com/'],
+        ['Unloads (SSP Dock)', 'https://trans-logistics.amazon.com/ssp/dock/hrz/ob?'], ['OB Monitor (RXD)', 'https://rxd-mx.beta.harmony.a2z.com/'],
+        ['TLC1 Flow', 'https://tlc1-flow.beta.harmony.a2z.com/?sitio=TLC1'], ['TLC1 Inbound Hub', 'https://tlc1-inbound-hub.harmony.a2z.com/']] },
+      { g: 'QYY7 Pick', items: [['Rodeo ExSD QYY7', RODEO_EXSD], ['Picker eligibilities', 'https://eligibility.us-east-1-prod.picking.aft.amazon.dev/QYY7/picker-eligibilities'],
+        ['Pick Console', 'https://picking-console.na.picking.aft.a2z.com/fc/QYY7/pick-workforce'], ['Consolidation', 'https://consolidation-portal-iad.iad.proxy.amazon.com/#/QYY7/consolidationRequest']] },
+      { g: 'Avery', items: [['Routing Dashboard', 'https://routing-dashboard-tlc1.beta.harmony.a2z.com/'], ['Routing Tool', 'https://routing-tool-iad.aka.amazon.com/tote-route?jobName=CheckDestination']] },
+      { g: 'Function Rollup TLC1', items: Object.keys(PROCESS_LINKS.TLC1).map(n => [dn(n), frURL('TLC1', PROCESS_LINKS.TLC1[n], sh.start, sh.end)]) },
+      { g: 'Function Rollup QYY7', items: Object.keys(PROCESS_LINKS.QYY7).map(n => [dn(n), frURL('QYY7', PROCESS_LINKS.QYY7[n], sh.start, sh.end)]) },
+    ];
+  }
+  const LINKSTAT = {};
+  async function checkLinks(sh) {
+    const all = []; getLinks(sh).forEach(g => g.items.forEach(([, u]) => all.push(u)));
+    all.forEach(u => { LINKSTAT[u] = { s: 'checking' }; }); render();
+    await pool(all, 4, async u => {
+      try {
+        const r = await http(u, { forceGM: true, timeout: 20000 });
+        const login = /midway-auth|\/SSO\/|federate|signin/i.test(r.url || '');
+        LINKSTAT[u] = { s: (r.status === 401 || r.status === 403 || login) ? 'login' : (r.status >= 200 && r.status < 400) ? 'ok' : 'fail', code: r.status };
+      } catch (e) { LINKSTAT[u] = { s: 'fail', code: e.message }; }
+      renderSoft();
+    });
+    render();
+  }
+
+  /* =====================================================================
+   * 12. UI STATE, STYLES AND WINDOW (move / resize / minimize / maximize / full page)
+   * ===================================================================== */
+  const UI = Object.assign({ tab: 'overview', min: false, max: false, x: null, y: 70, w: 1120, h: 740, px: null, py: null,
+    topN: 5, topBlock: 'cur', topNode: '', topDir: 'all', attQ: '', attStatus: 'all', attDept: 'all', ratesAll: false, eosKey: '', attView: 'grid', attMax: 240, topView: 'block', topAll: false, flowIB: 'recibo', flowOB: 'sort', flowProc: 'Manual Sort -Total', attStart: 'all' }, store.get('ui', {}));
+  if (UI.ratesSub === 'goal') UI.ratesSub = 'rates';   // v1.15: never open on Rate vs Goal
+  const VIEW_DEFAULTS = { tab: 'now', ratesSub: 'rates', ratesView: 'detail', attStatus: 'clocked', attStart: 'shift', attView: 'grid', attDept: 'all', attMgr: '', attQ: '', topView: 'block', topNode: 'TLC1', topBlock: 'cur', topN: 3, topDir: 'all', topAll: true };
+  if (UI.barV !== 19) { UI.min = true; UI.barV = 19; try { store.set('ui', UI); } catch (e) {} }   // v1.19: PPR bar starts closed — ▾ Dashboard opens it
+  if (UI.defV !== 16) { Object.assign(UI, VIEW_DEFAULTS); UI.defV = 16; try { store.set('ui', UI); } catch (e) {} }   // v1.16 default views (once)
+  const saveUI = () => store.set('ui', Object.assign({}, UI, { attQ: '', wpErr: '' }));
+  const STATE = { shiftSel: null, busy: false, last: store.get('last', 0), next: 0, stage: '' };
+  const TABS = ['now', 'rates', 'att', 'top', 'cpt', 'flow', 'plans', 'eos'], HIDDEN_TABS = ['settings'];
+  const TAB_ICON = { now: '🏠', plans: '📅', overview: '🏠', flow: '🌊', rates: '📈', metrics: '📊', cpt: '⏱️', att: '👥', top: '🏆', week: '📅', plan: '🎯', eos: '🏁', links: '🔗', sources: '🩺', settings: '⚙️' };
+  let root = null, body = null, pill = null;
+  function curShift() { const s = STATE.shiftSel; return (s && s.type && s.date) ? shiftAt(s.type, parseISO(s.date)) : autoShift(); }
+
+  const CSS = `
+#tcc-root{--z:1;--bg:#0e1016;--card:#161a22;--card2:#1d222c;--line:rgba(255,255,255,.09);--tx:#eef1f6;--mut:#99a2b3;
+ --ib:#FFB870;--ibbg:rgba(255,184,112,.14);--ob:#7CC4FF;--obbg:rgba(124,196,255,.14);--g:#32d74b;--y:#ffd60a;--r:#ff453a;--o:#ff9f0a;
+ position:fixed;z-index:2147483000;top:70px;right:16px;width:1120px;height:740px;min-width:440px;min-height:260px;display:flex;flex-direction:column;
+ background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55);
+ font:400 calc(13px * var(--z))/1.35 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;resize:both;overflow:hidden;text-align:left}
+#tcc-root *{box-sizing:border-box;font-family:inherit;letter-spacing:normal}
+#tcc-root.full{inset:0!important;width:auto!important;height:auto!important;border-radius:0;resize:none}
+#tcc-root.max{inset:8px!important;width:auto!important;height:auto!important;resize:none}
+#tcc-root.hide{display:none}
+#tcc-root.bar{border-radius:0;resize:none;min-height:0;box-shadow:0 14px 34px rgba(0,0,0,.45);border-left:0;border-right:0}
+#tcc-root button,#tcc-root select,#tcc-root input,#tcc-root textarea{font-size:1em;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:.35em .6em;margin:0;height:auto;line-height:1.3;box-shadow:none}
+#tcc-root button{cursor:pointer;white-space:nowrap}#tcc-root button:hover{background:#2a3140}
+#tcc-root button.on{background:#2d6cdf;border-color:#2d6cdf;color:#fff}
+#tcc-root a{color:#8ab4ff;text-decoration:none}#tcc-root a:hover{text-decoration:underline}
+#tcc-root table{border-collapse:collapse;width:100%;font-size:1em;background:none;margin:0}
+#tcc-root th,#tcc-root td{padding:.38em .55em;border:0;border-bottom:1px solid var(--line);text-align:left;color:inherit;background:none;vertical-align:middle;font-size:1em}
+#tcc-root th{color:var(--mut);font-weight:600;font-size:.86em;text-transform:uppercase;letter-spacing:.03em}
+#tcc-root td.n,#tcc-root th.n{text-align:right;font-variant-numeric:tabular-nums}
+#tcc-root .tcc-head{white-space:nowrap;overflow:hidden}.tcc-head{display:flex;align-items:center;gap:.55em;padding:.45em .7em;background:linear-gradient(90deg,rgba(255,184,112,.16),rgba(124,196,255,.16));border-bottom:1px solid var(--line);cursor:move;user-select:none;flex-wrap:nowrap}
+.tcc-brand{display:flex;align-items:baseline;gap:.35em;flex:none;white-space:nowrap}.tcc-brand b{font-size:1.2em;letter-spacing:.02em}.tcc-brand span{color:var(--mut);font-weight:600;font-size:.85em}.tcc-brand .by{font-size:.68em;opacity:.75}
+@media (max-width:1500px){.tcc-brand span:not(.by){display:none}}@media (max-width:1250px){.tcc-brand .by{display:none}}
+.tcc-shift{display:flex;gap:.35em;align-items:center;cursor:default;flex:none}
+.tcc-hk{display:flex;gap:.35em;flex-wrap:nowrap;overflow:hidden;min-width:0;flex:1 1 auto}.tcc-sp{flex:0 0 0}
+.tcc-act{display:flex;gap:.25em;align-items:center;cursor:default;flex:none}#tcc-root .tcc-head button,#tcc-root .tcc-head select,#tcc-root .tcc-head input{padding:.25em .45em}
+#tcc-root .updbtn,#tcc-dock .updbtn{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important;font-weight:800;margin-right:.3em}
+#tcc-upd{color:var(--mut);font-size:.74em;margin-right:.2em;max-width:9.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcc-tabs{display:flex;gap:.25em;padding:.4em .6em;border-bottom:1px solid var(--line);overflow-x:auto;background:#12151c}
+.tcc-tabs button{border-radius:999px!important;padding:.35em .85em!important}
+.tcc-body{flex:1;overflow:auto;padding:.8em}
+.row{display:flex;gap:.7em;flex-wrap:wrap;align-items:stretch}.col{flex:1;min-width:16em}
+.grid{display:grid;gap:.7em;grid-template-columns:repeat(auto-fill,minmax(17em,1fr))}
+.grid2{display:grid;gap:.7em;grid-template-columns:repeat(auto-fit,minmax(26em,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.75em .85em;min-width:0;overflow-x:auto}
+#tcc-root .chart{width:100%;height:auto;display:block}
+#tcc-root .fitout{overflow:hidden;position:relative}#tcc-root .rfit td,#tcc-root .rfit th{padding-top:.18em!important;padding-bottom:.18em!important}#tcc-root .rfit .bar{height:.28em;margin-top:.1em}#tcc-root .rfit .grid2,#tcc-root .rfit .grid{gap:.5em}#tcc-root .rfit .card{padding:.5em .65em}#tcc-root .fitin{transform-origin:top left}
+#tcc-root .snaph{display:flex;gap:.6em;align-items:center;flex-wrap:wrap;margin-bottom:.5em}#tcc-root .snaph b{font-size:1.25em}
+#tcc-root .snapk{display:flex;gap:.6em;flex-wrap:wrap;margin-bottom:.6em}#tcc-root .snkn{display:flex;gap:.8em;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.35em .8em}#tcc-root .snk{display:inline-flex;gap:.35em;align-items:center;font-weight:600}
+#tcc-root .snapg{display:grid;gap:.6em;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}#tcc-root .snapg .card{overflow:hidden}#tcc-root table.st{table-layout:auto}
+#tcc-root table.st td,#tcc-root table.st th{padding:.24em .45em}#tcc-root table.st td{white-space:nowrap}#tcc-root table.st td:first-child{white-space:normal;word-break:break-word}
+#tcc-root .tcc-tv{position:absolute;inset:0;z-index:30;background:#0b0d12;display:none;flex-direction:column;padding:.6em .9em}#tcc-root .tcc-tv.show{display:flex}
+#tcc-root .tvh{display:flex;align-items:center;gap:.7em;flex-wrap:wrap;margin-bottom:.5em}#tcc-root .tvh b{font-size:1.35em;letter-spacing:.03em}#tcc-root .tvt{font-size:1.35em;font-weight:800}
+#tcc-root .tvclock{font-size:1.35em;font-weight:800;font-variant-numeric:tabular-nums}#tcc-root .tcc-tv button{font-size:.9em}
+#tcc-root .tvdots i{display:inline-block;width:.75em;height:.75em;border-radius:50%;background:#3a3f4b;margin:0 .22em;cursor:pointer}#tcc-root .tvdots i.on{background:#2d6cdf}
+#tcc-root .tvb{flex:1;min-height:0}#tcc-root .tvf{color:var(--mut);font-size:.75em;text-align:right;margin-top:.3em}
+#tcc-root .tvg3{display:grid;gap:.7em;grid-template-columns:repeat(3,minmax(0,1fr))}#tcc-root .tvtop{display:grid;gap:.7em;grid-template-columns:repeat(auto-fill,minmax(19em,1fr))}
+#tcc-root .tved{display:flex;flex-direction:column;gap:.35em}#tcc-root .tvr{display:flex;align-items:center;gap:.5em;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:.35em .6em}#tcc-root .tvr.off{opacity:.55}#tcc-root .tvn{width:1.6em;text-align:center;font-weight:800;color:#8ab4ff}#tcc-root .tvl{flex:1;font-weight:600}
+#tcc-root .eosw{display:grid;gap:.7em;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}@media (max-width:900px){#tcc-root .eosw{grid-template-columns:1fr}}
+#tcc-root .eosf{display:flex;flex-direction:column;gap:.6em}#tcc-root .eosp{position:sticky;top:0}
+#tcc-root .eosr{display:flex;flex-wrap:wrap;gap:.2em 1.1em}#tcc-root .eosr label{margin:.2em 0}#tcc-root label.col1{margin:.5em 0 .2em;font-weight:600}
+#tcc-root .eospre{white-space:pre-wrap;word-break:break-word;background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:.7em .8em;margin:0;font:.88em/1.45 Consolas,"Segoe UI Mono",monospace;color:var(--tx);max-height:70vh;overflow:auto}
+#tcc-root .eoswarn{background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.35);color:var(--y);border-radius:10px;padding:.45em .7em;margin-bottom:.5em;font-size:.88em}
+#tcc-root .sug{background:rgba(45,108,223,.08);border:1px solid rgba(45,108,223,.4);border-radius:10px;padding:.45em .6em;margin:.3em 0 .5em}#tcc-root .ntools{margin:.25em 0 0}
+#tcc-root .thumbs{display:flex;flex-wrap:wrap;gap:.5em;margin-top:.5em}#tcc-root .th{position:relative;width:9em;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:.3em;font-size:.8em;text-align:center}
+#tcc-root .th img{width:100%;height:5.5em;object-fit:cover;border-radius:6px;display:block;margin-bottom:.2em}#tcc-root .thr{height:3.6em;font-size:2.4em;line-height:1.5}#tcc-root .th button{position:absolute;top:.2em;right:.2em;padding:.05em .4em}
+#tcc-root .steps{margin:.2em 0 .4em 1.2em;padding:0;line-height:1.7}#tcc-root button.send{background:#2eb67d;border-color:#2eb67d;color:#fff;font-weight:700}
+#tcc-root .alerts{display:flex;flex-wrap:wrap;gap:.35em;align-items:center;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--r);border-radius:12px;padding:.45em .7em;margin-bottom:.7em}
+#tcc-root .alerts.ok{border-left-color:var(--g);color:var(--g)}#tcc-root button.al{border-radius:999px!important;padding:.2em .7em!important;font-weight:700;font-size:.92em}
+#tcc-root button.al-r{background:rgba(255,69,58,.16);border-color:rgba(255,69,58,.45);color:#ff8a82}#tcc-root button.al-y{background:rgba(255,214,10,.12);border-color:rgba(255,214,10,.4);color:var(--y)}
+#tcc-root.simple [data-adv]{display:none!important}
+#tcc-root .mgrid{display:grid;gap:.6em;grid-template-columns:repeat(auto-fill,minmax(19em,1fr))}
+#tcc-root .card.mgr{border-left:4px solid #555}#tcc-root .card.mgr.ib{border-left-color:var(--ib)}#tcc-root .card.mgr.ob{border-left-color:var(--ob)}
+#tcc-root .mgrk{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em;margin:.5em 0 .3em;text-align:center}#tcc-root .mgrk b{display:block;font-size:1.45em;line-height:1.1}#tcc-root .mgrk span{font-size:.78em;color:var(--mut)}
+#tcc-root .clk{cursor:pointer}#tcc-root img.av.clk:hover{outline:2px solid #2d6cdf}
+#tcc-root .tcc-modal{z-index:40}#tcc-root .mbox.narrow{max-width:820px}
+#tcc-root .emp{display:grid;grid-template-columns:11em minmax(0,1fr);gap:1.1em;align-items:start}#tcc-root .empph{width:11em;flex:none}
+#tcc-root .empph img.av,#tcc-root .empph .bigph{width:11em!important;height:13em!important;border-radius:14px;object-fit:cover;object-position:center top;cursor:zoom-in;display:block}
+#tcc-root .empph .avi{width:11em!important;height:13em!important;border-radius:14px;display:flex!important;align-items:center;justify-content:center;font-size:1em}#tcc-root .empph .avi::first-line{font-size:3em}
+#tcc-root .empin{min-width:0}
+#tcc-root img.av{position:static!important;float:none!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;flex:0 0 auto!important;object-fit:cover;object-position:center top;box-sizing:border-box!important;display:inline-block;vertical-align:middle}
+#tcc-root img.av:not(.lg):not(.sm):not(.xl):not(.bigph){width:2.5em!important;height:2.5em!important}#tcc-root img.av.lg{width:3.3em!important;height:3.3em!important}#tcc-root img.av.sm{width:1.9em!important;height:1.9em!important}
+#tcc-root .avi{flex:0 0 auto!important;position:static!important}#tcc-root .who{display:flex!important;align-items:center;gap:.6em;min-width:0}#tcc-root .who>div{flex:1 1 auto;min-width:0;overflow:hidden}
+#tcc-root button.sugb{background:rgba(45,108,223,.15);border-color:rgba(45,108,223,.5)}
+#tcc-root .emp.zoom{grid-template-columns:1fr}#tcc-root .emp.zoom .empph{width:100%}#tcc-root .emp.zoom .empph .bigph{width:100%!important;height:auto!important;max-height:70vh;object-fit:contain;cursor:zoom-out;background:#000}
+#tcc-root .empnm{font-size:1.6em;font-weight:800;line-height:1.15}
+#tcc-root .tag.fl-r{background:rgba(255,69,58,.16);color:#ff8a82}#tcc-root .tag.fl-o{background:rgba(255,159,10,.16);color:var(--o)}#tcc-root .tag.fl-y{background:rgba(255,214,10,.14);color:var(--y)}
+#tcc-root .card.mgr{cursor:pointer}#tcc-root .card.mgr.open{box-shadow:0 0 0 2px #2d6cdf inset}
+#tcc-root .card.mgrx{grid-column:1/-1;background:var(--card2);border-top:3px solid #2d6cdf}
+#tcc-root .tag.rtp{background:rgba(255,214,10,.14);color:var(--y)}#tcc-root .tag.nyp{background:rgba(255,159,10,.16);color:var(--o)}
+#tcc-root .subtabs{border-bottom:1px solid var(--line);padding-bottom:.5em}
+#tcc-root .g5{display:grid;gap:.7em;grid-template-columns:repeat(5,minmax(0,1fr))}
+#tcc-root .g2{display:grid;gap:.7em;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.7em;align-items:stretch}
+#tcc-root .g8{display:grid;gap:.6em;grid-template-columns:repeat(8,minmax(0,1fr))}
+@media (max-width:1100px){#tcc-root .g5{grid-template-columns:repeat(3,minmax(0,1fr))}#tcc-root .g8{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:760px){#tcc-root .g5,#tcc-root .g2{grid-template-columns:1fr}#tcc-root .g8{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#tcc-root .card.pop{cursor:zoom-in;display:flex;flex-direction:column;transition:transform .12s,border-color .12s}#tcc-root .card.pop:hover{border-color:rgba(138,180,255,.6);transform:translateY(-1px)}
+#tcc-root .card.pop>svg,#tcc-root .card.pop>.chart{margin:auto 0}#tcc-root .zoom{margin-left:auto;color:var(--mut);font-size:.9em;padding-left:.5em}
+#tcc-root .kpi.click{cursor:pointer}#tcc-root .kpi.click:hover,#tcc-root .ss:hover{border-color:rgba(138,180,255,.6)}#tcc-root .sel{border-color:#2d6cdf!important;box-shadow:0 0 0 1px #2d6cdf inset}
+#tcc-root .g8 .kpi .v{font-size:1.8em}#tcc-root .g8 .kpi{min-width:0}
+#tcc-root .sstart{display:grid;gap:.5em;grid-template-columns:repeat(auto-fill,minmax(12em,1fr))}
+
+/* v1.24: FCLM page styles must not change the dashboard (they broke the People boxes) */
+#tcc-root b:not([class]),#tcc-root strong:not([class]),#tcc-root span:not([class]),#tcc-root em:not([class]),#tcc-root small:not([class]){display:inline;float:none;width:auto;height:auto;min-height:0;margin:0;line-height:inherit}
+#tcc-root div,#tcc-root section{float:none}#tcc-root .card{height:auto;max-height:none;float:none}
+#tcc-root .kpi .s b,#tcc-root .kpi .s span{display:inline}
+#tcc-root .sstart{display:grid;gap:.5em;grid-template-columns:repeat(auto-fill,minmax(14em,1fr));align-items:stretch}
+#tcc-root .ss{display:flex;flex-direction:column;gap:.15em;height:auto;min-height:0;overflow:visible;line-height:1.35}#tcc-root .ss .sm{display:block}
+#tcc-root .ss.sel{border-color:#ff9f0a;box-shadow:0 0 0 1px #ff9f0a inset}
+#tcc-root td,#tcc-root th{float:none;height:auto}
+
+#tcc-root .ss{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:.45em .6em;cursor:pointer}#tcc-root .ss b{font-size:1.05em}
+#tcc-root .tcc-modal{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.62);display:none;align-items:center;justify-content:center;padding:2.5%}#tcc-root .tcc-modal.show{display:flex}
+#tcc-root .mbox{background:var(--bg);border:1px solid rgba(255,255,255,.18);border-radius:14px;width:100%;max-width:1400px;max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#tcc-root .mhead{display:flex;gap:.6em;align-items:center;padding:.6em .9em;border-bottom:1px solid var(--line);font-size:1.15em}#tcc-root .mbody{overflow:auto;padding:.8em .9em}
+#tcc-root .pk{display:flex;flex-wrap:wrap;gap:.35em;margin-top:.4em}#tcc-root .pkc{display:inline-flex;align-items:center;gap:.4em;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:.15em .6em .15em .2em;font-size:.82em;line-height:1.15}
+#tcc-root .lgrid{display:grid;gap:.55em;grid-template-columns:repeat(auto-fill,minmax(11.5em,1fr))}
+#tcc-root a.ltile{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.25em;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--lc);border-radius:12px;padding:.7em .5em;color:var(--tx);text-decoration:none;transition:transform .12s,border-color .12s}
+#tcc-root a.ltile:hover{transform:translateY(-2px);border-color:var(--lc);text-decoration:none}#tcc-root .lic{font-size:1.9em;line-height:1}#tcc-root .lnm{font-weight:700;font-size:.92em}#tcc-root .lhost{font-size:.72em;color:var(--mut);word-break:break-all}
+#tcc-root .ldot{position:absolute;top:.5em;right:.4em}
+#tcc-root .lgd{display:flex;flex-wrap:wrap;gap:.3em .9em;font-size:.85em;color:var(--mut);margin-top:.2em}#tcc-root .lgd i{display:inline-block;width:1.1em;height:.55em;border-radius:3px;margin-right:.35em;vertical-align:middle}
+#tcc-root .agrid{display:grid;gap:.55em;grid-template-columns:repeat(auto-fill,minmax(17em,1fr))}
+#tcc-root .pgrid{display:grid;gap:.6em;grid-template-columns:repeat(auto-fill,minmax(16em,1fr));align-items:start}
+#tcc-root .acard{background:var(--card);border:1px solid var(--line);border-left:4px solid #555;border-radius:12px;padding:.6em .7em;min-width:0}
+#tcc-root .acard.ib{border-left-color:var(--ib)}#tcc-root .acard.ob{border-left-color:var(--ob)}
+#tcc-root .kv{display:flex;justify-content:space-between;gap:.6em;font-size:.88em;padding:.16em 0;border-top:1px solid var(--line)}#tcc-root .kv span{color:var(--mut);white-space:nowrap}#tcc-root .kv b{font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tcc-root .achip{display:flex;align-items:center;gap:.45em;padding:.3em .1em;border-top:1px solid var(--line)}
+#tcc-root .av.lg,#tcc-root .avi.lg{width:3.3em;height:3.3em}#tcc-root .av.sm,#tcc-root .avi.sm{width:1.9em;height:1.9em;font-size:.85em}
+#tcc-root .tag.st-in{background:rgba(50,215,75,.15);color:var(--g)}#tcc-root .tag.st-out{background:rgba(255,214,10,.15);color:var(--y)}#tcc-root .tag.st-left{background:rgba(255,255,255,.07);color:var(--mut)}#tcc-root .tag.st-none{background:rgba(255,69,58,.15);color:var(--r)}
+#tcc-root .vlink{font-weight:700;color:var(--tx)}#tcc-root .vlink .ext{font-size:.72em;font-weight:700;color:#8ab4ff;background:rgba(138,180,255,.12);padding:.08em .45em;border-radius:999px;margin-left:.25em}
+#tcc-root table.cmp td{border-left:1px solid var(--line)}#tcc-root .wk th.pick{cursor:pointer}#tcc-root .wk th.pick:hover{background:rgba(45,108,223,.25)}
+#tcc-root .by{font-size:.78em;color:var(--mut);font-weight:600}
+#tcc-root .drop{border:2px dashed rgba(255,255,255,.2);border-radius:14px;padding:1.2em;text-align:center;color:var(--mut);cursor:pointer}
+#tcc-root .drop.over{border-color:#2d6cdf;background:rgba(45,108,223,.12);color:var(--tx)}
+#tcc-root .wk td,#tcc-root .wk th{padding:.25em .4em;font-size:.9em;white-space:nowrap}#tcc-root .wk .cur{background:rgba(45,108,223,.18)}
+#tcc-root .src{font-size:.75em;padding:.05em .45em;border-radius:999px;background:rgba(255,255,255,.07);color:var(--mut);margin-left:.3em}
+.card.ib{border-top:3px solid var(--ib);background:linear-gradient(var(--ibbg),transparent 55%),var(--card)}
+.card.ob{border-top:3px solid var(--ob);background:linear-gradient(var(--obbg),transparent 55%),var(--card)}
+.card h3{margin:0 0 .5em;font-size:1.05em;font-weight:700;color:var(--tx);display:flex;align-items:center;gap:.5em;justify-content:space-between;border:0;padding:0;background:none}
+.ttl{font-size:1.15em;font-weight:800;margin:.2em 0 .6em;display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+.tag{display:inline-block;padding:.1em .6em;border-radius:999px;font-size:.82em;font-weight:700}
+.tag.ib{background:var(--ibbg);color:var(--ib)}.tag.ob{background:var(--obbg);color:var(--ob)}.tag.mut{background:rgba(255,255,255,.07);color:var(--mut)}
+.pill{display:inline-block;min-width:4.2em;text-align:center;padding:.12em .55em;border-radius:999px;font-weight:700;font-variant-numeric:tabular-nums}
+.p-g{background:rgba(50,215,75,.18);color:var(--g)}.p-y{background:rgba(255,214,10,.18);color:var(--y)}.p-r{background:rgba(255,69,58,.2);color:var(--r)}.p-o{background:rgba(255,159,10,.2);color:var(--o)}.p-na{background:rgba(255,255,255,.07);color:var(--mut)}
+.bar{height:.45em;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;margin-top:.25em}.bar b{display:block;height:100%;border-radius:999px}
+.b-g{background:var(--g)}.b-y{background:var(--y)}.b-r{background:var(--r)}.b-na{background:#555}.b-ib{background:var(--ib)}.b-ob{background:var(--ob)}
+.kpi{flex:1;min-width:10em}.kpi .v{font-size:2.1em;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.kpi .l{color:var(--mut);font-weight:600;font-size:.9em}
+.kpi .s{color:var(--mut);font-size:.85em;margin-top:.2em}
+.c-g{color:var(--g)}.c-y{color:var(--y)}.c-r{color:var(--r)}.c-o{color:var(--o)}.c-na,.mut{color:var(--mut)}.c-ib{color:var(--ib)}.c-ob{color:var(--ob)}
+.av{width:2.5em;height:2.5em;border-radius:50%;object-fit:cover;background:#2a2f3a;flex:none;border:2px solid var(--line)}
+.avi{width:2.5em;height:2.5em;border-radius:50%;background:#2a2f3a;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:var(--mut);flex:none}
+.who{display:flex;align-items:center;gap:.55em;min-width:0}.who .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who .lg{color:var(--mut);font-size:.88em}
+.medal{font-size:1.25em;width:1.4em;text-align:center}
+.tp{display:flex;align-items:center;gap:.5em;padding:.35em 0;border-bottom:1px solid var(--line)}.tp:last-child{border-bottom:0}.tp .rt{margin-left:auto;text-align:right}
+.chips{display:flex;gap:.35em;flex-wrap:wrap;align-items:center;margin-bottom:.6em}
+.hint{color:var(--mut);font-size:.9em;margin:.3em 0 .7em}
+.err{color:var(--r);background:rgba(255,69,58,.1);border:1px solid rgba(255,69,58,.3);padding:.5em .7em;border-radius:10px;margin:.4em 0}
+.ok{color:var(--g)}.dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.35em;vertical-align:middle}
+.cpt{border-left:4px solid #555}.cpt.g{border-left-color:var(--g)}.cpt.y{border-left-color:var(--y)}.cpt.o{border-left-color:var(--o)}.cpt.r{border-left-color:var(--r)}
+.cd{font-size:1.7em;font-weight:800;font-variant-numeric:tabular-nums}
+.pipe{display:flex;height:.6em;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08);margin:.4em 0}
+.pipe i{display:block;height:100%}
+.st-in{color:var(--g)}.st-out{color:var(--y)}.st-left{color:var(--mut)}.st-none{color:var(--r)}
+#tcc-root .sm{font-size:.85em}#tcc-root input.tg{width:7em;text-align:right}
+#tcc-root fieldset{border:1px solid var(--line);border-radius:12px;padding:.6em .8em;margin:0 0 .7em}#tcc-root legend{color:var(--mut);font-weight:700;padding:0 .4em}
+#tcc-root label{display:flex;gap:.5em;align-items:center;margin:.3em 0;color:var(--tx);font-weight:400}
+#tcc-root textarea{width:100%;min-height:5em;resize:vertical}
+#tcc-pill{position:fixed;z-index:2147483001;right:18px;bottom:18px;display:none;gap:.5em;align-items:center;padding:.5em .85em;border-radius:999px;
+ background:#0e1016;color:#eef1f6;border:1px solid rgba(255,255,255,.15);box-shadow:0 8px 26px rgba(0,0,0,.5);font:700 13px/1.2 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;cursor:grab;user-select:none}
+#tcc-pill.show{display:flex}#tcc-pill{gap:.35em;padding:.35em .55em;font-size:12px}#tcc-pill .k{padding:.12em .45em;border-radius:999px;background:rgba(255,255,255,.08);white-space:nowrap}#tcc-pill .pt{padding:0 .15em;white-space:nowrap}#tcc-pill .pdot{width:.55em;height:.55em;border-radius:50%;display:inline-block}#tcc-pill:hover{border-color:#2d6cdf}
+#tcc-toast{position:fixed;z-index:2147483002;left:50%;bottom:26px;transform:translateX(-50%);background:#1d222c;color:#fff;padding:.6em 1.1em;border-radius:10px;font:600 13px Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none}
+`;
+
+  /* ---------- v1.11 THEMES: dark / light (day) + glass ---------- */
+  const THEME_CSS = `
+#tcc-root{--btnH:#2a3140;--avbg:#2a2f3a;--tabs:#12151c;--pre:#0b0d12;--tvbg:#0b0d12;--lnk:#8ab4ff;--blobIB:rgba(255,184,112,.13);--blobOB:rgba(124,196,255,.15);--blob3:rgba(167,139,250,.10);--hl:rgba(255,255,255,.06)}
+#tcc-root button:hover{background:var(--btnH)}#tcc-root .av,#tcc-root .avi{background:var(--avbg)}#tcc-root .tcc-tabs{background:var(--tabs)}#tcc-root .eospre{background:var(--pre)}#tcc-root .tcc-tv{background:var(--tvbg)}
+#tcc-root a{color:var(--lnk)}#tcc-root .vlink{color:var(--tx)}#tcc-root .vlink .ext{color:var(--lnk)}#tcc-root a.ltile{color:var(--tx)}
+/* glass */
+#tcc-root.glass{background:var(--bg);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:0 22px 60px rgba(0,0,0,.38),inset 0 1px 0 var(--hl)}
+#tcc-root.glass::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(60% 55% at 0% 0%,var(--blobIB),transparent 70%),radial-gradient(60% 55% at 100% 0%,var(--blobOB),transparent 70%),radial-gradient(55% 50% at 50% 105%,var(--blob3),transparent 70%)}
+#tcc-root.glass>.tcc-head,#tcc-root.glass>.tcc-tabs,#tcc-root.glass>.tcc-body{position:relative;z-index:1}
+#tcc-root.glass .card,#tcc-root.glass .acard,#tcc-root.glass .ss,#tcc-root.glass a.ltile,#tcc-root.glass .alerts{box-shadow:inset 0 1px 0 var(--hl),0 6px 20px rgba(0,0,0,.10)}
+#tcc-root.glass .mbox{backdrop-filter:blur(26px) saturate(170%);-webkit-backdrop-filter:blur(26px) saturate(170%)}#tcc-root.glass .tcc-modal{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#tcc-root.glass .tcc-tv{backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px)}
+#tcc-root.th-dark.glass{--bg:rgba(13,15,21,.84);--card:rgba(255,255,255,.045);--card2:rgba(255,255,255,.08);--line:rgba(255,255,255,.10);--btnH:rgba(255,255,255,.15);--tabs:rgba(255,255,255,.03);--pre:rgba(0,0,0,.28);--tvbg:rgba(10,12,17,.92)}
+/* light (day) */
+#tcc-root.th-light{--bg:#f3f6fa;--card:#ffffff;--card2:#eef2f7;--line:rgba(15,23,42,.10);--tx:#0f172a;--mut:#5b6476;--ib:#d9730d;--ibbg:rgba(255,170,90,.20);--ob:#1d72c2;--obbg:rgba(110,180,255,.22);
+ --g:#15a34a;--y:#b7791f;--r:#dc2626;--o:#c2410c;--btnH:#dfe5ee;--avbg:#dfe5ee;--tabs:#e9eef4;--pre:#f8fafc;--tvbg:#eef2f7;--lnk:#1d5fd1;--blobIB:rgba(255,170,90,.34);--blobOB:rgba(110,180,255,.38);--blob3:rgba(196,181,253,.30);--hl:rgba(255,255,255,.9);
+ box-shadow:0 18px 50px rgba(15,23,42,.22);border-color:rgba(15,23,42,.12)}
+#tcc-root.th-light.glass{--bg:rgba(246,248,252,.80);--card:rgba(255,255,255,.66);--card2:rgba(255,255,255,.78);--line:rgba(15,23,42,.09);--btnH:rgba(255,255,255,.95);--tabs:rgba(255,255,255,.45);--pre:rgba(255,255,255,.7);--tvbg:rgba(240,244,249,.90);box-shadow:0 22px 60px rgba(15,23,42,.20),inset 0 1px 0 var(--hl)}
+#tcc-root.th-light .tcc-head{background:linear-gradient(90deg,rgba(255,170,90,.22),rgba(110,180,255,.24))}
+#tcc-root.th-light .tag.mut,#tcc-root.th-light .pill.p-na,#tcc-root.th-light .bar,#tcc-root.th-light .pipe,#tcc-root.th-light .tag.st-left,#tcc-root.th-light [style*="255,255,255,.0"]{background:rgba(15,23,42,.07)!important}
+#tcc-root.th-light .p-g{background:rgba(21,163,74,.13)}#tcc-root.th-light .p-y{background:rgba(183,121,31,.14)}#tcc-root.th-light .p-r{background:rgba(220,38,38,.12)}#tcc-root.th-light .p-o{background:rgba(194,65,12,.12)}
+#tcc-root.th-light .tag.fl-r,#tcc-root.th-light button.al-r{color:#b91c1c}#tcc-root.th-light button.al-y{color:#92600a}#tcc-root.th-light .tvdots i{background:#c7ced9}#tcc-root.th-light .tvdots i.on{background:#2d6cdf}
+#tcc-root.th-light .drop{border-color:rgba(15,23,42,.2)}#tcc-root.th-light .mbox{border-color:rgba(15,23,42,.12);box-shadow:0 20px 60px rgba(15,23,42,.25)}#tcc-root.th-light .tcc-modal{background:rgba(15,23,42,.32)}
+#tcc-root.th-light .card.mgr{border-left-color:#c7ced9}#tcc-root.th-light .card.mgr.ib{border-left-color:var(--ib)}#tcc-root.th-light .card.mgr.ob{border-left-color:var(--ob)}#tcc-root.th-light .acard{border-left-color:#c7ced9}#tcc-root.th-light .acard.ib{border-left-color:var(--ib)}#tcc-root.th-light .acard.ob{border-left-color:var(--ob)}
+/* charts in light mode */
+#tcc-root.th-light svg [stroke="rgba(255,255,255,.08)"]{stroke:rgba(15,23,42,.10)}#tcc-root.th-light svg [stroke="rgba(255,255,255,.35)"]{stroke:rgba(15,23,42,.35)}
+#tcc-root.th-light svg [fill="rgba(255,255,255,.04)"],#tcc-root.th-light svg [fill="rgba(255,255,255,.05)"]{fill:rgba(15,23,42,.05)}#tcc-root.th-light svg [stroke="rgba(255,255,255,.06)"],#tcc-root.th-light svg [stroke="rgba(255,255,255,.07)"]{stroke:rgba(15,23,42,.08)}
+#tcc-root.th-light svg [stroke="#ffffff"]{stroke:#334155}#tcc-root.th-light svg [fill="#ffffff"],#tcc-root.th-light svg [fill="#eef1f6"]{fill:#0f172a}#tcc-root.th-light svg [fill="#99a2b3"]{fill:#5b6476}#tcc-root.th-light svg [stroke="#0e1016"]{stroke:#ffffff}
+#tcc-root.th-light svg [stroke="#FFB870"]{stroke:#ee8a2b}#tcc-root.th-light svg [fill="#FFB870"]{fill:#f29a45}#tcc-root.th-light svg [stroke="#7CC4FF"]{stroke:#3b8fd9}#tcc-root.th-light svg [fill="#7CC4FF"]{fill:#5aa7e8}
+#tcc-root.th-light svg [stroke="#ffd60a"]{stroke:#d4a000}#tcc-root.th-light svg [fill="#ffd60a"]{fill:#d4a000}#tcc-root.th-light svg [stroke="#32d74b"]{stroke:#1fae45}#tcc-root.th-light svg [fill="#32d74b"]{fill:#1fae45}
+/* minimized capsule */
+/* buttons: selected and pressed states win over hover, no delay */
+#tcc-root button{transition:none!important}
+#tcc-root button.on,#tcc-root button.on:hover,#tcc-root button.on:focus{background:#2d6cdf;border-color:#2d6cdf;color:#fff}
+#tcc-root.th-light button.on,#tcc-root.th-light button.on:hover,#tcc-root.th-light button.on:focus{background:#0f172a;border-color:#0f172a;color:#fff}
+#tcc-root button:active,#tcc-root button.press{background:#2d6cdf!important;border-color:#2d6cdf!important;color:#fff!important;transform:translateY(1px)}
+#tcc-root.th-light button:active,#tcc-root.th-light button.press{background:#0f172a!important;border-color:#0f172a!important;color:#fff!important}
+#tcc-root button:focus-visible{outline:2px solid #2d6cdf;outline-offset:1px}
+#tcc-root .iblg{order:99;margin-left:auto;display:inline-flex;align-items:center;gap:.3em;white-space:nowrap;font-size:.85em;color:var(--mut);padding:0 .3em}#tcc-root .iblg i{display:inline-block;width:.8em;height:.8em;border-radius:3px}
+#tcc-root .csw i{display:inline-block;width:.85em;height:.85em;border-radius:3px;margin-right:.1em;vertical-align:middle}
+#tcc-root details.danger{margin:0 0 .7em;border:2px solid rgba(220,38,38,.55);border-radius:12px;background:rgba(220,38,38,.07)}#tcc-root details.danger>summary{cursor:pointer;padding:.55em .8em;color:#ef4444;font-weight:700}
+#tcc-root .dz{padding:.2em .8em .8em}#tcc-root .dzh{background:#dc2626;color:#fff;font-weight:900;font-size:1.25em;letter-spacing:.04em;border-radius:10px;padding:.45em .8em;text-align:center;margin-bottom:.5em}
+#tcc-root .dzt{color:var(--tx);margin-bottom:.4em;line-height:1.45}#tcc-root .dzok{font-weight:700;color:#ef4444!important}#tcc-root .dz textarea[readonly]{opacity:.55;cursor:not-allowed}#tcc-root .dz textarea.unl{border-color:#dc2626;opacity:1}
+#tcc-pill.sq{flex-direction:column;align-items:stretch;width:10.6em;padding:.45em .5em;border-radius:14px;gap:.35em}
+#tcc-pill.sq .sqh{display:flex;justify-content:space-between;align-items:center;font-size:11px;white-space:nowrap;cursor:grab}
+#tcc-pill.sq .sqg{display:grid;grid-template-columns:1fr 1fr;gap:.3em}#tcc-pill.sq .sqc{display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid rgba(127,127,127,.3);border-radius:9px;padding:.25em .1em;background:rgba(127,127,127,.1)}
+#tcc-pill.sq .sqc b{font-size:10px;opacity:.95}#tcc-pill.sq .sqc span{font-size:15px;font-weight:800;line-height:1.1}#tcc-pill.sq .sqc i{font-style:normal;font-size:10px;opacity:.6}
+#tcc-pill.sq .sqf{display:flex;justify-content:space-between;gap:.3em;font-size:11px;white-space:nowrap;overflow:hidden}
+#tcc-root .tag.fl-g{background:rgba(50,215,75,.15);color:var(--g)}#tcc-root .tag.fl-n{background:rgba(127,127,127,.12);color:var(--mut)}
+#tcc-pill.glass{background:rgba(13,15,21,.72);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
+#tcc-pill.th-light{background:#ffffff;color:#0f172a;border-color:rgba(15,23,42,.14);box-shadow:0 8px 26px rgba(15,23,42,.18)}#tcc-pill.th-light.glass{background:rgba(255,255,255,.74)}#tcc-pill.th-light .k{background:rgba(15,23,42,.06)}
+`;
+
+  /* ---------- v1.12 IB / OB colors (presets + custom) ---------- */
+  const COLOR_PRESETS = { solid: ['#F26B00', '#1F6FFF'], light: ['#FFB870', '#7CC4FF'], deep: ['#F28A2E', '#3D9BE9'], vivid: ['#FF7A00', '#1E6FE0'], purple_red: ['#A855F7', '#EF4444'], teal_pink: ['#14B8A6', '#EC4899'], gold_navy: ['#EAB308', '#3B5BDB'] };
+  const hexRGB = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '').trim()); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const rgbHex = a => '#' + a.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+  const mixHex = (h, to, f) => { const a = hexRGB(h), b = hexRGB(to); return a && b ? rgbHex(a.map((v, i) => v + (b[i] - v) * f)) : h; };
+  const rgba = (h, al) => { const a = hexRGB(h) || [128, 128, 128]; return `rgba(${a[0]},${a[1]},${a[2]},${al})`; };
+  function ibobColors() {
+    const c = CFG.colors || {}, pr = COLOR_PRESETS[c.preset];
+    const ib = pr ? pr[0] : (hexRGB(c.ib) ? c.ib : '#F28A2E'), ob = pr ? pr[1] : (hexRGB(c.ob) ? c.ob : '#3D9BE9');
+    return { ib, ob };
+  }
+  // v1.20: every IB/OB color is made readable automatically — text color, solid bar color and light tint are derived from the chosen color
+  const lumHex = h => { const a = hexRGB(h) || [128, 128, 128]; const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(a[0]) + 0.7152 * f(a[1]) + 0.0722 * f(a[2]); };
+  const contrastHex = (a, b) => { const x = lumHex(a), y = lumHex(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  function readableOn(hex, bg, min) {                      // move the color toward white (dark bg) or black (light bg) until it can be read
+    const to = lumHex(bg) < 0.4 ? '#ffffff' : '#000000'; let c = hex;
+    for (let k = 1; k <= 12 && contrastHex(c, bg) < min; k++) c = mixHex(hex, to, k * 0.07);
+    return c;
+  }
+  const onColor = h => contrastHex(h, '#ffffff') >= contrastHex(h, '#111111') ? '#ffffff' : '#111111';
+  const colorsTooClose = (a, b) => { const x = hexRGB(a), y = hexRGB(b); if (!x || !y) return false; return Math.sqrt(x.reduce((s, v, i) => s + (v - y[i]) * (v - y[i]), 0)) < 110; };
+  function colorSet(hex, L) {
+    const bg = L ? '#ffffff' : '#11161f';
+    const solid = readableOn(hex, bg, 2.2);                  // bars / borders / squares — always visible on the background
+    const text = readableOn(hex, bg, 4.6);                   // words — always readable
+    return { solid, text, chart: readableOn(hex, bg, 3.2), tint: rgba(solid, L ? 0.15 : 0.22), tint2: rgba(solid, L ? 0.08 : 0.10), on: onColor(solid) };
+  }
+  function applyColors() {
+    const { ib, ob } = ibobColors(), L = isLight();
+    RAW_IB = ib; RAW_OB = ob;
+    const I = colorSet(ib, L), O = colorSet(ob, L);
+    C_IB = I.chart; C_OB = O.chart;
+    const set = (el, a, b) => { if (!el) return;
+      el.style.setProperty('--' + a, b.text); el.style.setProperty('--' + a + 's', b.solid); el.style.setProperty('--' + a + 'bg', b.tint); el.style.setProperty('--' + a + 'on', b.on);
+      el.style.setProperty('--blob' + a.toUpperCase(), b.tint2); };
+    [root, pill].forEach(el => { set(el, 'ib', I); set(el, 'ob', O); });
+    const dk = typeof dock !== 'undefined' ? dock : null;
+    [dk, document.documentElement].forEach(el => { if (!el) return; el.style.setProperty('--tcc-ib', I.text); el.style.setProperty('--tcc-ob', O.text); el.style.setProperty('--tcc-ibs', I.solid); el.style.setProperty('--tcc-obs', O.solid); });
+  }
+  const QUICK_COLORS = ['#F26B00', '#FF9F0A', '#EAB308', '#16A34A', '#14B8A6', '#06B6D4', '#1F6FFF', '#2E3FD1', '#7C3AED', '#DB2777', '#DC2626', '#8B1A1A'];
+  function colRefresh() { applyTheme(); render(); if (STATE.pop) renderPop(curShift()); }
+  function colorPanelHTML() {
+    const cur = (CFG.colors || {}).preset || 'solid', { ib, ob } = ibobColors(), close = colorsTooClose(ib, ob);
+    const sw = (k, a) => `<button data-act="colPreset" data-v="${k}" class="csw ${cur === k ? 'on' : ''}" title="${esc(t('col_' + k))}"><i style="background:${a[0]}"></i><i style="background:${a[1]}"></i> ${t('col_' + k)}</button>`;
+    const row = (d, val) => `<div class="cprow"><b class="tag ${d}" style="min-width:7.5em;text-align:center">${d.toUpperCase()} · ${d === 'ib' ? 'Inbound' : 'Outbound'}</b>
+      <input type="color" data-inp="col${d.toUpperCase()}" value="${esc(val)}" title="${t('col_custom')}" class="cpin">
+      ${QUICK_COLORS.map(c => `<button data-act="colPick" data-v="${d}|${c}" class="cpq ${val.toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c}" title="${c}"></button>`).join('')}</div>`;
+    const prev = d => `<div class="card ${d}" style="margin:0"><h3 class="c-${d}">${d === 'ib' ? '📥 Inbound' : '📤 Outbound'}</h3><div><span class="tag ${d}">${d.toUpperCase()}</span> <span class="c-${d}" style="font-weight:700">${t('col_sample')}</span>
+      <span class="pill hk-${d}" style="min-width:auto;margin-left:.4em">${d.toUpperCase()} 95.0%</span></div><div class="bar" style="margin-top:.5em"><i class="b-${d}" style="width:70%;display:block;height:100%"></i></div></div>`;
+    return `<div class="hint" style="margin-top:0">${t('col_hint2')}</div>
+      <div class="ttl">${t('col_presets')}</div><div class="chips">${Object.keys(COLOR_PRESETS).map(k => sw(k, COLOR_PRESETS[k])).join('')}</div>
+      <div class="ttl" style="margin-top:.7em">${t('col_pick')}</div>${row('ib', ib)}${row('ob', ob)}
+      ${close ? `<div class="hint" style="color:var(--r);font-weight:700">⚠ ${t('col_close')}</div>` : ''}
+      <div class="chips" style="margin-top:.5em"><button data-act="colSwap">⇄ ${t('col_swap')}</button><button data-act="colPreset" data-v="solid">↺ ${t('col_reset')}</button></div>
+      <div class="ttl" style="margin-top:.7em">${t('col_preview')} (${isLight() ? '☀️' : '🌙'})</div><div class="grid2">${prev('ib')}${prev('ob')}</div>`;
+  }
+  function colorSettingsHTML() {
+    return `<fieldset><legend>🎨 ${t('col_title')}</legend><button data-act="pop" data-v="colors">🎨 ${t('col_open')}</button> <span class="hint">${t('col_where')}</span></fieldset>`;
+  }
+
+  const VANTAGE_CSS = `
+/* ===== VANTAGE style (default) — navy panels, blue uppercase titles, mono numbers, outlined pills ===== */
+#tcc-root.th-vantage{--bg:#1b202b;--card:#11161f;--card2:#171d29;--line:#283143;--tx:#e6ebf3;--mut:#8a95a8;--g:#3ddc84;--y:#ffb02e;--r:#ff5c5c;--o:#ff9f0a;--hd:#5aa0ff;
+ --btnH:#222a39;--avbg:#222a39;--tabs:#161b25;--pre:#0c1017;--tvbg:#151a24;--lnk:#5aa0ff;--hl:rgba(255,255,255,.04);
+ background:#1b202b;border:1px solid #2a3242;border-radius:12px;box-shadow:0 18px 48px rgba(0,0,0,.55);font-family:"Amazon Ember","Segoe UI",Roboto,Arial,sans-serif}
+#tcc-root.th-vantage .tcc-head{background:#1b202b;border-bottom:1px solid #262e3d}
+#tcc-root.th-vantage .tcc-brand b{color:#fff;font-size:1.15em;letter-spacing:.01em}#tcc-root.th-vantage .tcc-brand b::before{content:'●';color:#ff9f0a;font-size:.55em;vertical-align:middle;margin-right:.45em}
+#tcc-root.th-vantage .tcc-brand span{color:#8a95a8;font-weight:600}
+#tcc-root.th-vantage .tcc-tabs{background:#161b25;border-bottom:1px solid #262e3d}
+#tcc-root.th-vantage .card,#tcc-root.th-vantage .acard,#tcc-root.th-vantage a.ltile,#tcc-root.th-vantage .ss,#tcc-root.th-vantage .alerts{background:#11161f;border:1px solid #283143;border-radius:8px;box-shadow:none}
+#tcc-root.th-vantage .card.ib,#tcc-root.th-vantage .card.ob{background:#11161f}
+#tcc-root.th-vantage .card h3,#tcc-root.th-vantage .ttl,#tcc-root.th-vantage fieldset legend{color:var(--hd);text-transform:uppercase;letter-spacing:.045em;font-weight:800;font-size:.86em}
+#tcc-root.th-vantage .card h3 .c-ib,#tcc-root.th-vantage .ttl.c-ib{color:var(--ib)}#tcc-root.th-vantage .card h3 .c-ob,#tcc-root.th-vantage .ttl.c-ob{color:var(--ob)}
+#tcc-root.th-vantage .kpi .l{color:var(--hd);text-transform:uppercase;letter-spacing:.045em;font-size:.78em;font-weight:800}
+#tcc-root.th-vantage th{color:#8a95a8;text-transform:uppercase;font-size:.78em;letter-spacing:.04em;font-weight:700;border-bottom:1px solid #262e3d}
+#tcc-root.th-vantage td{border-bottom:1px solid #1f2736}
+#tcc-root.th-vantage td.n,#tcc-root.th-vantage .kpi .v,#tcc-root.th-vantage .cd,#tcc-root.th-vantage .pill,#tcc-root.th-vantage .mgrk b,#tcc-root.th-vantage .tag,#tcc-root.th-vantage .lg,#tcc-root.th-vantage .eospre{font-family:"Cascadia Mono","JetBrains Mono",Consolas,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+#tcc-root.th-vantage .pill{border-radius:6px;font-weight:700;border:1px solid transparent;padding:.08em .5em}
+#tcc-root.th-vantage .p-g{background:rgba(61,220,132,.12);color:#3ddc84;border-color:rgba(61,220,132,.35)}#tcc-root.th-vantage .p-y{background:rgba(255,176,46,.12);color:#ffb02e;border-color:rgba(255,176,46,.38)}
+#tcc-root.th-vantage .p-r{background:rgba(255,92,92,.13);color:#ff5c5c;border-color:rgba(255,92,92,.4)}#tcc-root.th-vantage .p-o{background:rgba(255,159,10,.13);color:#ff9f0a;border-color:rgba(255,159,10,.4)}#tcc-root.th-vantage .p-na{background:rgba(138,149,168,.12);color:#8a95a8;border-color:rgba(138,149,168,.3)}
+#tcc-root.th-vantage .tag{border-radius:6px}#tcc-root.th-vantage .tag.mut{background:#1e2532;color:#9aa5b8}
+#tcc-root.th-vantage .bar{height:.32em;background:#1f2736}#tcc-root.th-vantage .pipe{height:.4em;background:#1f2736}
+#tcc-root.th-vantage button,#tcc-root.th-vantage select,#tcc-root.th-vantage input,#tcc-root.th-vantage textarea{background:#171d29;border:1px solid #2c3546;border-radius:7px}
+#tcc-root.th-vantage button.on,#tcc-root.th-vantage button.on:hover,#tcc-root.th-vantage button.on:focus{background:rgba(255,159,10,.16);border-color:#ff9f0a;color:#ffb340}
+#tcc-root.th-vantage button:active,#tcc-root.th-vantage button.press{background:rgba(255,159,10,.30)!important;border-color:#ff9f0a!important;color:#fff!important}
+#tcc-root.th-vantage .tcc-tabs button.on{background:rgba(255,159,10,.16)!important;border-color:#ff9f0a!important;color:#ffb340!important}
+#tcc-root.th-vantage .c-g{color:#3ddc84}#tcc-root.th-vantage .c-y{color:#ffb02e}#tcc-root.th-vantage .c-r{color:#ff5c5c}#tcc-root.th-vantage .c-o{color:#ff9f0a}
+#tcc-root.th-vantage .b-g{background:#3ddc84}#tcc-root.th-vantage .b-y{background:#ffb02e}#tcc-root.th-vantage .b-r{background:#ff5c5c}
+#tcc-root.th-vantage .mbox{background:#1b202b;border:1px solid #2a3242}#tcc-root.th-vantage .tcc-modal{background:rgba(5,8,13,.66)}
+#tcc-root.th-vantage .agrid .acard{border-left-width:3px}#tcc-root.th-vantage .card.cpt{border-left-width:3px}
+#tcc-root.th-vantage ::-webkit-scrollbar{width:9px;height:9px}#tcc-root.th-vantage ::-webkit-scrollbar-thumb{background:#c9ced8;border-radius:6px}#tcc-root.th-vantage ::-webkit-scrollbar-track{background:#11161f}
+#tcc-pill.th-vantage,#tcc-dock.th-vantage{background:#1b202b;border:1px solid #2a3242;box-shadow:0 10px 30px rgba(0,0,0,.5);font-family:"Amazon Ember","Segoe UI",Roboto,Arial,sans-serif}
+#tcc-pill.th-vantage .sqc{background:#11161f}#tcc-pill.th-vantage .sqc span{font-family:"Cascadia Mono",Consolas,monospace}
+/* CPT pick-by + SSD */
+#tcc-root .cdl{font-size:.74em;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;font-weight:700}#tcc-root .cpt2{display:grid;grid-template-columns:1fr 1fr;gap:.4em;margin:.25em 0}
+#tcc-root .cd.sm2{font-size:1.05em}#tcc-root .tag.ssd{background:rgba(167,139,250,.16);color:#c4b5fd;border:1px solid rgba(167,139,250,.4)}
+#tcc-root .rules li{margin:.25em 0}#tcc-root .rules{margin:.3em 0 0 1.1em;padding:0}
+`;
+  const GLOW_CSS = `
+/* ===== v1.18 SOLID IB / OB — no glow: solid color bar + solid title color, same in day and night ===== */
+#tcc-root .card.ib{border-left:5px solid var(--ibs)!important}#tcc-root .card.ob{border-left:5px solid var(--obs)!important}
+#tcc-root .card.ib>h3,#tcc-root .card.ob>h3{border-bottom:1px solid rgba(127,127,127,.18);padding-bottom:.35em}
+#tcc-root .c-ib{color:var(--ib)!important;text-shadow:none!important}#tcc-root .c-ob{color:var(--ob)!important;text-shadow:none!important}
+#tcc-root .tcc-head{position:relative}
+#tcc-root .tcc-head::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--ibs) 0 50%,var(--obs) 50% 100%);pointer-events:none}
+#tcc-root .hk-ib{background:var(--ibbg)!important;border:2px solid var(--ibs)!important;color:var(--ib)!important;font-weight:800}#tcc-root .hk-ob{background:var(--obbg)!important;border:2px solid var(--obs)!important;color:var(--ob)!important;font-weight:800}
+#tcc-root .tag.ib,#tcc-root .lg-ib{background:var(--ibbg)!important;color:var(--ib)!important;box-shadow:inset 0 0 0 1px var(--ibs);font-weight:800}#tcc-root .tag.ob,#tcc-root .lg-ob{background:var(--obbg)!important;color:var(--ob)!important;box-shadow:inset 0 0 0 1px var(--obs);font-weight:800}
+#tcc-root .b-ib{background:var(--ibs)!important}#tcc-root .b-ob{background:var(--obs)!important}#tcc-root .card.mgr.ib,#tcc-root .acard.ib{border-left-color:var(--ibs)!important}#tcc-root .card.mgr.ob,#tcc-root .acard.ob{border-left-color:var(--obs)!important}
+#tcc-root .iblg{cursor:pointer;padding:.2em .55em;border-radius:8px;border:1px solid var(--line)}#tcc-root .iblg:hover{background:var(--hl,rgba(127,127,127,.12))}#tcc-root .iblg i{border-radius:3px}
+#tcc-root .cprow{display:flex;flex-wrap:wrap;align-items:center;gap:.35em;margin:.35em 0}#tcc-root .cpin{width:3em;height:2.2em;padding:0;cursor:pointer}
+#tcc-root .cpq{width:1.9em;height:1.9em;min-width:0;padding:0;border-radius:7px;border:2px solid rgba(127,127,127,.35)}#tcc-root .cpq.on{outline:3px solid var(--tx);outline-offset:1px}
+#tcc-root .csw i{display:inline-block;width:.9em;height:.9em;border-radius:3px;vertical-align:-.1em}
+/* gauge info */
+#tcc-root .gwrap{display:flex;flex-direction:column;align-items:center;gap:.25em;width:100%}
+#tcc-root .ginfo{display:flex;flex-wrap:wrap;justify-content:center;gap:.35em .7em;font-size:.86em;font-variant-numeric:tabular-nums}
+#tcc-root .ginfo>span{padding:.1em .45em;border-radius:6px;background:rgba(127,127,127,.12)}
+#tcc-root .gmean{font-size:.8em;font-weight:700;text-align:center}
+#tcc-root .gleg{display:flex;flex-wrap:wrap;justify-content:center;gap:.25em .7em;font-size:.72em;color:var(--mut)}#tcc-root .gleg i{display:inline-block;width:.75em;height:.75em;border-radius:3px;margin-right:.3em;vertical-align:-.05em}
+#tcc-root .goalbox{margin-bottom:.7em}#tcc-root .g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:.55em}
+/* pickers grid */
+#tcc-root .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(11.5em,1fr));gap:.35em;margin-top:.4em}
+#tcc-root .pk .pkc{display:flex;align-items:center;gap:.45em;padding:.35em .45em;border-radius:8px;background:rgba(127,127,127,.10);border:1px solid rgba(127,127,127,.18);min-width:0}
+#tcc-root .pk .pkc span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+`;
+  function isLight() {
+    const th = CFG.theme || 'vantage';
+    if (th === 'light') return true; if (th === 'dark' || th === 'vantage') return false;
+    if (th === 'shift') { try { return curShift().type === 'day'; } catch (e) { return false; } }
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); } catch (e) { return false; }
+  }
+  function applyTheme() {
+    const L = isLight(), G = CFG.glass !== false;
+    try { applyColors(); } catch (e) {}
+    const V = !L && (CFG.theme || 'vantage') === 'vantage';
+    [root, pill, typeof dock !== 'undefined' ? dock : null].forEach(el => { if (!el) return; el.classList.toggle('th-light', L); el.classList.toggle('th-dark', !L); el.classList.toggle('th-vantage', V); el.classList.toggle('glass', G && !V);  });
+    if (IS_FULL) document.documentElement.classList.toggle('tcc-light', L);
+  }
+  function injectCSS() {
+    if (document.getElementById('tcc-css')) return;
+    const s = document.createElement('style'); s.id = 'tcc-css';
+    s.textContent = CSS + THEME_CSS + VANTAGE_CSS + GLOW_CSS + (IS_FULL ? 'html,body{background:#0e1016!important;overflow:hidden!important} html.tcc-light,html.tcc-light body{background:#e6ebf2!important} body>*:not(#tcc-root):not(#tcc-pill):not(#tcc-toast){display:none!important}' : '');
+    (document.head || document.documentElement).appendChild(s);
+  }
+  let toastT = null;
+  function toast(msg) {
+    let el = document.getElementById('tcc-toast');
+    if (!el) { el = document.createElement('div'); el.id = 'tcc-toast'; document.body.appendChild(el); }
+    el.textContent = msg; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { el.style.display = 'none'; }, 2200);
+  }
+  function fitScale() {
+    if (!CFG.autoFit || !root) return 1;
+    const w = root.getBoundingClientRect().width || window.innerWidth, h = root.getBoundingClientRect().height || window.innerHeight;
+    const base = (IS_FULL || UI.max) ? Math.min(w / 1500, h / 860) : Math.min(w / 1120, h / 740);
+    return clamp(Math.round(base * 20) / 20, 0.72, 1.6);
+  }
+  function applyZoom() { if (!root) return; root.style.setProperty('--z', Math.round(CFG.zoom * fitScale() * 100) / 100); clearTimeout(STATE.fitT); STATE.fitT = setTimeout(() => { if (body) fitAll(body); if (STATE.tv) renderTV(); }, 120); }
+  function applyGeom() {
+    if (barMode()) { root.classList.remove('full', 'max'); root.classList.toggle('hide', !!UI.min); pill.classList.remove('show'); applyZoom(); layoutBar(); return; }
+    root.classList.remove('bar'); root.style.bottom = '';
+    root.classList.toggle('full', IS_FULL); root.classList.toggle('max', !IS_FULL && UI.max);
+    root.classList.toggle('hide', !IS_FULL && UI.min);
+    pill.classList.toggle('show', !IS_FULL && UI.min);
+    if (!IS_FULL && !UI.max) {
+      const w = clamp(UI.w || 1120, 440, window.innerWidth - 8), h = clamp(UI.h || 740, 260, window.innerHeight - 8);
+      root.style.width = w + 'px'; root.style.height = h + 'px';
+      if (UI.x != null) { root.style.left = clamp(UI.x, 0, window.innerWidth - 120) + 'px'; root.style.right = 'auto'; } else { root.style.left = 'auto'; root.style.right = '16px'; }
+      root.style.top = clamp(UI.y == null ? 70 : UI.y, 0, window.innerHeight - 60) + 'px';
+    }
+    applyZoom();
+    if (UI.px != null) { pill.style.left = clamp(UI.px, 0, window.innerWidth - 80) + 'px'; pill.style.top = clamp(UI.py, 0, window.innerHeight - 40) + 'px'; pill.style.right = 'auto'; pill.style.bottom = 'auto'; }
+  }
+  function enableDrag() {
+    const head = root.querySelector('.tcc-head');
+    head.addEventListener('mousedown', e => {
+      if (IS_FULL || UI.max || barMode() || e.button !== 0 || e.target.closest('button,select,input,a,.tcc-shift,.tcc-act')) return;
+      const r = root.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
+      const mv = ev => { UI.x = clamp(ev.clientX - ox, 0, window.innerWidth - 120); UI.y = clamp(ev.clientY - oy, 0, window.innerHeight - 50); root.style.left = UI.x + 'px'; root.style.right = 'auto'; root.style.top = UI.y + 'px'; };
+      const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); saveUI(); };
+      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); e.preventDefault();
+    });
+    pill.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      const r = pill.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top, sx = e.clientX, sy = e.clientY; let moved = false;
+      const mv = ev => { if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 4) moved = true; if (!moved) return;
+        UI.px = clamp(ev.clientX - ox, 0, window.innerWidth - 80); UI.py = clamp(ev.clientY - oy, 0, window.innerHeight - 40);
+        pill.style.left = UI.px + 'px'; pill.style.top = UI.py + 'px'; pill.style.right = 'auto'; pill.style.bottom = 'auto'; };
+      const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); if (moved) saveUI(); else { UI.min = false; saveUI(); applyGeom(); render(); } };
+      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); e.preventDefault();
+    });
+    if (window.ResizeObserver) {
+      let rt = null;
+      new ResizeObserver(() => { applyZoom(); if (IS_FULL || UI.max || UI.min) return; clearTimeout(rt); rt = setTimeout(() => { const r = root.getBoundingClientRect(); if (r.width > 0) { UI.w = Math.round(r.width); UI.h = Math.round(r.height); saveUI(); } }, 400); }).observe(root);
+    }
+    window.addEventListener('resize', () => applyGeom());
+  }
+
+  /* ---------- header, tabs, pill ---------- */
+  function headline(sh) {
+    const pp = DATA.ppr[CFG.site];
+    const ib = pp ? findItem(pp.items, 'IB Total') : null;
+    const ob = pp && pp.prod && pp.prod.DA ? pp.prod.DA.pct : (pp ? ((findItem(pp.items, 'Transfer Out - Total') || {}).pct) : null);
+    const att = DATA.roster ? attCounts(attModel(sh).list) : null;
+    return { ib: ib ? ib.pct : null, ob: ob == null ? null : ob, clocked: att ? att.clocked : null };
+  }
+  function buildHead() {
+    applyTheme();
+    const s = STATE.shiftSel, sh = curShift();
+    root.querySelector('.tcc-head').innerHTML =
+      `<div class="tcc-brand" title="${t('created_by')} ${AUTHOR}"><b>${esc(CFG.nodes.join(' / '))}</b><span>${t('title')}</span><span class="by">${t('by_short')} ${AUTHOR}</span></div>
+       <div class="tcc-shift"><select data-inp="shiftType" title="${t('shift_select')}">
+         <option value="auto"${!s ? ' selected' : ''}>${t('auto')}</option><option value="prev">${t('prev_shift')}</option>
+         <option value="day"${s && s.type === 'day' ? ' selected' : ''}>${t('day')}</option><option value="night"${s && s.type === 'night' ? ' selected' : ''}>${t('night')}</option></select>
+         ${s ? `<input type="date" data-inp="shiftDate" value="${iso(sh.date)}">` : ''}</div>
+       <div class="tcc-hk" id="tcc-hk"></div><div class="tcc-sp"></div>
+       <div class="tcc-act"><span id="tcc-updb"></span><span id="tcc-upd"></span>
+         <button data-act="linksPop" title="${t('tab_links')}">🔗</button><button data-act="tvOpen" title="${t('tv_view')}">📺</button><button data-act="simple" class="${UI.simple ? 'on' : ''}" title="${UI.simple ? t('full_mode') : t('simple_mode')}">◐</button><button data-act="tab" data-v="settings" class="${UI.tab === 'settings' ? 'on' : ''}" title="${t('tab_settings')}">⚙</button>
+         <button data-act="refresh" title="${t('refresh')}">⟳</button>
+         <button data-act="theme" title="${t('theme_toggle')}">${isLight() ? '🌙' : '☀️'}</button><button data-act="lang" title="${t('language')}"><b style="opacity:${CFG.lang === 'en' ? 1 : .45}">EN</b> | <b style="opacity:${CFG.lang === 'es' ? 1 : .45}">ES</b></button>
+         <button data-act="zoom" data-v="-1" title="${t('zoom')}">A−</button><button data-act="zoom" data-v="1" title="${t('zoom')}">A+</button>
+         ${IS_FULL ? '' : `<button data-act="openTab" title="${t('open_tab')}">⧉</button>`}
+         <button data-act="openWin" title="${t('open_window')}">🗗</button>
+         ${IS_FULL ? '' : `<button data-act="max" title="${UI.max ? t('restore') : t('maximize')}">${UI.max ? '❐' : '▢'}</button><button data-act="min" title="${t('minimize')}">—</button>`}
+       </div>`;
+    root.querySelector('.tcc-head').innerHTML = markAdv(root.querySelector('.tcc-head').innerHTML);
+    const _lg = `<span class="iblg" data-act="pop" data-v="colors" title="${esc(t('col_open'))}">🎨 <i style="background:var(--ibs)"></i><b class="c-ib">IB</b> Inbound <i style="background:var(--obs);margin-left:.6em"></i><b class="c-ob">OB</b> Outbound</span>`;
+    root.querySelector('.tcc-tabs').innerHTML = _lg + TABS.map(k => `<button data-act="tab" data-v="${k}" class="${UI.tab === k ? 'on' : ''}">${TAB_ICON[k]} ${t('tab_' + k)}</button>`).join('');
+    updateHead();
+  }
+  function kpiChip(label, v, cls) { return `<span class="pill p-${cls}" style="min-width:auto">${label} ${v}</span>`; }
+  function updateHead() {
+    if (!root) return;
+    const sh = curShift(), h = headline(sh), hk = root.querySelector('#tcc-hk');
+    const wpx = wpFor(sh);
+    const aln = Object.keys(DATA.ppr).length ? alertsList(sh) : [], alr = aln.filter(a => a.lvl === 'r').length;
+    if (hk) hk.innerHTML = (aln.length ? `<button class="al al-${alr ? 'r' : 'y'}" data-act="tab" data-v="now" title="${esc(aln.map(a => a.txt).join(' · '))}">⚠ ${aln.length}</button>` : '') + `<span class="tag mut">${esc(shiftLabel(sh))}</span>` + (wpx ? `<span class="tag mut" title="${t('wp_title')}">📅 ${esc(wpx.plan.week)}</span>` : '') + kpiChip('IB', fmtPct(h.ib), pctCls(h.ib)).replace('class="pill', 'class="hk-ib pill') + kpiChip('OB', fmtPct(h.ob), pctCls(h.ob)).replace('class="pill', 'class="hk-ob pill') +
+      (h.clocked != null ? `<span class="pill p-na" style="min-width:auto">👥 ${h.clocked}</span>` : '');
+    updateStatus(); paintUpd();
+    if (dock && barMode()) { const kp = dock.querySelector('.dkkp'); if (kp) kp.outerHTML = barKpis() || '<span class="dkkp"></span>'; else renderDock(); }
+    if (!UI.min && !IS_FULL) { pill.innerHTML = ''; } else {
+    const LT = isLight(), PC = LT ? { g: '#15a34a', y: '#b7791f', r: '#dc2626' } : { g: '#32d74b', y: '#ffd60a', r: '#ff453a' }, col = v => PC[pctCls(v)] || '#8e8e93';
+    const pp = DATA.ppr[CFG.site], tp = pp && pp.prod && pp.prod.THROUGHPUT ? pp.prod.THROUGHPUT.pct : null, hpl = hcPlan(sh), plan = (hpl.ib != null || hpl.ob != null) ? Math.round((hpl.ib || 0) + (hpl.ob || 0)) : null;
+    const chip = (lab, v, lc, tip) => `<span class="k" title="${esc(tip)}" style="background:${col(v)}1f;border:1px solid ${col(v)}66"><b style="color:${lc}">${lab}</b> <b style="color:${col(v)}">${v == null ? '—' : Math.round(v) + '%'}</b></span>`;
+    const now = Date.now(), nx = CFG.cpt.on && DATA.cpt ? DATA.cpt.entries.filter(e => e.cpt > now)[0] : null;
+    pill.classList.toggle('sq', (CFG.miniStyle || 'square') === 'square');
+    if ((CFG.miniStyle || 'square') === 'square') {
+      const cell = (lab, v, lc, tip) => `<div class="sqc" title="${esc(tip)}" style="background:${col(v)}22;border-color:${col(v)}77"><b style="color:${lc}">${lab}</b><span style="color:${col(v)}">${v == null ? '—' : Math.round(v) + '%'}</span></div>`;
+      pill.innerHTML = `<div class="sqh" title="${esc(CFG.nodes.join(' / ') + ' ' + t('title') + ' — ' + t('restore'))}"><span>📊 ${esc(CFG.nodes.join('/'))}</span><span class="pdot" style="background:${STATE.busy ? '#ffd60a' : '#32d74b'}"></span></div>
+        <div class="sqg">${cell('IB', h.ib, C_IB, 'IB · Inbound % ' + t('plan'))}${cell('OB', h.ob, C_OB, 'OB · Outbound % ' + t('plan') + ' (DA)')}${cell('TP', tp, LT ? '#0f172a' : '#eef1f6', t('throughput'))}
+        <div class="sqc" title="${esc(t('clocked_in') + (plan ? ' / ' + t('wp_planned') : ''))}"><b>👥</b><span>${h.clocked != null ? h.clocked : '—'}${plan ? '<i>/' + plan + '</i>' : ''}</span></div></div>
+        <div class="sqf">${aln.length ? `<span title="${esc(aln.map(a => a.txt).join(' · '))}" style="color:${alr ? '#ff6b61' : '#e0b400'}">⚠ ${aln.length}</span>` : '<span style="color:#32d74b">✔</span>'}${nx ? `<span title="${esc(t('next_cpt') + ' ' + nx.dest + ' ' + nx.label)}">⏱ ${esc(nx.dest.replace(' (R)', ''))} <span data-cdp="${nx.cpt}">${countdown(nx.cpt - now).slice(0, 5)}</span></span>` : ''}</div>`;
+    } else
+    pill.innerHTML = `<span class="pt" title="${esc(CFG.nodes.join(' / ') + ' ' + t('title') + ' — ' + t('restore'))}">📊 <b>${esc(CFG.nodes.join('/'))}</b></span>` +
+      chip('IB', h.ib, C_IB, t('ib') + ' % ' + t('plan')) + chip('OB', h.ob, C_OB, t('ob') + ' % ' + t('plan') + ' (DA)') + (tp != null ? chip('TP', tp, LT ? '#0f172a' : '#eef1f6', t('throughput')) : '') +
+      (h.clocked != null ? `<span class="k" title="${esc(t('clocked_in') + (plan ? ' / ' + t('wp_planned') : ''))}">👥 ${h.clocked}${plan ? '<span style="opacity:.6">/' + plan + '</span>' : ''}</span>` : '') +
+      (aln.length ? `<span class="k" title="${esc(aln.map(a => a.txt).join(' · '))}" style="background:${alr ? '#ff453a33' : '#ffd60a26'};color:${alr ? '#ff8a82' : '#ffd60a'}">⚠ ${aln.length}</span>` : '') +
+      (nx ? `<span class="k" title="${esc(t('next_cpt') + ' ' + nx.dest + ' ' + nx.label)}" style="color:${({ g: '#32d74b', y: '#ffd60a', o: '#ff9f0a', r: '#ff453a' })[cdClass((nx.cpt - now) / 60000)]}">⏱ ${esc(nx.dest.replace(' (R)', ''))} <span data-cdp="${nx.cpt}">${countdown(nx.cpt - now).slice(0, 5)}</span></span>` : '') +
+      `<span class="pdot" title="${esc(STATE.busy ? t('refreshing') : t('updated') + ' ' + (STATE.last ? hm(new Date(STATE.last)) : '—'))}" style="background:${STATE.busy ? '#ffd60a' : '#32d74b'}"></span>`;
+    }
+  }
+  function updateStatus() {
+    const el = root && root.querySelector('#tcc-upd'); if (!el) return;
+    if (STATE.busy) { el.textContent = t('refreshing') + (STATE.stage ? ' ' + STATE.stage : ''); return; }
+    const left = Math.max(0, Math.round((STATE.next - Date.now()) / 1000));
+    el.textContent = (STATE.last ? '✔ ' + hm(new Date(STATE.last)) + ' · ' : '') + '⟳ ' + Math.floor(left / 60) + ':' + pad(left % 60); el.title = (STATE.last ? t('updated') + ' ' + hm(new Date(STATE.last)) + ' · ' : '') + t('next_in') + ' ' + Math.floor(left / 60) + ':' + pad(left % 60);
+  }
+  function render() {
+    if (!root) return;
+    if (TAB_ALIAS[UI.tab]) { const a = TAB_ALIAS[UI.tab]; UI.tab = a[0]; if (a[0] === 'rates') UI.ratesSub = a[1]; if (a[0] === 'plans') UI.plansSub = a[1]; }
+    if (!TABS.includes(UI.tab) && !HIDDEN_TABS.includes(UI.tab)) UI.tab = 'now';
+    const sh = curShift(); DATA.sh = sh;
+    let h = '';
+    try { h = RENDER[UI.tab] ? RENDER[UI.tab](sh) : ''; } catch (e) { h = `<div class="err">Render error: ${esc(e.message)}</div>`; console.error('[TLC1 CC]', e); }
+    root.classList.toggle('simple', !!UI.simple);
+    const st = body.scrollTop; body.innerHTML = markAdv(h); fitAll(body); body.scrollTop = st;
+    renderPop(sh);
+    if (STATE.tv) renderTV();
+    root.querySelectorAll('.tcc-tabs button').forEach(b => b.classList.toggle('on', b.getAttribute('data-v') === UI.tab));
+    root.querySelectorAll('[data-act="tab"][data-v="settings"]').forEach(b => b.classList.toggle('on', UI.tab === 'settings'));
+    updateHead();
+  }
+  function renderSoft() { if (!root) return; clearTimeout(STATE.rsT); STATE.rsT = setTimeout(renderSoftNow, 40); }
+  function renderSoftNow() {
+    if (!root) return;
+    const a = document.activeElement;
+    if (a && root.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { updateHead(); return; }
+    render();
+  }
+  function avatar(id, name, size) {
+    const ini = esc(initials(name)), sz = size ? ' ' + size : '', r = id ? rosterIdx().get(id) : null, lg = r ? r.login || '' : '';
+    return id ? `<img class="av${sz} clk" loading="lazy" decoding="async" src="${PHOTO(id)}" alt="" data-ini="${ini}" data-sz="${size || ''}" data-lg="${esc(lg)}" data-act="emp" data-v="${esc(id)}" title="${esc(fmtName(name) || id)}">` : `<span class="avi${sz}">${ini}</span>`;
+  }
+  const pctPill = p => `<span class="pill p-${pctCls(p)}">${fmtPct(p)}</span>`;
+  const pctBar = p => `<div class="bar"><b class="b-${pctCls(p)}" style="width:${clamp(p || 0, 0, 120) / 1.2}%"></b></div>`;
+  const legend = () => `<span class="tag mut"><span class="dot" style="background:var(--g)"></span>≥ ${CFG.green}% ${t('on_target')} <span class="dot" style="background:var(--y);margin-left:.6em"></span>${CFG.yellow}–${CFG.green}% ${t('near')} <span class="dot" style="background:var(--r);margin-left:.6em"></span>&lt; ${CFG.yellow}% ${t('below')}</span>`;
+  const loadingOr = (cond, html) => cond ? html : `<div class="hint">${STATE.busy ? t('loading') : t('no_data')}</div>`;
+
+  /* =====================================================================
+   * 13. TAB RENDERERS
+   * ===================================================================== */
+  const kpi = (label, v, sub, extra, vcls) => `<div class="card kpi ${extra || ''}"><div class="l">${label}</div><div class="v ${vcls || ''}">${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+  const stLabel = { in: () => t('on_floor'), out: () => t('on_break'), left: () => t('left'), none: () => t('no_checkin') };
+  const medal = i => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i + 1);
+  const procLink = (wh, name, sh) => { const it = findItem((DATA.ppr[wh] || {}).items, name); const pid = (it && it.pid) || KNOWN_PIDS[name]; return pid ? `<a href="${esc(frURL(wh, pid, sh.start, sh.end))}" target="_blank" rel="noopener">${esc(dn(name))}</a>` : esc(dn(name)); };
+  function srcErr(keys) { const bad = keys.map(k => SRC[k]).filter(s => s && !s.ok); return bad.map(s => `<div class="err">${esc(s.label)}: ${esc(s.err)}</div>`).join(''); }
+  function blockIdx(sh) { const b = currentBlock(sh); if (b) return b.i; const past = sh.blocks.filter(x => +x.start <= Date.now()); return past.length ? past[past.length - 1].i : 0; }
+
+  const RENDER = {
+    overview(sh) {
+      const att = DATA.roster ? attCounts(attModel(sh).list) : null;
+      let o = '<div class="row">';
+      const hp = hcPlan(sh);
+      o += kpi('👥 ' + t('clocked_in'), (att ? att.clocked : '—') + (hp.ib != null || hp.ob != null ? ` <span class="sm mut">/ ${fmt((hp.ib || 0) + (hp.ob || 0))} ${t('wp_planned').toLowerCase()}</span>` : ''),
+        att ? `<b class="c-ib">IB</b> <span>${att.ib}${hp.ib != null ? ' / ' + fmt(hp.ib) : ''}</span> · <b class="c-ob">OB</b> <span>${att.ob}${hp.ob != null ? ' / ' + fmt(hp.ob) : ''}</span> · ${t('other')} ${att.other} · ${t('late')} ${att.late}` : '');
+      CFG.nodes.forEach(wh => {
+        const pp = DATA.ppr[wh]; const ib = pp ? findItem(pp.items, 'IB Total') : null; const da = pp && pp.prod ? pp.prod.DA : null; const tp = pp && pp.prod ? pp.prod.THROUGHPUT : null;
+        o += kpi(`${wh} · ${t('ib_rate')}`, fmtPct(ib && ib.pct), ib ? `${t('rate')} ${fmt(ib.rate, 1)} / ${t('plan')} ${fmt(ib.plan, 1)}` : '', 'ib', 'c-' + pctCls(ib && ib.pct));
+        o += kpi(`${wh} · ${t('ob_rate')}`, fmtPct(da && da.pct), tp ? `${t('throughput')} <span class="c-${pctCls(tp.pct)}">${fmtPct(tp.pct)}</span>` : '', 'ob', 'c-' + pctCls(da && da.pct));
+      });
+      o += '</div><div class="grid2" style="margin-top:.7em">';
+      // plan progress
+      const rows = planRows(sh).filter(r => r.target);
+      o += `<div class="card"><h3>🎯 ${t('plan_progress')} <button data-act="tab" data-v="plan" class="sm">${t('tab_plan')} →</button></h3>` +
+        (rows.length ? rows.map(r => { const p = r.pace; return `<div style="margin:.45em 0"><div style="display:flex;justify-content:space-between;gap:.5em"><span><span class="tag ${r.dir}">${r.dir.toUpperCase()}</span> ${esc(r.label)} <span class="mut sm">${r.wh}</span></span>
+          <span>${fmt(r.actual)} / ${fmt(r.target)} · <span class="c-${pctCls(p && p.pctExp)}">${fmtPct(p && p.pctExp)} ${t('vs_expected')}</span></span></div>${pctBar(p ? p.pct : 0)}</div>`; }).join('')
+          : `<div class="hint">${t('plan_hint')}</div>`) + '</div>';
+      // next CPT
+      if (CFG.cpt.on) {
+        const c = DATA.cpt, now = Date.now(); const nx = c ? c.entries.filter(e => e.cpt > now)[0] : null;
+        o += `<div class="card"><h3>⏱️ ${t('next_cpt')} · QYY7 <button data-act="tab" data-v="cpt" class="sm">${t('tab_cpt')} →</button></h3>` +
+          (nx ? `<div class="cd c-${cdClass((nx.cpt - now) / 60000)}" data-cd="${nx.cpt}">${countdown(nx.cpt - now)}</div><div>${esc(nx.dest)} · ${esc(nx.label)} · ${fmt(nx.units)} ${t('units').toLowerCase()}</div>`
+            : loadingOr(c, `<div class="hint">${t('no_cpt')}</div>`)) + '</div>';
+      }
+      // current block leaders
+      const bi = blockIdx(sh), blk = sh.blocks[bi], ranks = rankTop(CFG.site, bi).filter(p => p.list.length);
+      o += `<div class="card"><h3>🏆 ${t('block_leaders')} <span class="tag mut">${blk ? blk.label : ''}</span></h3>` +
+        (ranks.length ? ranks.map(p => { const e = p.list[0]; return `<div class="tp"><span class="tag ${p.dir}">${p.dir.toUpperCase()}</span><span style="min-width:9em" class="sm">${esc(dn(p.name))}</span>
+          <div class="who">${avatar(e.id, e.name)}<div><div class="nm">${esc(fmtName(e.name))}</div><div class="lg">${esc(loginOf(e.id) || e.id)}</div></div></div>
+          <div class="rt"><b>${fmt(e.rate, 1)}</b> <span class="mut sm">${p.metric}</span></div></div>`; }).join('') : loadingOr(false, '')) + '</div>';
+      // source health
+      const s = srcList(), okN = s.filter(x => x.ok).length;
+      o += `<div class="card"><h3>🩺 ${t('tab_sources')} <button data-act="tab" data-v="sources" class="sm">${t('tab_sources')} →</button></h3>
+        <div class="kpi"><div class="v ${okN === s.length ? 'c-g' : 'c-y'}">${okN} / ${s.length}</div><div class="s">${okN === s.length ? '✔ ' + t('src_all_ok') : t('src_some_bad')}</div></div>
+        ${s.filter(x => !x.ok).slice(0, 4).map(x => `<div class="err sm">${esc(x.label)}: ${esc(x.err)}</div>`).join('')}</div>`;
+      return o + '</div>';
+    },
+
+    rates(sh) {
+      let o = `<div class="chips">${legend()}<button data-act="ratesAll" class="${UI.ratesAll ? 'on' : ''}">${t('all_processes')}</button></div>`;
+      CFG.nodes.forEach(wh => {
+        const pp = DATA.ppr[wh];
+        o += `<div class="ttl">🏭 ${wh}` + (pp && pp.prod ? ['DA', 'THROUGHPUT'].map(k => { const d = pp.prod[k]; return d ? `<span class="tag mut">${k === 'DA' ? t('ob') + ' (DA)' : t('throughput')}: ${fmt(d.rate, 1)} / ${fmt(d.plan, 1)}</span>${pctPill(d.pct)}` : ''; }).join(' ') : '') + '</div>';
+        o += srcErr(['ppr_' + wh]);
+        if (!pp) { o += loadingOr(false, ''); return; }
+        o += '<div class="grid2" style="margin-bottom:1em">';
+        ['ib', 'ob'].forEach(d => {
+          const names = UI.ratesAll ? Object.values(pp.items).filter(i => i.dir === d).map(i => i.name) : ((CFG.rates[wh] || {})[d] || []);
+          o += `<div class="card ${d}"><h3><span class="c-${d}">${d === 'ib' ? '📥 ' + t('ib') : '📤 ' + t('ob')}</span></h3><table><thead><tr><th>${t('process')}</th><th class="n">${t('volume')}</th><th class="n">${t('rate')}</th><th class="n">${t('plan')}</th><th>${t('pct_plan')}</th><th class="n">${t('delta_hrs')}</th></tr></thead><tbody>`;
+          names.forEach(n => {
+            const it = findItem(pp.items, n);
+            if (!it) { o += `<tr style="opacity:.45"><td>${esc(dn(n))}</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>—</td><td class="n">—</td></tr>`; return; }
+            const np = NO_PLAN_PROCESSES.includes(it.name);
+            o += `<tr><td>${procLink(wh, it.name, sh)}</td><td class="n">${fmt(it.vol)}</td><td class="n">${fmt(it.rate, 1)}</td><td class="n">${np ? `<span class="mut">${t('no_plan')}</span>` : fmt(it.plan, 1)}</td>
+              <td style="min-width:7em">${np ? '<span class="pill p-na">—</span>' : pctPill(it.pct) + pctBar(it.pct)}</td><td class="n ${it.delta >= 0 ? 'c-g' : 'c-r'}">${it.delta == null ? '—' : (it.delta >= 0 ? '+' : '') + Number(it.delta).toFixed(2)}</td></tr>`;
+          });
+          o += '</tbody></table></div>';
+        });
+        o += '</div>';
+      });
+      return o;
+    },
+
+    metrics(sh) {
+      let o = `<div class="ttl">⚙️ ${t('jph_uph')} ${legend()}</div><div class="grid">`;
+      CFG.jph.forEach(j => {
+        const fr = DATA.fr[j.wh + '|' + j.pid], v = fr && fr.total ? fr.total[j.idx] : null, p = v != null && j.plan ? v / j.plan * 100 : null, d = dirOf(j.name, '');
+        o += `<div class="card ${d}"><h3>${esc(dn(j.name))} <span class="tag mut">${j.wh}</span></h3><div class="kpi"><div class="v c-${pctCls(p)}">${fmt(v, 1)} <span class="sm mut">${j.label}</span></div>
+          <div class="s">${t('plan')} ${fmt(j.plan)} · ${pctPill(p)}</div>${pctBar(p)}</div></div>`;
+      });
+      o += `</div><div class="ttl" style="margin-top:1em">📦 ${t('density')}</div><div class="grid">`;
+      CFG.density.forEach(x => {
+        const fr = DATA.fr[x.wh + '|' + x.pid], a = fr && fr.total ? fr.total[x.idx] : null, it = findItem((DATA.ppr[x.wh] || {}).items, x.name), b = it ? it.vol : null;
+        const val = x.mode === 'ppr/fr' ? (a > 0 && b != null ? b / a : null) : (b > 0 && a != null ? a / b : null);
+        o += `<div class="card ${dirOf(x.name, '')}"><h3>${esc(dn(x.name))} <span class="tag mut">${x.wh}</span></h3><div class="kpi"><div class="v">${fmt(val, 1)}</div><div class="s">${t(x.unit)} · ${t('volume')} ${fmt(b)} · FR ${fmt(a)}</div></div></div>`;
+      });
+      o += '</div>';
+      // OB stages
+      if (CFG.stg.on) {
+        const s = DATA.stg;
+        o += `<div class="ttl" style="margin-top:1em">🧱 ${t('ob_stages')} <button data-act="stg" class="sm">⟳ ${t('refresh_stg')}</button><button data-act="stgCopy" class="sm">📋 ${t('copy')}</button></div>` + srcErr(['stg']);
+        if (s) {
+          const dests = Object.keys(s); let tt = { TLC1: 0, QYY7: 0 };
+          o += `<div class="card ob"><table><thead><tr><th>${t('destination')}</th><th class="n">TLC1</th><th class="n">QYY7</th><th class="n">Total</th></tr></thead><tbody>` +
+            dests.map(d => { const a = s[d].TLC1, b = s[d].QYY7; tt.TLC1 += a || 0; tt.QYY7 += b || 0;
+              const cell = (n, v) => v == null ? '<td class="n mut">—</td>' : `<td class="n"><a href="${STG_TANTEI}?nodeId=${n}&searchType=Container&searchId=STG-${d}" target="_blank" rel="noopener">${fmt(v)}</a></td>`;
+              return `<tr><td><b>${d}</b></td>${cell('TLC1', a)}${cell('QYY7', b)}<td class="n"><b>${fmt((a || 0) + (b || 0))}</b></td></tr>`; }).join('') +
+            `<tr><td><b>Total</b></td><td class="n"><b>${fmt(tt.TLC1)}</b></td><td class="n"><b>${fmt(tt.QYY7)}</b></td><td class="n"><b>${fmt(tt.TLC1 + tt.QYY7)}</b></td></tr></tbody></table></div>`;
+        } else o += loadingOr(false, '');
+      }
+      o += `<div class="ttl" style="margin-top:1em">🔗 ${t('process_links')}</div><div class="grid2">` + ['TLC1', 'QYY7'].map(wh => `<div class="card"><h3>${wh}</h3><div class="chips">` +
+        Object.keys(PROCESS_LINKS[wh]).map(n => `<a class="tag ${dirOf(n, '')}" href="${esc(frURL(wh, PROCESS_LINKS[wh][n], sh.start, sh.end))}" target="_blank" rel="noopener">${esc(dn(n))}</a>`).join('') + '</div></div>').join('') + '</div>';
+      return o;
+    },
+
+    cpt() {
+      if (!CFG.cpt.on) return `<div class="hint">${t('cpt_off')}</div>`;
+      const c = DATA.cpt; let o = srcErr(['cpt', 'pickers']);
+      if (!c) return o + loadingOr(false, '');
+      const now = Date.now(), lim = now + CFG.cpt.windowH * 36e5;
+      if (c.pools) o += `<div class="chips"><span class="tag mut" title="${esc(t('cpt_pools_hint'))}">🐂 Rodeo: ${Object.entries(c.pools).map(([k, n]) => `${k} <b class="${n ? 'c-g' : 'c-r'}">${n}</b>`).join(' · ')}</span><a class="vlink" href="${esc(RODEO_EXSD)}" target="_blank" rel="noopener">Rodeo <span class="ext">↗</span></a></div>`;
+      const active = c.entries.filter(e => e.cpt > now), win = active.filter(e => e.cpt <= lim), expired = c.entries.filter(e => e.cpt <= now);
+      let pend = 0, pick = 0, pall = 0, csx = 0, rtpT = 0, nypT = 0; const dests = {};
+      win.forEach(e => { const k = e.dest + '_' + e.cpt; pend += e.units; rtpT += e.rtp || 0; nypT += e.nyp || 0; pick += c.picked[k] || 0; pall += c.palletized[k] || 0; csx += c.csx[k] || 0; dests[e.dest] = 1; });
+      const all = pend + pick + pall, gp = all > 0 ? Math.round((pick + pall) / all * 100) : 0, nx = win[0] || active[0];
+      o += '<div class="row">';
+      o += nx ? `<div class="card kpi cpt ${cdClass((pickBy(nx.cpt) - now) / 60000)}"><div class="l">⏳ ${t('pick_left')} · ${esc(nx.dest)}</div><div class="cd c-${cdClass((pickBy(nx.cpt) - now) / 60000)}" data-cd="${pickBy(nx.cpt)}">${countdown(Math.max(0, pickBy(nx.cpt) - now))}</div><div class="s">${t('pick_by')} ${hm(new Date(pickBy(nx.cpt)))} · CPT ${esc(nx.label)}</div></div>` : kpi(t('next_cpt'), '—', t('no_cpt'));
+      o += kpi(t('pending'), fmt(pend), `${t('rtp')} ${fmt(rtpT)} · ${t('nyp')} ${fmt(nypT)}`) + kpi(t('picked'), fmt(pick)) + kpi(t('palletized'), fmt(pall)) + kpi(t('csx'), CFG.cpt.csx ? fmt(csx) : '—') +
+        kpi(t('progress'), gp + '%', `${fmt(pick + pall)} / ${fmt(all)}`) + kpi(t('pickers'), fmt(c.pickTotal), Object.keys(dests).length + ' ' + t('destination').toLowerCase());
+      o += '</div><div class="grid" style="margin-top:.7em">';
+      if (!win.length) o += `<div class="hint">${t('no_cpt')}</div>`;
+      win.forEach(e => {
+        const k = e.dest + '_' + e.cpt, pb = pickBy(e.cpt), ms = pb - now, min = ms / 60000, cls = cdClass(min), ssd = isSSD(e.dest);
+        const pk = c.picked[k] || 0, pl = c.palletized[k] || 0, ld = c.loaded[k] || 0, tot = e.units + pk + pl + ld, done = tot > 0 ? Math.round((pk + pl + ld) / tot * 100) : 0;
+        const cs = c.csx[k] || 0, work = cs > 0 ? cs : e.units, eh = effHours(new Date(now), new Date(pb));
+        const pits = Math.ceil((eh > 0 ? Math.ceil(work / eh) : 9999) / CFG.cpt.csxPerPit);
+        const via = pits <= 3 ? `<span class="c-g">✅ ${t('viable', { n: pits })}</span>` : pits <= 6 ? `<span class="c-y">⚠️ ${t('need_pits', { n: pits })}</span>` : `<span class="c-r">⚠️ ${t('at_risk')} — ${t('need_pits', { n: pits })}</span>`;
+        const w = v => tot > 0 ? (v / tot * 100) : 0;
+        o += `<div class="card cpt ${cls}"><h3>🏭 ${esc(e.dest)} ${ssd ? '<span class="tag ssd">SSD</span>' : ''}${e.reactive ? `<span class="tag" style="background:rgba(255,69,58,.2);color:var(--r)">${t('reactive')}</span>` : ''}
+          ${ms <= 0 ? `<span class="tag" style="background:rgba(255,92,92,.2);color:var(--r)">⛔ ${t('pick_late')}</span>` : min <= CFG.cpt.orange ? `<span class="tag" style="background:rgba(255,69,58,.2);color:var(--r)">🚨 ${t('urgent')}</span>` : ''}</h3>
+          <div class="cpt2"><div><div class="cdl">⏳ ${t('pick_left')} · ${hm(new Date(pb))}</div><div class="cd c-${cls}" data-cd="${pb}">${ms > 0 ? countdown(ms) : '00:00:00'}</div></div>
+            <div style="text-align:right"><div class="cdl">🚛 CPT · ${t('ready_load')}</div><div class="cd sm2 c-${cdClass((e.cpt - now) / 60000 - CFG.cpt.readyMin)}" data-cd="${e.cpt}">${countdown(e.cpt - now)}</div><div class="sm mut">${esc(e.label)}</div></div></div>
+          <div class="pipe"><i style="width:${w(ld)}%;background:#5e5ce6"></i><i style="width:${w(pl)}%;background:var(--ob)"></i><i style="width:${w(pk)}%;background:var(--g)"></i><i style="width:${w(e.units)}%;background:var(--o)"></i></div>
+          <div class="sm">⏳ ${fmt(e.units)} → ✅ ${fmt(pk)} → 📦 ${fmt(pl)} → 🚛 ${fmt(ld)}</div><div class="sm"><span class="tag rtp">${t('rtp')} ${fmt(e.rtp || 0)}</span> <span class="tag nyp">${t('nyp')} ${fmt(e.nyp || 0)}</span></div>
+          <div class="sm" style="margin-top:.35em">${via} · ${eh.toFixed(1)} ${t('eff_hours')}</div>
+          <div class="sm mut">${t('csx')} ${CFG.cpt.csx ? fmt(cs) : '—'} · ~${CFG.cpt.unitsPerPallet > 0 ? Math.ceil(e.units / CFG.cpt.unitsPerPallet) : '?'} ${t('pallets').toLowerCase()} · ${done}% · 👷 ${c.pickers[e.dest.replace(' (R)', '')] || 0}</div></div>`;
+      });
+      o += '</div>' + cptAuditCard(c) + '<!--PICKERS-->' + cptRulesCard();
+      const later = active.filter(e => e.cpt > lim);
+      if (later.length) o += `<div class="ttl" style="margin-top:.8em">🕒 ${t('cpt_later', { h: CFG.cpt.windowH })} (${later.length})</div><div class="card"><table><thead><tr><th>${t('destination')}</th><th>CPT</th><th class="n">${t('rtp')}</th><th class="n">${t('nyp')}</th><th class="n">${t('pending')}</th></tr></thead><tbody>` +
+        later.map(e => `<tr><td><b>${esc(e.dest)}</b>${e.reactive ? ` <span class="tag" style="background:rgba(255,69,58,.2);color:var(--r)">${t('reactive')}</span>` : ''}</td><td>${esc(e.label)}</td><td class="n">${fmt(e.rtp || 0)}</td><td class="n">${fmt(e.nyp || 0)}</td><td class="n"><b>${fmt(e.units)}</b></td></tr>`).join('') + '</tbody></table></div>';
+      if (expired.length) o += `<details style="margin-top:.8em"><summary class="mut">${t('expired')} (${expired.length})</summary><table><tbody>` +
+        expired.map(e => `<tr><td>${esc(e.dest)}</td><td>${esc(e.label)}</td><td class="n">${fmt(e.units)} ${t('pending').toLowerCase()}</td></tr>`).join('') + '</tbody></table></details>';
+      return o;
+    },
+
+    plan(sh) {
+      const p = getPlan(sh), rows = planRows(sh);
+      let o = `<div class="ttl">🎯 ${t('tab_plan')} <span class="tag mut">${esc(shiftLabel(sh))}</span></div><div class="hint">${t('plan_hint')} ${t('wp_type_hint')} ${wpFor(sh) ? `<span class="tag mut">📅 ${esc(wpFor(sh).plan.week)}</span>` : `<button data-act="tab" data-v="week" class="sm">📅 ${t('wp_upload')}</button>`}</div>`;
+      o += `<div class="card"><table><thead><tr><th>${t('flow')}</th><th>${t('node')}</th><th class="n">${t('target')}</th><th class="n">${t('wp_plan_rate')}</th><th class="n">${t('wp_needed_hc')}</th><th class="n">${t('actual')}</th><th>%</th><th class="n">${t('expected')}</th><th class="n">${t('vs_expected')}</th><th class="n">${t('req_rate')}</th><th class="n">${t('hc_needed')}</th><th></th></tr></thead><tbody>` +
+        rows.map(r => { const q = r.pace; return `<tr><td><span class="tag ${r.dir}">${r.dir.toUpperCase()}</span> <b>${esc(r.label)}</b> <span class="mut sm">${r.unit === 'cases' ? t('cases') : t('units')}</span></td><td>${r.wh}</td>
+          <td class="n"><input class="tg" type="number" min="0" data-inp="${r.custom != null ? 'planC' : 'planT'}" data-id="${r.custom != null ? r.custom : r.id}" value="${r.target != null ? Math.round(r.target) : ''}" placeholder="${r.wp && r.wp.vol != null ? Math.round(r.wp.vol) : ''}">${r.src ? `<div class="src">${r.src === 'plan' ? t('wp_from') : t('wp_manual')}</div>` : ''}</td>
+          <td class="n">${r.wp ? fmt(r.wp.rate, 1) : '—'}</td><td class="n">${r.wp ? fmt(r.wp.hc) : '—'}</td><td class="n">${fmt(r.actual)}</td><td style="min-width:7em">${q ? pctPill(q.pct) + pctBar(q.pct) : '—'}</td><td class="n">${q ? fmt(q.expected) : '—'}</td>
+          <td class="n">${q ? `<span class="c-${pctCls(q.pctExp)}">${fmtD(q.delta)} (${fmtPct(q.pctExp)})</span>` : '—'}</td><td class="n">${q && q.req != null ? fmt(q.req) : '—'}</td><td class="n">${q && q.hc != null ? q.hc : '—'}</td>
+          <td>${r.custom != null ? `<button data-act="planDel" data-v="${r.custom}" class="sm">✕</button>` : ''}</td></tr>`; }).join('') + '</tbody></table></div>';
+      const names = []; CFG.nodes.forEach(wh => Object.keys((DATA.ppr[wh] || {}).items || {}).forEach(n => names.push(n)));
+      o += `<div class="card" style="margin-top:.7em"><h3>➕ ${t('add_row')}</h3><div class="chips"><select id="tcc-addwh">${CFG.nodes.map(n => `<option>${n}</option>`).join('')}</select>
+        <input id="tcc-addname" list="tcc-procs" placeholder="${t('process')}" style="min-width:18em"><datalist id="tcc-procs">${[...new Set(names)].sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+        <input id="tcc-addtg" type="number" min="0" placeholder="${t('target')}" class="tg"><button data-act="planAdd">${t('add_row')}</button></div></div>`;
+      o += `<div class="grid2" style="margin-top:.7em"><div class="card"><h3>👥 ${t('hc_plan')}</h3><label><span class="tag ib">IB</span><input type="number" min="0" class="tg" data-inp="planHC" data-id="ib" value="${esc(p.hc.ib !== '' && p.hc.ib != null ? p.hc.ib : (hcPlan(sh).ibWp != null ? Math.round(hcPlan(sh).ibWp) : ''))}" placeholder="${hcPlan(sh).ibWp != null ? Math.round(hcPlan(sh).ibWp) : ''}"></label>
+        <label><span class="tag ob">OB</span><input type="number" min="0" class="tg" data-inp="planHC" data-id="ob" value="${esc(p.hc.ob !== '' && p.hc.ob != null ? p.hc.ob : (hcPlan(sh).obWp != null ? Math.round(hcPlan(sh).obWp) : ''))}" placeholder="${hcPlan(sh).obWp != null ? Math.round(hcPlan(sh).obWp) : ''}"></label></div>
+        <div class="card"><h3>📝 ${t('notes')}</h3><textarea data-inp="planNotes">${esc(p.notes)}</textarea></div></div>`;
+      return o;
+    },
+
+    eos(sh) {
+      if (!UI.eosKey) snapshot(sh);
+      const idx = store.get('eos_index', []), key = UI.eosKey && idx.includes(UI.eosKey) ? UI.eosKey : sh.key, s = store.get('eos_' + key, null);
+      let o = `<div class="chips"><select data-inp="eosKey">${[sh.key].concat(idx.filter(k => k !== sh.key)).map(k => `<option value="${k}"${k === key ? ' selected' : ''}>${k.replace('D_', t('day') + ' ').replace('N_', t('night') + ' ')}</option>`).join('')}</select>
+        <button data-act="ratesPNG">🖼 ${t('dl_png')}</button><button data-act="ratesCopy">📋 ${t('copy_img')}</button><button data-act="copySlack" data-v="en">📋 ${t('copy_slack_en')}</button><button data-act="copySlack" data-v="es">📋 ${t('copy_slack_es')}</button><button data-act="eosCSV">⬇ ${t('download_csv')}</button></div><div class="hint">${t('snapshot_note')}</div>`;
+      if (!s) return o + loadingOr(false, '');
+      const tg = s.plan.filter(r => r.target), met = tg.filter(r => r.actual >= r.target).length;
+      o += `<div class="ttl">🏁 ${t('summary')} <span class="tag mut">${esc(key)}</span> <span class="tag mut">${t('updated')} ${hm(new Date(s.ts))}</span>${s.week ? ` <span class="tag mut">📅 ${esc(s.week)}</span>` : ''} ${tg.length ? `<span class="pill p-${pctCls(tg.length ? met / tg.length * 100 : null)}">${t('met_count', { a: met, b: tg.length })}</span>` : ''}</div>`;
+      o += `<div class="card"><table><thead><tr><th>${t('flow')}</th><th>${t('node')}</th><th class="n">${t('target')}</th><th class="n">${t('actual')}</th><th>%</th><th>${t('status')}</th></tr></thead><tbody>` +
+        s.plan.map(r => `<tr><td><span class="tag ${r.dir}">${r.dir.toUpperCase()}</span> ${esc(r.label)}</td><td>${r.wh}</td><td class="n">${fmt(r.target)}</td><td class="n">${fmt(r.actual)}</td><td>${r.target ? pctPill(r.pct) : '—'}</td>
+          <td>${r.target ? (r.actual >= r.target ? `<b class="c-g">✔ ${t('met')}</b>` : `<b class="c-r">✘ ${t('not_met')}</b>`) : '<span class="mut">—</span>'}</td></tr>`).join('') + '</tbody></table></div>';
+      const a = s.att || {};
+      o += `<div class="ttl" style="margin-top:.8em">👥 ${t('attendance')}</div><div class="row">` + kpi(t('clocked_in'), fmt(a.clocked), `<b class="c-ib">IB</b> <span>${fmt(a.ib)}</span> · <b class="c-ob">OB</b> <span>${fmt(a.ob)}</span>`) +
+        kpi(t('hc_plan'), `<span class="c-ib">${esc(s.hc && s.hc.ib || '—')}</span> / <span class="c-ob">${esc(s.hc && s.hc.ob || '—')}</span>`, 'IB / OB') + kpi(t('late'), fmt(a.late), '', '', 'c-o') + kpi(t('no_checkin'), fmt(a.none), '', '', 'c-r') + '</div>';
+      o += `<div class="ttl" style="margin-top:.8em">📈 ${t('rates')}</div><div class="grid2">`;
+      Object.keys(s.rates || {}).forEach(wh => { const r = s.rates[wh];
+        ['ib', 'ob'].forEach(d => { o += `<div class="card ${d}"><h3><span class="c-${d}">${wh} · ${t(d)}</span>${d === 'ob' && r.prod && r.prod.DA ? pctPill(r.prod.DA.pct) : ''}</h3><table><tbody>` +
+          r[d].map(x => `<tr><td>${esc(x.name)}</td><td class="n">${fmt(x.vol)}</td><td class="n">${fmt(x.rate, 1)}</td><td>${x.plan ? pctPill(x.pct) : '<span class="mut">—</span>'}</td></tr>`).join('') + '</tbody></table></div>'; }); });
+      o += `</div><div class="ttl" style="margin-top:.8em">🏆 ${t('top3')}</div><div class="grid2">` + Object.keys(s.top || {}).map(bl => `<div class="card"><h3>${esc(bl)}</h3>` +
+        s.top[bl].filter(p => p.list.length).map(p => `<div class="sm" style="margin:.35em 0"><span class="tag ${p.dir}">${esc(p.name)}</span> ` + p.list.map((e, i) => `${medal(i)} ${esc(fmtName(e.name) || e.id)} <span class="mut">(${esc(e.login || e.id)})</span> <b>${fmt(e.rate, 1)}</b>`).join(' · ') + '</div>').join('') + '</div>').join('') + '</div>';
+      if (s.notes) o += `<div class="card" style="margin-top:.8em"><h3>📝 ${t('notes')}</h3><div style="white-space:pre-wrap">${esc(s.notes)}</div></div>`;
+      return o;
+    },
+
+    links(sh) {
+      const dot = u => { const s = LINKSTAT[u]; if (!s) return ''; const c = s.s === 'ok' ? 'var(--g)' : s.s === 'login' ? 'var(--y)' : s.s === 'checking' ? '#777' : 'var(--r)';
+        const l = s.s === 'ok' ? t('reachable') : s.s === 'login' ? t('needs_login') : s.s === 'checking' ? t('checking') : t('failed'); return `<span class="dot" style="background:${c}" title="${esc(l + ' ' + (s.code || ''))}"></span>`; };
+      return `<div class="chips"><button data-act="checkLinks">🩺 ${t('check_links')}</button><span class="hint" style="margin:0">${t('link_note')}</span>
+        <span class="tag mut"><span class="dot" style="background:var(--g)"></span>${t('reachable')} <span class="dot" style="background:var(--y);margin-left:.5em"></span>${t('needs_login')} <span class="dot" style="background:var(--r);margin-left:.5em"></span>${t('failed')}</span></div>
+        <div class="grid">` + getLinks(sh).map(g => `<div class="card"><h3>${esc(g.g)}</h3>` + g.items.map(([n, u]) => `<div class="tp">${dot(u)}<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>
+        ${LINKSTAT[u] && LINKSTAT[u].code ? `<span class="rt mut sm">${esc(LINKSTAT[u].code)}</span>` : ''}</div>`).join('') + '</div>').join('') + '</div>';
+    },
+
+    sources() {
+      const rows = Object.entries(SRC).filter(([k, x]) => !(OPTIONAL_SRC(k) && !x.ok)).sort((a, b) => (a[1].ok - b[1].ok) || a[1].label.localeCompare(b[1].label));
+      return `<div class="hint" style="margin-top:0">🩺 ${t('src_explain')}</div><div class="chips"><button data-act="retest">⟳ ${t('retest')}</button><span class="hint" style="margin:0">v${VERSION} · ${t('created_by')} ${AUTHOR} · ${t('refresh_every')}: ${CFG.refreshMin}</span></div>
+        <div class="card"><table><thead><tr><th>${t('status')}</th><th>${t('source')}</th><th>${t('last_ok')}</th><th class="n">${t('time_ms')}</th><th>${t('error')}</th><th></th></tr></thead><tbody>` +
+        rows.map(([, s]) => `<tr><td>${s.ok ? `<b class="c-g">● ${t('ok')}</b>` : `<b class="c-r">● ${t('failed')}</b>`}</td><td>${esc(s.label)}</td><td>${s.ts ? hms(new Date(s.ts)) : '—'}</td><td class="n">${fmt(s.ms)} ms</td>
+          <td class="sm c-r">${esc(s.err)}</td><td>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${t('open')}</a>` : ''}</td></tr>`).join('') + '</tbody></table></div>';
+    },
+  };
+
+
+  RENDER.week = function (sh) {
+    const idx = wpIndex(), cur = wpFor(sh);
+    const selId = UI.wpSel && idx.some(x => x.id === UI.wpSel) ? UI.wpSel : (cur ? cur.plan.id : (idx[0] && idx[0].id));
+    const plan = selId ? wpLoad(selId) : null;
+    let o = `<div class="drop" data-drop="1" data-act="wpPick">📤 <b>${t('wp_upload')}</b><br><span class="sm">${t('wp_drop')}</span></div>
+      <input type="file" id="tcc-wpfile" accept=".pdf,.xlsx,.xls,.xlsm,.csv,.json" style="display:none">`;
+    if (UI.wpErr) o += `<div class="err">${esc(UI.wpErr)}</div>`;
+    if (!plan) return o + `<div class="hint" style="margin-top:.8em">${t('wp_none')}</div>`;
+    const curId = cur ? cur.plan.id : '';
+    o += `<div class="chips" style="margin-top:.7em"><span class="mut">${t('saved_weeks')}:</span>${idx.map(x => `<button data-act="wpWeek" data-v="${esc(x.id)}" class="${x.id === selId ? 'on' : ''}" title="${esc(x.file)}">📅 <b>${esc(x.week)}</b> <span class="sm">${esc(String(x.from).slice(7))} → ${esc(String(x.to).slice(7))}</span>${x.id === curId ? ` <span class="pill p-g sm" style="min-width:auto">${t('active_now')}</span>` : ''}</button>`).join('')}</div>
+      <div class="ttl" style="margin-top:.4em">📅 ${esc(plan.week)} <span class="tag mut">${esc((plan.cols[0] || {}).date || '')} → ${esc((plan.cols[plan.cols.length - 1] || {}).date || '')}</span></div><div class="chips">
+      <span class="tag mut">${t('wp_file')}: ${esc(plan.file)}</span><span class="tag mut">${t('wp_loaded')}: ${esc(iso(new Date(plan.ts)) + ' ' + hm(new Date(plan.ts)))}</span>
+      <button data-act="wpExport">⬇ ${t('wp_export')}</button><button data-act="wpDelete" data-v="${esc(plan.id)}">🗑 ${t('wp_delete')}</button></div>`;
+    // check
+    o += `<div class="card" style="margin-top:.4em"><h3>✅ ${t('wp_check')}</h3>` + wpChecks(plan).map(c => `<div class="tp"><span class="${c.ok ? 'c-g' : c.warn ? 'c-y' : 'c-r'}">${c.ok ? '✔' : c.warn ? '⚠' : '✘'}</span> <span>${esc(c.txt)}</span></div>`).join('') + '</div>';
+    // this shift
+    const j = plan.cols.findIndex(c => c.key === sh.key), wp = j >= 0 ? { plan, j } : null;
+    if (wp) {
+      const hc = plan.sections.HEADCOUNT, hv = n => { const r = wpRow(hc, [n]); return r ? r[j] : null; };
+      const att = DATA.roster ? attCounts(attModel(sh).list) : null;
+      o += `<div class="ttl" style="margin-top:.8em">📌 ${t('wp_this_shift')} <span class="tag mut">${esc(shiftLabel(sh))}</span></div><div class="row">` +
+        kpi(t('wp_hc_vs'), `${fmt(hv('Total HC (TLC1)'))} <span class="sm mut">/ ${att ? att.clocked : '—'}</span>`, `TLC1 + QYY7: ${fmt(hv('Total HC (TLC1 + QYY7)'))} · QYY7: ${fmt(hv('Total HC (QYY7)'))}`) +
+        kpi(t('attendance'), fmtPct(hv('Attendance')), `VET ${fmt(hv('Voluntary Extra Time (VET)'))} · ${t('hours')} ${fmt(hv('Shift Hours'), 1)}`) +
+        kpi(t('wp_hours'), fmt(hv('Total Hours (TLC1)')), 'TLC1 · QYY7 ' + fmt(hv('Total Hours (QYY7)'))) + '</div>';
+      const secs = Object.keys(plan.sections).filter(k => k !== 'HEADCOUNT' && !/\|Total/.test(k));
+      o += `<div class="card" style="margin-top:.7em"><table><thead><tr><th>${t('wp_section')}</th><th class="n">${t('target')}</th><th class="n">${t('actual')}</th><th>%</th><th class="n">${t('wp_plan_rate')}</th><th class="n">${t('wp_act_rate')}</th><th>${t('pct_plan')}</th><th class="n">${t('wp_needed_hc')}</th><th class="n">${t('wp_avail_hc')}</th><th class="n">${t('wp_hours')}</th></tr></thead><tbody>` +
+        secs.map(k => {
+          const s = plan.sections[k], i = wpSecInfo(wp, k), f = CFG.flows.find(x => (CFG.planMap[x.id] || {}).sec === k);
+          const pr = f ? planRows(sh).find(r => r.id === f.id) : null, vol = f ? wpV(wp, k, CFG.planMap[f.id].vol || []) : null;
+          const act = pr ? pr.actual : null, ar = pr && pr.uph ? pr.uph : null, pct = vol && act != null ? act / vol * 100 : null, rp = i.rate && ar ? ar / i.rate * 100 : null;
+          return `<tr><td><span class="tag ${s.dir || 'mut'}">${esc(s.node)}</span> <b>${esc(s.name)}</b>${f ? ` <span class="src">${esc(f.label)}</span>` : ''}</td><td class="n">${fmt(vol)}</td><td class="n">${fmt(act)}</td><td>${pct != null ? pctPill(pct) : '—'}</td>
+            <td class="n">${fmt(i.rate, 1)}</td><td class="n">${fmt(ar, 1)}</td><td>${rp != null ? pctPill(rp) : '—'}</td><td class="n">${fmt(i.hc)}</td><td class="n">${fmt(i.avail)}</td><td class="n">${fmt(i.hrs)}</td></tr>`;
+        }).join('') + '</tbody></table></div>';
+    }
+    // week grid
+    const hdr = plan.cols.map((c, k) => `<th class="n pick ${k === j ? 'cur' : ''}" data-act="pickShift" data-v="${c.type}|${esc(c.date || '')}" title="${t('click_shift')}">${esc((c.date || '').slice(5))}<br>${c.type === 'day' ? '☀' : '🌙'}</th>`).join('');
+    const line = (lab, arr, d) => arr ? `<tr><td>${d ? `<span class="tag ${d}">${d.toUpperCase()}</span> ` : ''}${esc(lab)}</td>${arr.map((v, k) => `<td class="n ${k === j ? 'cur' : ''}">${fmt(v, v != null && Math.abs(v) < 20 && v % 1 ? 1 : 0)}</td>`).join('')}</tr>` : '';
+    let g = '';
+    const hc = plan.sections.HEADCOUNT;
+    if (hc) ['Total HC (TLC1 + QYY7)', 'Total HC (TLC1)', 'Total HC (QYY7)', 'Shift Hours'].forEach(n => { g += line(n, wpRow(hc, [n])); });
+    CFG.flows.forEach(f => { const m = CFG.planMap[f.id]; if (!m || !plan.sections[m.sec]) return; g += line(f.label + ' · ' + t('target'), wpRow(plan.sections[m.sec], m.vol || []), f.dir); g += line(f.label + ' · ' + t('wp_needed_hc'), wpRow(plan.sections[m.sec], WP_HC), f.dir); });
+    ['TLC1|Total', 'QYY7|Total'].forEach(k => { const s = plan.sections[k]; if (s) g += line(s.node + ' · Throughput', wpRow(s, ['Throughput'])); });
+    o += `<div class="ttl" style="margin-top:.9em">🗓️ ${t('wp_week_view')} ${esc(plan.week)} <span class="hint" style="margin:0">${t('click_shift')}</span></div><div class="card"><table class="wk"><thead><tr><th></th>${hdr}</tr></thead><tbody>${g}</tbody></table></div>`;
+    // all rows
+    o += `<details style="margin-top:.8em"><summary class="mut">${t('wp_all_rows')}</summary>` + Object.keys(plan.sections).map(k => {
+      const s = plan.sections[k];
+      return `<div class="card" style="margin-top:.5em"><h3>${esc(k)}</h3><table class="wk"><thead><tr><th></th>${hdr}</tr></thead><tbody>` +
+        Object.keys(s.rows).map(r => line(r, s.rows[r])).join('') +
+        Object.keys(s.daily).map(r => `<tr><td>${esc(r)} <span class="src">${t('wp_daily')}</span></td>${s.daily[r].map(v => `<td class="n" colspan="2">${fmt(v)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
+    }).join('') + '</details>';
+    return o;
+  };
+
+
+  /* =====================================================================
+   * 13b. CHARTS (plain SVG — no library, very fast)
+   * ===================================================================== */
+  let C_IB = '#FFB870', C_OB = '#7CC4FF', RAW_IB = '#FFB870', RAW_OB = '#7CC4FF';
+  const C_G = '#32d74b', C_Y = '#ffd60a', C_R = '#ff453a', C_MUT = '#99a2b3', C_TGT = '#ffffff';
+  const clsColor = c => c === 'g' ? C_G : c === 'y' ? C_Y : c === 'r' ? C_R : '#555';
+  function niceMax(v) { if (!v || v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+  const fmtK = v => { v = Number(v) || 0; const a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : a >= 1e4 ? Math.round(v / 1e3) + 'k' : a >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : String(Math.round(v * 10) / 10); };
+  const lgd = items => `<div class="lgd">${items.map(i => `<span><i style="background:${i.c};${i.dash ? 'height:0;border-top:2px dashed ' + i.c + ';background:none' : ''}"></i>${esc(i.l)}</span>`).join('')}</div>`;
+  const svgTxt = (x, y, s, o) => `<text x="${x.toFixed ? x.toFixed(1) : x}" y="${y.toFixed ? y.toFixed(1) : y}" font-size="${(o && o.fs) || 11}" fill="${(o && o.c) || C_MUT}" text-anchor="${(o && o.a) || 'middle'}" ${o && o.w ? 'font-weight="700"' : ''}>${esc(s)}</text>`;
+
+  function lineChart(o) {
+    const W = 640, H = o.h || CHART_H || 250, L = 50, R = 18, Tp = 16, B = 28, iw = W - L - R, ih = H - Tp - B;
+    const xm = o.xMin, xM = o.xMax > o.xMin ? o.xMax : o.xMin + 1;
+    let ym = o.yMin0 || 0; o.series.forEach(s => s.pts.forEach(p => { if (p[1] > ym) ym = p[1]; })); (o.hlines || []).forEach(h => { if (h.y > ym) ym = h.y; });
+    const yM = o.yMax || niceMax(ym * 1.08);
+    const X = x => L + (x - xm) / (xM - xm) * iw, Y = y => Tp + ih - clamp(y / yM, 0, 1.02) * ih;
+    let g = '';
+    (o.bands || []).forEach(b => { const a = X(Math.max(b[0], xm)), z = X(Math.min(b[1], xM)); if (z > a) g += `<rect x="${a.toFixed(1)}" y="${Tp}" width="${(z - a).toFixed(1)}" height="${ih}" fill="rgba(255,255,255,.04)"/>`; });
+    for (let i = 0; i <= 4; i++) { const v = yM * i / 4, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.08)"/>` + svgTxt(L - 6, y + 4, (o.yFmt || fmtK)(v), { a: 'end' }); }
+    (o.xTicks || []).forEach(tk => { const x = X(tk.x); g += svgTxt(x, H - 9, tk.label); });
+    if (o.now && o.now > xm && o.now < xM) { const x = X(o.now); g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Tp}" y2="${Tp + ih}" stroke="rgba(255,255,255,.35)" stroke-dasharray="2 3"/>` + svgTxt(x, Tp - 3, t('now'), { fs: 10 }); }
+    (o.hlines || []).forEach(h => { const y = Y(h.y), left = h.dash === '3 3'; g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${h.c}" stroke-width="1.6" stroke-dasharray="${h.dash || '7 4'}"/>` + svgTxt(left ? L + 4 : W - R - 2, left ? y + 13 : y - 5, h.l, { a: left ? 'start' : 'end', c: h.c, w: 1 }); });
+    o.series.forEach(s => {
+      if (!s.pts.length) return;
+      const d = s.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+      if (s.area) g += `<path d="${d} L${X(s.pts[s.pts.length - 1][0]).toFixed(1)} ${Y(0).toFixed(1)} L${X(s.pts[0][0]).toFixed(1)} ${Y(0).toFixed(1)} Z" fill="${s.c}" opacity=".13"/>`;
+      g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w || 2.6}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (s.dots) s.pts.forEach(p => { g += `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3.6" fill="${p[2] || s.c}" stroke="#0e1016" stroke-width="1"><title>${esc(s.l)}: ${(o.yFmt || fmtK)(p[1])}${o.xFmt ? ' · ' + o.xFmt(p[0]) : ''}</title></circle>`; });
+      if (s.endLabel) { const p = s.pts[s.pts.length - 1]; g += svgTxt(Math.min(X(p[0]) + 4, W - R - 2), Y(p[1]) - 7, (o.yFmt || fmtK)(p[1]), { a: X(p[0]) > W - 80 ? 'end' : 'start', c: s.c, w: 1, fs: 12 }); }
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" class="chart">${g}</svg>` + lgd(o.series.filter(s => s.l).map(s => ({ l: s.l, c: s.c, dash: !!s.dash })).concat((o.hlines || []).filter(h => h.l).map(h => ({ l: h.l, c: h.c, dash: true }))));
+  }
+  function barChart(o) {  // o.bars: [{l, v, c, tip}]
+    const W = 640, H = o.h || CHART_H || 240, L = 50, R = 14, Tp = 16, B = 30, iw = W - L - R, ih = H - Tp - B, n = Math.max(1, o.bars.length);
+    let ym = 0; o.bars.forEach(b => { if (b.v > ym) ym = b.v; }); (o.hlines || []).forEach(h => { if (h.y > ym) ym = h.y; });
+    const yM = niceMax(ym * 1.1), Y = y => Tp + ih - clamp(y / yM, 0, 1.02) * ih, bw = iw / Math.max(n, o.minSlots || 6);
+    let g = '';
+    for (let i = 0; i <= 4; i++) { const v = yM * i / 4, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.08)"/>` + svgTxt(L - 6, y + 4, (o.yFmt || fmtK)(v), { a: 'end' }); }
+    o.bars.forEach((b, i) => {
+      const x = L + i * bw + bw * 0.14, w = bw * 0.72, y = Y(b.v || 0), h = Tp + ih - y;
+      g += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="4" fill="${b.c}" ${b.op ? `opacity="${b.op}"` : ''}><title>${esc(b.tip || (b.l + ': ' + fmt(b.v, 1)))}</title></rect>`;
+      if (b.v != null && n <= 16) g += svgTxt(x + w / 2, y - 4, (o.yFmt || fmtK)(b.v), { c: '#eef1f6', fs: 10.5 });
+      g += svgTxt(x + w / 2, H - 10, b.l, { fs: n > 12 ? 9.5 : 11 });
+    });
+    (o.hlines || []).forEach(h => { const y = Y(h.y); g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${h.c}" stroke-width="1.8" stroke-dasharray="7 4"/>` + svgTxt(W - R - 2, y - 5, h.l, { a: 'end', c: h.c, w: 1 }); });
+    return `<svg viewBox="0 0 ${W} ${H}" class="chart">${g}</svg>` + (o.legend ? lgd(o.legend) : '');
+  }
+  function hbarChart(o) {  // o.rows: [{l, v(pct), dir}]
+    const rows = o.rows, rh = 22, W = 640, L = 170, R = 56, Tp = 18, H = Tp + rows.length * rh + 22, iw = W - L - R;
+    const xM = Math.max(120, Math.ceil(Math.max(0, ...rows.map(r => r.v || 0)) / 10) * 10), X = v => L + clamp(v / xM, 0, 1) * iw;
+    let g = '';
+    [0, 50, 100].concat(xM > 120 ? [xM] : [120]).forEach(v => { g += svgTxt(X(v), H - 6, v + '%'); });
+    rows.forEach((r, i) => {
+      const y = Tp + i * rh, c = pctCls(r.v);
+      g += `<rect x="4" y="${y + 4}" width="5" height="${rh - 8}" rx="2" fill="${r.dir === 'ib' ? C_IB : r.dir === 'ob' ? C_OB : '#666'}"/>` + svgTxt(14, y + rh / 2 + 4, r.l.length > 24 ? r.l.slice(0, 23) + '…' : r.l, { a: 'start', c: '#eef1f6' });
+      g += `<rect x="${L}" y="${y + 4}" width="${iw}" height="${rh - 8}" rx="4" fill="rgba(255,255,255,.05)"/>`;
+      g += `<rect x="${L}" y="${y + 4}" width="${Math.max(0, X(r.v || 0) - L).toFixed(1)}" height="${rh - 8}" rx="4" fill="${clsColor(c)}"><title>${esc(r.l)}: ${fmtPct(r.v)}</title></rect>`;
+      g += svgTxt(W - R + 6, y + rh / 2 + 4, fmtPct(r.v), { a: 'start', c: clsColor(c), w: 1 });
+    });
+    [[100, C_TGT, t('goal') + ' 100%'], [CFG.green, C_G, CFG.green + '%'], [CFG.yellow, C_Y, CFG.yellow + '%']].forEach(([v, c, l], k) => {
+      const x = X(v); g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Tp - 4}" y2="${Tp + rows.length * rh}" stroke="${c}" stroke-width="${k ? 1 : 1.8}" stroke-dasharray="${k ? '3 3' : '7 4'}" opacity="${k ? .7 : 1}"/>` + (k ? '' : svgTxt(x, Tp - 7, l, { c, w: 1 }));
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" class="chart">${g}</svg>`;
+  }
+  function donut(o) {  // o.seg: [{l, v, c}]
+    const S = 220, r = 80, cx = S / 2, cy = S / 2, tot = o.seg.reduce((a, s) => a + (s.v || 0), 0);
+    let a0 = -Math.PI / 2, g = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="30"/>`;
+    if (tot > 0) o.seg.forEach(s => {
+      if (!s.v) return; const a1 = a0 + s.v / tot * Math.PI * 2 - 0.0001, big = a1 - a0 > Math.PI ? 1 : 0;
+      g += `<path d="M${(cx + r * Math.cos(a0)).toFixed(2)} ${(cy + r * Math.sin(a0)).toFixed(2)} A${r} ${r} 0 ${big} 1 ${(cx + r * Math.cos(a1)).toFixed(2)} ${(cy + r * Math.sin(a1)).toFixed(2)}" fill="none" stroke="${s.c}" stroke-width="30"><title>${esc(s.l)}: ${s.v} (${Math.round(s.v / tot * 100)}%)</title></path>`;
+      a0 = a1;
+    });
+    g += svgTxt(cx, cy + 4, o.center != null ? String(o.center) : String(tot), { fs: 30, c: '#eef1f6', w: 1 }) + svgTxt(cx, cy + 24, o.sub || '', { fs: 12 });
+    return `<svg viewBox="0 0 ${S} ${S}" class="chart" style="max-width:15em;margin:auto">${g}</svg>` + lgd(o.seg.map(s => ({ l: s.l + ' ' + (s.v || 0) + (tot ? ' (' + Math.round((s.v || 0) / tot * 100) + '%)' : ''), c: s.c })));
+  }
+  function gauge(v, label, dir) {
+    // v1.16: zones show what the colors mean (red < yellow < green), white marker = GOAL (100%), glowing arc = where we are NOW
+    const cx = 120, cy = 118, r = 86, MAX = 120, pv = v == null ? 0 : clamp(v, 0, MAX), cls = v == null ? 'na' : pctCls(v), c = clsColor(cls);
+    const P = p => { const a = Math.PI * (1 - clamp(p, 0, MAX) / MAX); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
+    const Pr = (p, rr) => { const a = Math.PI * (1 - clamp(p, 0, MAX) / MAX); return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)]; };
+    const arc = (p0, p1, col, w, rr, extra) => { const R = rr || r, [x0, y0] = Pr(p0, R), [x1, y1] = Pr(p1, R); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="butt" ${extra || ''}/>`; };
+    const dc = dir === 'ib' ? 'var(--ib)' : dir === 'ob' ? 'var(--ob)' : 'var(--tx)';
+    let g = '';
+    // color zones (outer thin band) = legend built into the gauge
+    g += arc(0, CFG.yellow, C_R, 5, r + 15, 'opacity=".55"') + arc(CFG.yellow, CFG.green, C_Y, 5, r + 15, 'opacity=".65"') + arc(CFG.green, MAX, C_G, 5, r + 15, 'opacity=".65"');
+    g += arc(0, MAX, 'rgba(127,127,127,.18)', 18);                                     // track
+    if (pv > 0) g += arc(0, Math.max(0.6, pv), c, 18, r,''); // NOW (glows)
+    // goal marker (100%)
+    const [g0x, g0y] = Pr(100, r - 13), [g1x, g1y] = Pr(100, r + 22), [glx, gly] = Pr(100, r + 32);
+    g += `<line x1="${g0x.toFixed(1)}" y1="${g0y.toFixed(1)}" x2="${g1x.toFixed(1)}" y2="${g1y.toFixed(1)}" stroke="var(--tx)" stroke-width="3" stroke-linecap="round"/>`;
+    g += svgTxt(glx, gly + 3, '🎯 ' + t('goal') + ' 100%', { fs: 10, c: 'var(--tx)', w: 1, a: 'middle' });
+    // needle dot at NOW
+    if (v != null) { const [nx, ny] = P(pv); g += `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="7" fill="${c}" stroke="var(--card,#11161f)" stroke-width="3"/>`; }
+    // scale labels
+    [[0, '0'], [CFG.yellow, CFG.yellow], [CFG.green, CFG.green]].forEach(([p, l]) => { const [lx, ly] = Pr(p, r - 26); g += svgTxt(lx, ly + 3, l, { fs: 9, c: 'var(--mut)' }); });
+    g += svgTxt(cx, cy - 10, fmtPct(v), { fs: 32, c, w: 1 }) + svgTxt(cx, cy + 12, label, { fs: 13, c: dc, w: 1 });
+    const gap = v == null ? null : v - 100;
+    const info = v == null ? `<span class="mut">${t('no_data')}</span>` :
+      `<span class="gnow" style="color:${c}">● ${t('g_now')} <b>${fmtPct(v)}</b></span><span class="ggoal">🎯 ${t('goal')} <b>100%</b></span><span class="ggap ${gap >= 0 ? 'c-g' : cls === 'y' ? 'c-y' : 'c-r'}">${gap >= 0 ? '▲ +' : '▼ '}${gap.toFixed(1)} pts</span>`;
+    const mean = v == null ? '' : `<div class="gmean c-${cls}">${t('g_mean_' + cls)}</div>`;
+    return `<div class="gwrap"><svg viewBox="-8 -8 284 152" class="chart gauge" overflow="hidden" style="max-width:19em;margin:auto">${g}</svg><div class="ginfo">${info}</div>${mean}
+      <div class="gleg"><span><i style="background:${C_R}"></i>&lt;${CFG.yellow}%</span><span><i style="background:${C_Y}"></i>${CFG.yellow}–${CFG.green}%</span><span><i style="background:${C_G}"></i>≥${CFG.green}%</span><span><i style="background:var(--tx)"></i>${t('goal')}</span></div></div>`;
+  }
+
+
+  /* ---------- Flow data helpers ---------- */
+  const flowsDir = d => CFG.flows.filter(f => f.dir === d);
+  function cumActual(f, sh) {
+    const H = DATA.hr[f.wh] || [], pts = [[+sh.start, 0]];
+    if (f.find && H.length) {
+      let cum = 0;
+      H.forEach(h => { if (!h) return; let v = 0; f.find.forEach(([n, op]) => { const it = h.items[n]; const x = it ? (it.vol || 0) : 0; v = op === 'sum' ? v + x : x; }); cum += v; pts.push([h.end, cum]); });
+    } else { const a = flowActual(f); if (a.vol != null) pts.push([Math.min(Date.now(), +sh.end), a.vol]); }
+    return pts;
+  }
+  function flowChart(f, sh) {
+    if (!f) return `<div class="hint">${t('no_data')}</div>`;
+    const row = planRows(sh).find(r => r.id === f.id) || {}, target = row.target, pts = cumActual(f, sh), tot = workHours(sh, sh.start, sh.end);
+    const series = [], hl = [], col = f.dir === 'ib' ? C_IB : C_OB;
+    if (target && tot > 0) {
+      const pace = []; for (let x = +sh.start; x <= +sh.end; x += 15 * 60000) pace.push([x, target * workHours(sh, sh.start, new Date(x)) / tot]);
+      pace.push([+sh.end, target]);
+      series.push({ l: t('pace_line'), c: C_TGT, pts: pace, dash: '7 5', w: 1.8 });
+      hl.push({ y: target, l: t('goal') + ' ' + fmtK(target), c: C_G });
+    }
+    const last = pts[pts.length - 1];
+    if (pts.length > 1 && last[0] < +sh.end) {
+      const wh = workHours(sh, sh.start, new Date(last[0]));
+      if (wh > 0.25) series.push({ l: t('projection'), c: col, pts: [last, [+sh.end, last[1] + last[1] / wh * workHours(sh, new Date(last[0]), sh.end)]], dash: '3 4', w: 2 });
+    }
+    const pE = target ? pace(target, last[1], sh, 0) : null, cls = pE ? pctCls(pE.pctExp) : 'na';
+    series.push({ l: t('actual_line'), c: col, pts: pts.map(p => p.concat([clsColor(cls)])), area: true, dots: true, endLabel: true, w: 3 });
+    const ticks = []; for (let x = +sh.start; x <= +sh.end; x += 2 * 36e5) ticks.push({ x, label: hm(new Date(x)) });
+    return lineChart({ xMin: +sh.start, xMax: +sh.end, series, hlines: hl, xTicks: ticks, now: Date.now(), bands: sh.breaks.map(b => [+b[0], +b[1]]), xFmt: x => hm(new Date(x)) }) +
+      `<div class="sm" style="margin-top:.3em">${t('actual')} <b>${fmt(last[1])}</b> · ${t('expected')} <b>${pE ? fmt(pE.expected) : '—'}</b> · <span class="c-${cls}"><b>${pE ? fmtPct(pE.pctExp) : '—'}</b> ${t('vs_expected')}</span>${target ? ` · ${t('target')} <b>${fmt(target)}</b>` : ` · <span class="mut">${t('plan_hint')}</span>`}</div>`;
+  }
+  function hourlyPctChart(sh) {
+    const H = DATA.hr[CFG.site] || [], ib = [], ob = [];
+    H.forEach(h => { if (!h) return; const x = h.start + 30 * 60000, a = h.items['IB Total'], d = h.prod && h.prod.DA;
+      if (a && a.pct != null) ib.push([x, a.pct, clsColor(pctCls(a.pct))]); if (d && d.pct != null) ob.push([x, d.pct, clsColor(pctCls(d.pct))]); });
+    const ticks = []; for (let x = +sh.start; x <= +sh.end; x += 2 * 36e5) ticks.push({ x, label: hm(new Date(x)) });
+    const ym = Math.max(120, ...ib.map(p => p[1]), ...ob.map(p => p[1]));
+    return lineChart({ xMin: +sh.start, xMax: +sh.end, yMax: Math.ceil(ym / 20) * 20, yFmt: v => Math.round(v) + '%', xTicks: ticks, now: Date.now(), bands: sh.breaks.map(b => [+b[0], +b[1]]),
+      series: [{ l: t('ib') + ' (IB Total)', c: C_IB, pts: ib, dots: true, endLabel: true }, { l: t('ob') + ' (DA)', c: C_OB, pts: ob, dots: true, endLabel: true }],
+      hlines: [{ y: 100, l: t('goal') + ' 100%', c: C_TGT }, { y: CFG.green, l: CFG.green + '%', c: C_G, dash: '3 3' }, { y: CFG.yellow, l: CFG.yellow + '%', c: C_Y, dash: '3 3' }], xFmt: x => hm(new Date(x)) });
+  }
+  function hourlyRateChart(sh, name) {
+    const H = DATA.hr[CFG.site] || [], it0 = findItem((DATA.ppr[CFG.site] || {}).items, name), plan = it0 && it0.plan > 0 ? it0.plan : null, bars = [];
+    H.forEach(h => { if (!h) return; const it = h.items[name]; const v = it ? it.rate : null, p = it && it.plan > 0 ? it.plan : plan, pc = v != null && p ? v / p * 100 : null;
+      bars.push({ l: hm(new Date(h.start)).slice(0, 2) + 'h', v: v || 0, c: pc == null ? (dirOf(name, '') === 'ib' ? C_IB : C_OB) : clsColor(pctCls(pc)), tip: `${hm(new Date(h.start))}: ${fmt(v, 1)} / ${fmt(p, 1)} (${fmtPct(pc)})` }); });
+    if (!bars.length) return `<div class="hint">${STATE.busy ? t('loading') : t('no_data')}</div>`;
+    return barChart({ bars, minSlots: Math.ceil(workHours(sh, sh.start, sh.end) + sh.breaks.length * 0.5), hlines: plan ? [{ y: plan, l: t('plan') + ' ' + fmt(plan, 1), c: C_TGT }] : [], yFmt: v => fmtK(v) });
+  }
+  function weekTrend(d, sh) {
+    const wp = wpFor(sh); if (!wp) return `<div class="hint">${t('wp_none')}</div>`;
+    const plan = wp.plan, f = CFG.flows.find(x => x.id === (d === 'ib' ? UI.flowIB : UI.flowOB)) || flowsDir(d)[0]; if (!f) return '';
+    const m = CFG.planMap[f.id], rowv = m ? wpRow(plan.sections[m.sec], m.vol || []) : null;
+    const pl = [], ac = [];
+    plan.cols.forEach((c, i) => {
+      if (rowv && rowv[i] != null) pl.push([i, rowv[i]]);
+      const s = c.key === sh.key ? null : store.get('eos_' + c.key, null);
+      let a = null; if (c.key === sh.key) { const r = planRows(sh).find(x => x.id === f.id); a = r ? r.actual : null; } else if (s) { const r = s.plan.find(x => x.label === f.label); a = r ? r.actual : null; }
+      const p = rowv ? rowv[i] : null; if (a != null) ac.push([i, a, clsColor(pctCls(p ? a / p * 100 : null))]);
+    });
+    const col = d === 'ib' ? C_IB : C_OB;
+    return lineChart({ xMin: 0, xMax: plan.cols.length - 1, xTicks: plan.cols.map((c, i) => ({ x: i, label: (c.date || '').slice(8) + (c.type === 'day' ? 'D' : 'N') })),
+      series: [{ l: t('target') + ' (' + plan.week + ')', c: C_TGT, pts: pl, dash: '7 5', w: 2, dots: true }, { l: t('actual') + ' · ' + f.label, c: col, pts: ac, dots: true, w: 3, endLabel: true }],
+      now: plan.cols.findIndex(c => c.key === sh.key), xFmt: i => { const c = plan.cols[Math.round(i)]; return c ? c.date + ' ' + t(c.type) : ''; } });
+  }
+
+  RENDER.flow = function (sh) {
+    const pp = DATA.ppr[CFG.site] || null, h = headline(sh), att = DATA.roster ? attCounts(attModel(sh).list) : null, hp = hcPlan(sh);
+    const tp = pp && pp.prod && pp.prod.THROUGHPUT ? pp.prod.THROUGHPUT.pct : null;
+    const chipsFlow = (d, cur) => flowsDir(d).map(f => `<button data-act="${d === 'ib' ? 'flowIB' : 'flowOB'}" data-v="${f.id}" class="sm ${cur === f.id ? 'on' : ''}">${esc(f.label)} <span class="mut">${f.wh}</span></button>`).join('');
+    const fIB = CFG.flows.find(f => f.id === UI.flowIB) || flowsDir('ib')[0], fOB = CFG.flows.find(f => f.id === UI.flowOB) || flowsDir('ob')[0];
+    let o = `<div class="chips">${legend()}<span class="tag mut">⟳ ${t('updated')} ${STATE.last ? hm(new Date(STATE.last)) : '—'} · ${t('refresh_every')}: ${CFG.refreshMin}</span></div>`;
+    o += '<div class="grid">';
+    o += `<div class="card ib"><h3 class="c-ib">🎯 ${t('ib')} % ${t('plan')}</h3>${gauge(h.ib, 'IB Total', 'ib')}</div>`;
+    o += `<div class="card ob"><h3 class="c-ob">🎯 ${t('ob')} % ${t('plan')}</h3>${gauge(h.ob, 'DA', 'ob')}</div>`;
+    o += `<div class="card"><h3>⚡ ${t('throughput')}</h3>${gauge(tp, t('throughput'))}</div>`;
+    o += `<div class="card"><h3>👥 ${t('att_mix')}</h3>${att ? donut({ seg: [{ l: t('ib'), v: att.ib, c: C_IB }, { l: t('ob'), v: att.ob, c: C_OB }, { l: t('other'), v: att.other, c: '#8e8e93' }], sub: t('clocked_in') }) : loadingOr(false, '')}</div>`;
+    o += '</div><div class="grid2" style="margin-top:.7em">';
+    o += `<div class="card ib"><h3><span class="c-ib">📥 ${t('cum_title')} · ${t('ib')}</span></h3><div class="chips">${chipsFlow('ib', fIB && fIB.id)}</div>${flowChart(fIB, sh)}</div>`;
+    o += `<div class="card ob"><h3><span class="c-ob">📤 ${t('cum_title')} · ${t('ob')}</span></h3><div class="chips">${chipsFlow('ob', fOB && fOB.id)}</div>${flowChart(fOB, sh)}</div>`;
+    o += `<div class="card"><h3>📈 ${t('hourly_pct')} · ${CFG.site}</h3>${(DATA.hr[CFG.site] || []).length ? hourlyPctChart(sh) : loadingOr(false, '')}</div>`;
+    const names = trackedNames(CFG.site), pn = names.includes(UI.flowProc) ? UI.flowProc : names[0];
+    o += `<div class="card"><h3>📊 ${t('hourly_rate')}</h3><div class="chips"><select data-inp="flowProc">${names.map(n => `<option value="${esc(n)}"${n === pn ? ' selected' : ''}>${esc(dn(n))}</option>`).join('')}</select>${procLinkWin(CFG.site, pn, sh.start, new Date(Math.min(Date.now(), +sh.end)), t('verify_fclm'))}</div>${hourlyRateChart(sh, pn)}</div>`;
+    o += '</div><div class="grid2" style="margin-top:.7em">';
+    const rows = []; if (pp) ['ib', 'ob'].forEach(d => ((CFG.rates[CFG.site] || {})[d] || []).forEach(n => { const it = findItem(pp.items, n); if (it && it.plan > 0 && it.pct != null) rows.push({ l: dn(it.name), v: it.pct, dir: d }); }));
+    o += `<div class="card"><h3>🏁 ${t('pct_by_process')} · ${CFG.site}</h3>${rows.length ? hbarChart({ rows }) : loadingOr(false, '')}</div>`;
+    const hcb = []; if (att) { if (hp.ib != null) hcb.push({ l: 'IB ' + t('wp_planned'), v: hp.ib, c: C_IB, op: .45 }); hcb.push({ l: 'IB ' + t('actual'), v: att.ib, c: C_IB }); if (hp.ob != null) hcb.push({ l: 'OB ' + t('wp_planned'), v: hp.ob, c: C_OB, op: .45 }); hcb.push({ l: 'OB ' + t('actual'), v: att.ob, c: C_OB }); }
+    o += `<div class="card"><h3>🧮 ${t('hc_vs')}</h3>${hcb.length ? barChart({ bars: hcb, h: 230 }) : loadingOr(false, '')}<div class="sm mut">${t('wp_hc_note')}</div></div>`;
+    o += `<div class="card ib"><h3><span class="c-ib">🗓️ ${t('week_trend')} · ${t('ib')}</span></h3>${weekTrend('ib', sh)}</div>`;
+    o += `<div class="card ob"><h3><span class="c-ob">🗓️ ${t('week_trend')} · ${t('ob')}</span></h3>${weekTrend('ob', sh)}</div>`;
+    if (att) o += `<div class="card"><h3>🚦 ${t('status_mix')}</h3>${donut({ seg: [{ l: t('on_floor'), v: att.in, c: C_G }, { l: t('on_break'), v: att.out, c: C_Y }, { l: t('left'), v: att.left, c: '#8e8e93' }, { l: t('no_checkin'), v: att.none, c: C_R }], center: att.in, sub: t('on_floor') })}</div>`;
+    return o + '</div>';
+  };
+
+
+  /* =====================================================================
+   * 13i. v1.8 — MANAGERS BY DEPARTMENT (Inbound / Outbound)
+   * ===================================================================== */
+  const mgrKey = s => norm(String(s || '').replace(/\s*,\s*/, ',')).replace(/\s+/g, ' ');
+  const _MPC = new Map(); let _MPCn = -1;
+  const ntoks = s => norm(String(s || '')).replace(/[,.\-]/g, ' ').split(/\s+/).filter(w => w.length > 1);
+  function mgrPerson(name) {   // the manager's own roster row (photo, login), matched by name
+    const n0 = ((DATA.roster || []).length) * 7 + ((DATA.rosterQ || []).length); if (n0 !== _MPCn) { _MPC.clear(); _MPCn = n0; }
+    if (_MPC.has(name)) return _MPC.get(name);
+    const r = mgrPerson0(name); _MPC.set(name, r); return r;
+  }
+  function mgrPerson0(name) {
+    const k = mgrKey(name); if (!k) return null;
+    const rs = (DATA.roster || []).concat(DATA.rosterQ || []);
+    let r = rs.find(e => mgrKey(e.name) === k);
+    if (!r && k.indexOf(',') > 0) { const [ln, fn] = k.split(','); const f1 = (fn || '').trim().split(' ')[0]; r = rs.find(e => { const [l2, f2] = mgrKey(e.name).split(','); return l2 === ln && (f2 || '').trim().split(' ')[0] === f1; }); }
+    if (!r) {  // token match: "First Last" vs "Last,First Middle", extra second last names, etc.
+      const mt = ntoks(name); if (mt.length >= 2) { let best = null, bs = 0, tie = false;
+        rs.forEach(e => { const et = new Set(ntoks(e.name)); const s = mt.filter(w => et.has(w)).length; if (s > bs) { bs = s; best = e; tie = false; } else if (s === bs && s > 0 && best !== e) tie = true; });
+        if (best && bs >= 2 && !tie) r = best; }
+    }
+    return r || null;
+  }
+  function mgrModel(sh, list) {
+    const M = {};
+    (list || attModel(sh).list).forEach(x => {
+      const nm = fmtName(x.e.mgr || '').trim() || '—', k = mgrKey(nm) || '—';
+      const g = M[k] || (M[k] = { key: k, name: nm, n: 0, exp: 0, ck: 0, inn: 0, out: 0, left: 0, none: 0, late: 0, t1: 0, t2: 0, ib: 0, ob: 0, other: 0, procs: {}, ids: [] });
+      g.n++; g.ids.push(x.e.id); if (!g.login && x.e.mgrLogin) g.login = x.e.mgrLogin; if (!g.mid && x.e.mgrId) g.mid = x.e.mgrId; g[x.dept === 'ib' ? 'ib' : x.dept === 'ob' ? 'ob' : 'other']++;
+      if (!x.other) g.exp++;
+      const ck = !!(x.firstIn || x.st === 'in'); if (ck) g.ck++;
+      if (x.st === 'in') g.inn++; else if (x.st === 'out') g.out++; else if (x.st === 'left') g.left++; else if (!x.other) g.none++;
+      if (x.isLate) g.late++; const tb = ck ? tenB(x) : null; if (tb === 't1') g.t1++; if (tb === 't2') g.t2++;
+      if (x.st === 'in' && x.proc) { const pk = x.proc.dir + '|' + x.proc.proc; g.procs[pk] = (g.procs[pk] || 0) + 1; }
+    });
+    return Object.values(M).map(g => {
+      g.dept = g.ib >= g.ob && g.ib >= g.other ? 'ib' : g.ob >= g.other ? 'ob' : 'other';
+      if (g.dept === 'other' && (g.ib || g.ob)) g.dept = g.ib >= g.ob ? 'ib' : 'ob';
+      g.pct = g.exp ? g.ck / Math.max(g.exp, 1) * 100 : null;
+      g.p = g.name === '—' ? null : (mgrPerson(g.name) || (g.mid && rosterIdx().get(g.mid)) || (g.login && (DATA.roster || []).concat(DATA.rosterQ || []).find(e => String(e.login).toLowerCase() === String(g.login).toLowerCase())) || null);
+      g.top = Object.entries(g.procs).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      return g;
+    });
+  }
+  function mgrCard(g, sh) {
+    const d = g.dept === 'ib' || g.dept === 'ob' ? g.dept : '', p = g.p, cls = g.pct == null ? 'na' : pctCls(g.pct);
+    const pills = [['in', t('on_floor'), g.inn, 'g'], ['none', t('no_checkin'), g.none, 'r'], ['late', t('late'), g.late, 'o']];
+    const open = UI.mgrOpen === g.key, need = (g._need != null ? g._need : 0);
+    return `<div class="card mgr ${d} ${open ? 'open' : ''}" data-act="mgrToggle" data-v="${esc(g.key)}" title="${t('mgr_click')}"><div class="who">${mgrAvatar(g, 'lg')}<div style="min-width:0;flex:1">
+        <div class="nm"><a href="#" data-act="mgrPro" data-v="${esc(g.key)}" title="${esc(t('mgr_profile'))}">${esc(g.name)}</a></div><div class="lg">${esc((p && p.login) || g.login || '')}${p && p.job ? ' · ' + esc(p.job) : ''}${p && yearsOf(p) != null ? ' · ' + fmtYears(yearsOf(p)) : ''}</div></div>${dTag(g.dept)}</div>
+      <div class="mgrk"><div><b>${g.exp || '—'}</b><span>${g.exp ? t('expected') : t('mgr_noroster')}</span></div><div><b class="c-${cls}">${g.ck}</b><span>${t('clocked_in')}</span></div><div><b class="c-${cls}">${g.pct == null ? '—' : Math.round(g.pct) + '%'}</b><span>${t('mgr_att')}</span></div></div>
+      <div class="bar"><b class="b-${cls}" style="width:${clamp(g.pct || 0, 0, 100)}%"></b></div>
+      <div class="chips" style="margin:.45em 0 .2em">${pills.map(([st, l, v, c]) => `<span class="tag" style="background:${v ? `var(--${c === 'g' ? 'g' : c === 'r' ? 'r' : 'o'})` : 'rgba(255,255,255,.07)'};color:${v ? '#0e1016' : 'var(--mut)'};${v ? 'opacity:.9' : ''}">${l} ${v}</span>`).join('')}${g.t1 || g.t2 ? `<span class="tag" style="background:rgba(255,214,10,.15);color:var(--y)">🌱 ${t('new_aa')} ${g.t1 + g.t2}</span>` : ''}
+        ${g.ib && g.ob ? `<span class="tag mut"><b class="c-ib">IB</b> ${g.ib} · <b class="c-ob">OB</b> ${g.ob}</span>` : ''}</div>
+      ${g.top.length ? `<div class="sm mut" style="margin:.15em 0 .3em">📍 ${g.top.map(([k, n]) => esc(k.split('|')[1]) + ' <b style="color:var(--tx)">' + n + '</b>').join(' · ')}</div>` : ''}
+      <div class="chips" style="margin:0"><button data-act="mgrToggle" data-v="${esc(g.key)}" class="sm ${open ? 'on' : ''}">${open ? '▴' : '▾'} 👥 ${t('mgr_team')} (${g.n})</button>${need ? `<span class="tag fl-r">⚠ ${need}</span>` : ''}${g.none ? `<button data-act="attMgrNone" data-v="${esc(g.key)}" class="sm">🔴 ${t('no_checkin')} (${g.none})</button>` : ''}</div></div>`;
+  }
+  function mgrView(sh) {
+    const dsel = UI.attDept || 'all', base = attModel(sh).list.filter(x => dsel === 'all' || x.dept === dsel);
+    const words = norm(UI.attQ).split(/[\s,;]+/).filter(Boolean);
+    let M = mgrModel(sh, base); if (words.length) M = M.filter(g => words.every(w => norm(g.name + ' ' + ((g.p && g.p.login) || '')).includes(w)));
+    const sec = [['ib', '📥 ' + t('ib')], ['ob', '📤 ' + t('ob')], ['other', t('other')]];
+    const sortBy = UI.mgrSort || 'none', sorter = { none: (a, b) => b.none - a.none || b.exp - a.exp, pct: (a, b) => (a.pct == null ? 999 : a.pct) - (b.pct == null ? 999 : b.pct), size: (a, b) => b.exp - a.exp, name: (a, b) => a.name.localeCompare(b.name) }[sortBy];
+    let o = `<div class="chips"><span class="mut sm">${t('mgr_sort')}:</span>${[['none', t('no_checkin')], ['pct', t('mgr_att') + ' ↑'], ['size', t('mgr_size')], ['name', t('name_az')]].map(([v, l]) => `<button data-act="mgrSort" data-v="${v}" class="sm ${sortBy === v ? 'on' : ''}">${l}</button>`).join('')}
+      <button data-act="mgrCopy" class="sm">📋 ${t('mgr_copy')}</button></div>`;
+    sec.forEach(([d, label]) => {
+      const gs = M.filter(g => g.dept === d).sort(sorter); if (!gs.length) return;
+      const tot = gs.reduce((a, g) => ({ exp: a.exp + g.exp, ck: a.ck + g.ck, inn: a.inn + g.inn, none: a.none + g.none }), { exp: 0, ck: 0, inn: 0, none: 0 });
+      o += `<div class="ttl ${d === 'other' ? '' : 'c-' + d}" style="margin-top:.6em">${label} · ${gs.length} ${t('mgr_n')} <span class="tag mut">${t('expected')} ${tot.exp} · ${t('clocked_in')} ${tot.ck} · ${t('on_floor')} ${tot.inn} · <span class="c-r">${t('no_checkin')} ${tot.none}</span></span></div>
+        <div class="mgrid">${gs.map(g => { g._need = base.filter(x => (mgrKey(fmtName(x.e.mgr || '').trim()) || '—') === g.key && empFlags(x).length).length; return mgrCard(g, sh) + (UI.mgrOpen === g.key ? mgrTeam(g, base, sh) : ''); }).join('')}</div>`;
+    });
+    return o + (M.length ? '' : `<div class="hint">${t('no_data')}</div>`);
+  }
+  function mgrText(sh) {
+    const M = mgrModel(sh), L = ['*' + t('mgr_title') + '* — ' + shiftLabel(sh)];
+    [['ib', 'Inbound'], ['ob', 'Outbound'], ['other', t('other')]].forEach(([d, l]) => { const gs = M.filter(g => g.dept === d).sort((a, b) => a.name.localeCompare(b.name)); if (!gs.length) return;
+      L.push('', '*' + l + '*'); gs.forEach(g => L.push('• ' + g.name + ': ' + (g.exp ? g.ck + '/' + g.exp + ' (' + Math.round(g.pct) + '%)' : g.ck + ' ' + t('clocked_in').toLowerCase() + ' (' + t('mgr_noroster') + ')') + ' · ' + t('on_floor') + ' ' + g.inn + ' · ' + t('no_checkin') + ' ' + g.none + ' · ' + t('late') + ' ' + g.late)); });
+    return L.join('\n');
+  }
+
+  /* =====================================================================
+   * 13c. ATTENDANCE (grid / by process / table) and TOP PERFORMERS (by block / compare blocks)
+   * ===================================================================== */
+  const tdURL = (wh, id, sh) => FCLM + '/employee/timeDetails?employeeId=' + encodeURIComponent(id) + '&warehouseId=' + wh + '&spanType=Day&startDateDay=' + encodeURIComponent(ymd(sh.date));
+  function procLinkWin(wh, name, a, b, label) {
+    const pid = pidFor(wh, name), tx = esc(label || dn(name));
+    return pid ? `<a class="vlink" href="${esc(frURL(wh, pid, a, b))}" target="_blank" rel="noopener" title="${esc(t('verify_fclm') + ' · ' + hm(a) + '–' + hm(b))}">${tx} <span class="ext">FCLM ↗</span></a>` : tx;
+  }
+  const empLink = (id, name, sh) => `<a href="#" data-act="emp" data-v="${esc(id)}" title="${esc(t('emp_open'))}">${esc(fmtName(name) || id)}</a>`;
+  const stTag = x => `<span class="tag st-${x.st}">${stLabel[x.st]()}</span>`;
+  const dTag = d => `<span class="tag ${d === 'ib' || d === 'ob' ? d : 'mut'}" title="${d === 'ib' ? 'Inbound' : d === 'ob' ? 'Outbound' : ''}">${d === 'ib' ? 'IB' : d === 'ob' ? 'OB' : t('other')}</span>`;
+  function aCard(x, sh) {
+    const d = x.dept === 'ib' || x.dept === 'ob' ? x.dept : 'mut';
+    return `<div class="acard ${d}"><div class="who">${avatar(x.e.id, x.e.name, 'lg')}<div style="min-width:0"><div class="nm">${empLink(x.e.id, x.e.name, sh)}</div><div class="lg">${esc(x.e.login || '—')} · ${esc(x.e.id)}</div></div></div>
+      <div class="chips" style="margin:.4em 0 .25em">${dTag(x.dept)}${stTag(x)}${x.isLate ? `<span class="tag" style="background:rgba(255,159,10,.18);color:var(--o)">${t('late')} +${x.late}m</span>` : ''}${x.isNew ? `<span class="tag" style="background:rgba(255,214,10,.15);color:var(--y)">${t('new_aa')}</span>` : ''}</div>
+      ${(() => { const lp = lowPerf().get(x.e.id); return lp ? `<div class="chips" style="margin:0 0 .2em"><span class="tag fl-r">⚠ ${t('fl_low')}: ${esc(lp.proc)} ${fmtPct(lp.pct)}</span></div>` : ''; })()}
+      <div class="kv"><span>📍 ${t('current_process')}</span><b>${x.proc ? `<span class="tag ${x.proc.dir}">${esc(x.proc.proc)}</span>` : '—'}</b></div>
+      <div class="kv"><span>${t('manager')}</span><b title="${esc(x.e.mgr)}">${mgrLink(x.e.mgr)}</b></div>
+      <div class="kv"><span>${t('shift')}</span><b>${esc(x.e.shift) || '—'}</b></div>
+      <div class="kv"><span>${t('first_in')} · ${t('last_punch')}</span><b>${x.firstIn ? hm(new Date(x.firstIn)) : '—'} · ${x.last ? hm(new Date(x.last)) : '—'}</b></div></div>`;
+  }
+  RENDER.att = function (sh) {
+    let o = srcErr(['roster_' + CFG.site, 'att_' + CFG.site, 'now_' + CFG.site]);
+    if (!DATA.roster) return o + loadingOr(false, '');
+    const m = attModel(sh), c = attCounts(m.list), hp = hcPlan(sh), view = UI.attView || 'grid';
+    o += '<div class="row">' + kpi(t('clocked_in'), c.clocked + (hp.ib != null || hp.ob != null ? ` <span class="sm mut">/ ${fmt((hp.ib || 0) + (hp.ob || 0))}</span>` : ''), `<b class="c-ib">IB</b> <span>${c.ib}${hp.ib != null ? ' / ' + fmt(hp.ib) : ''}</span> · <b class="c-ob">OB</b> <span>${c.ob}${hp.ob != null ? ' / ' + fmt(hp.ob) : ''}</span> · ${t('other')} ${c.other}`) +
+      kpi(t('on_floor'), c.in, '', '', 'c-g') + kpi(t('on_break'), c.out, '', '', 'c-y') + kpi(t('left'), c.left, '', '', 'c-na') +
+      kpi(t('no_checkin'), c.none, t('roster') + ' ' + c.roster, '', 'c-r') + kpi(t('late'), c.late, '> ' + CFG.roster.lateTol + ' min', '', 'c-o') + kpi(t('new_aa'), c.isNew, '< ' + CFG.roster.newDays + ' ' + t('days')) + '</div>';
+    const btn = (act, v, cur, label) => `<button data-act="${act}" data-v="${v}" class="${cur === v ? 'on' : ''}">${label}</button>`;
+    const nr = DATA.now[CFG.site];
+    o += `<div class="chips" style="margin-top:.7em">${btn('attView', 'grid', view, '▦ ' + t('view_grid'))}${btn('attView', 'proc', view, '📍 ' + t('view_proc'))}${btn('attView', 'table', view, '☰ ' + t('view_table'))}${btn('attView', 'mgr', view, '👔 ' + t('view_mgr'))}<span class="mut">|</span>
+      ${btn('attDept', 'all', UI.attDept, t('all'))}${btn('attDept', 'ib', UI.attDept, t('ib'))}${btn('attDept', 'ob', UI.attDept, t('ob'))}${btn('attDept', 'other', UI.attDept, t('other'))}<span class="mut">|</span>
+      ${btn('attStatus', 'all', UI.attStatus, t('all'))}${btn('attStatus', 'in', UI.attStatus, t('on_floor'))}${btn('attStatus', 'out', UI.attStatus, t('on_break'))}${btn('attStatus', 'left', UI.attStatus, t('left'))}${btn('attStatus', 'none', UI.attStatus, t('no_checkin'))}${btn('attStatus', 'late', UI.attStatus, t('late'))}${btn('attStatus', 'new', UI.attStatus, t('new_aa'))}</div>
+      <div class="chips"><input data-inp="attQ" placeholder="${t('search')}" value="${esc(UI.attQ)}" style="min-width:18em"><button data-act="copyLogins">📋 ${t('copy_logins')}</button><button data-act="attCSV">⬇ ${t('csv')}</button>
+      <span class="tag mut">📍 ${t('last60')}${nr && nr.from ? ': ' + hm(new Date(nr.from)) + '–' + hm(new Date(nr.to)) : ''}</span></div>`;
+    const list = attFiltered().sort((a, b) => (ST_ORDER[a.st] - ST_ORDER[b.st]) || String(a.e.name).localeCompare(String(b.e.name)));
+    const max = UI.attMax || 240;
+    if (UI.attMgr && view !== 'mgr') { const g = mgrModel(sh).find(x => x.key === UI.attMgr); o += `<div class="chips"><span class="pill p-na" style="min-width:auto">👔 ${t('manager')}: <b>${esc(g ? g.name : UI.attMgr)}</b> · ${list.length} ${t('rows')}</span><button data-act="attMgrClear" class="sm">✕ ${t('mgr_clear')}</button></div>`; }
+    if (view === 'mgr') {
+      o += mgrView(sh);
+    } else if (view === 'grid') {
+      o += `<div class="agrid">${list.slice(0, max).map(x => aCard(x, sh)).join('')}</div>`;
+    } else if (view === 'proc') {
+      const groups = {};
+      list.forEach(x => { const k = x.proc ? x.proc.dir + '|' + x.proc.name : (x.st === 'in' ? 'zz|' : null); if (k) (groups[k] = groups[k] || []).push(x); });
+      const order = k => (k.indexOf('ib|') === 0 ? 0 : k.indexOf('ob|') === 0 ? 1 : k.indexOf('zz|') === 0 ? 3 : 2);
+      const [a0, b0] = nowRange(sh);
+      o += '<div class="pgrid">' + Object.keys(groups).sort((a, b) => order(a) - order(b) || groups[b].length - groups[a].length).map(k => {
+        const [d, name] = k.split('|'), g = groups[k].sort((a, b) => ((b.proc && b.proc.hours) || 0) - ((a.proc && a.proc.hours) || 0));
+        return `<div class="card ${d === 'ib' || d === 'ob' ? d : ''}"><h3><span>${name ? procLinkWin(CFG.site, name, a0, b0) : `<span class="mut">${t('unassigned')}</span>`}</span><span class="pill p-na" style="min-width:auto">${g.length}</span></h3>` +
+          g.map(x => `<div class="achip">${avatar(x.e.id, x.e.name, 'sm')}<div style="min-width:0;flex:1"><div class="nm">${empLink(x.e.id, x.e.name, sh)}</div><div class="lg">${esc(x.e.login || x.e.id)}${x.proc ? ' · ' + fmt(x.proc.hours, 2) + ' h' : ''}</div></div>${dTag(x.dept)}</div>`).join('') + '</div>';
+      }).join('') + '</div>' + (Object.keys(groups).length ? '' : `<div class="hint">${STATE.busy ? t('loading') : t('no_data')}</div>`);
+    } else {
+      o += `<div class="card"><table><thead><tr><th>${t('associate')}</th><th>${t('dept')}</th><th>${t('manager')}</th><th>${t('shift')}</th><th>${t('first_in')}</th><th>${t('last_punch')}</th><th>${t('status')}</th><th>${t('current_process')}</th></tr></thead><tbody>` +
+        list.slice(0, max).map(x => `<tr><td><div class="who">${avatar(x.e.id, x.e.name)}<div><div class="nm">${empLink(x.e.id, x.e.name, sh)}</div><div class="lg">${esc(x.e.login || x.e.id)}${x.isNew ? ' · <span class="c-y">' + t('new_aa') + '</span>' : ''}</div></div></div></td>
+          <td>${dTag(x.dept)}</td><td class="sm">${mgrLink(x.e.mgr)}</td><td class="sm">${esc(x.e.shift)}</td><td>${x.firstIn ? hm(new Date(x.firstIn)) : '—'}${x.isLate ? ` <span class="c-o sm">+${x.late}m</span>` : ''}</td><td>${x.last ? hm(new Date(x.last)) : '—'}</td>
+          <td>${stTag(x)}</td><td>${x.proc ? `<span class="tag ${x.proc.dir}">${esc(x.proc.proc)}</span>` : '<span class="mut">—</span>'}</td></tr>`).join('') + '</tbody></table></div>';
+    }
+    if (view !== 'proc' && view !== 'mgr' && list.length > max) o += `<div class="chips" style="margin-top:.6em;justify-content:center"><span class="mut">${max} ${t('of')} ${list.length}</span><button data-act="attMore">${t('show_all')}</button></div>`;
+    return o;
+  };
+
+  RENDER.top = function (sh) {
+    const wh = UI.topNode && CFG.nodes.includes(UI.topNode) ? UI.topNode : CFG.site, view = UI.topView || 'block';
+    const bi = UI.topBlock === 'cur' ? blockIdx(sh) : UI.topBlock, nowE = new Date(Math.min(Date.now(), +sh.end));
+    const rng = b => b === 'all' ? [sh.start, nowE] : [sh.blocks[b].start, new Date(Math.min(+sh.blocks[b].end, +nowE))];
+    const B = (act, v, on, label, extra) => `<button data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}" ${extra || ''}>${label}</button>`;
+    let o = '<div class="chips">' + B('topView', 'block', view === 'block', '🏆 ' + t('by_block')) + B('topView', 'compare', view === 'compare', '▥ ' + t('compare_blocks')) + '<span class="mut">|</span>' +
+      CFG.nodes.map(n => B('topNode', n, n === wh, '🏭 ' + n)).join('') + '<span class="mut">|</span>' +
+      (view === 'block' ? sh.blocks.map(b => B('topBlock', b.i, bi === b.i, b.label + (currentBlock(sh) === b ? ' •' : ''), +b.start > Date.now() ? 'disabled style="opacity:.4"' : '')).join('') + B('topBlock', 'all', bi === 'all', t('shift_total')) + '<span class="mut">|</span>' : '') +
+      [2, 3, 5, 10].map(n => B('topN', n, UI.topN === n, t('top_n') + ' ' + n)).join('') + '<span class="mut">|</span>' +
+      ['all', 'ib', 'ob'].map(d => B('topDir', d, UI.topDir === d, d === 'all' ? t('all') : t(d))).join('') +
+      B('topAll', 1, UI.topAll, '🧩 ' + t('all_paths')) + B('topDiag', 1, UI.topDiag, '🔎 ' + t('diag')) + `</div><div class="hint">${t('note_top')} ${t('min_hours')}: ${CFG.topMinHours} · ${t('verify_hint')}</div>`;
+    if (wh !== CFG.site && !DATA.top[wh]) { loadTopAll(wh, sh, false).then(() => renderSoft()).catch(() => {}); }
+    { const miss = DATA.ppr[wh] ? missingPids(wh) : [];             // v1.23: processes we could not find an ID for — fill once, saved for everyone on this PC
+      if (miss.length) o += `<details class="card" style="margin:.5em 0;border-left:5px solid var(--y);padding:.4em .7em"><summary style="cursor:pointer;font-weight:700">⚠ ${t('pid_missing_t', { n: miss.length, wh })} <span class="mut sm">— ${t('pid_open')}</span></summary><div class="hint" style="margin:.4em 0">${t('pid_missing_h')}</div>
+        <div class="grid2">${miss.map(n => `<label class="sm" style="display:flex;gap:.4em;align-items:center"><span class="tag ${dirOf(n, '')}">${dirOf(n, '').toUpperCase()}</span><span style="flex:1">${esc(dn(n))}</span><input data-inp="pid" data-wh="${esc(wh)}" data-n="${esc(n)}" placeholder="processId" style="width:9.5em"></label>`).join('')}</div>
+        <div class="chips" style="margin-top:.4em"><a class="vlink" href="${esc(FCLM + '/reports/functionRollup?reportFormat=HTML&warehouseId=' + wh)}" target="_blank" rel="noopener">Function Rollup ${esc(wh)} <span class="ext">↗</span></a><button data-act="pidRetry" data-v="${esc(wh)}">⟳ ${t('retest')}</button></div></details>`; }
+    const dirs = UI.topDir === 'all' ? ['ib', 'ob'] : [UI.topDir];
+    const entry = (e, i, p, big) => `<div class="tp"><span class="medal">${medal(i)}</span><div class="who">${avatar(e.id, e.name, big ? '' : 'sm')}<div style="min-width:0"><div class="nm">${empLink(e.id, e.name, sh)}</div><div class="lg">${esc(loginOf(e.id) || e.id)} · ${fmt(e.hours, 2)} h</div></div></div>
+      <div class="rt"><div><b style="font-size:${big ? 1.15 : 1}em">${fmt(e.rate, 1)}</b> <span class="mut sm">${p.metric}</span></div>${e.pct != null ? `<span class="pill p-${pctCls(e.pct)} sm">${fmtPct(e.pct)}</span>` : ''}</div></div>`;
+    const empty = p => `<div class="hint">${p.err ? `<span class="c-r">${esc(p.err)}</span>` : (STATE.busy ? t('loading') : t('no_associates'))}</div>`;
+    if (view === 'block') {
+      const ranks = rankTop(wh, bi), [a, b] = rng(bi);
+      dirs.forEach(d => {
+        const rs = ranks.filter(p => p.dir === d); if (!rs.length) return;
+        o += `<div class="ttl c-${d}" style="margin-top:.6em">${d === 'ib' ? '📥 ' + t('ib') : '📤 ' + t('ob')} <span class="tag mut">${bi === 'all' ? t('shift_total') : sh.blocks[bi].label}</span></div><div class="grid2">` +
+          rs.map(p => `<div class="card ${p.dir}"><h3><span>${procLinkWin(wh, p.name, a, b)}</span><span class="tag mut">${p.metric}${p.plan ? ' · ' + t('plan') + ' ' + fmt(p.plan) : ''}</span></h3>` +
+            (UI.topDiag ? `<div class="sm mut">${t('rows')}: ${p.rows || 0} · ${t('associate')}: ${p.count}${p.err ? ' · <span class="c-r">' + esc(p.err) + '</span>' : ''}</div>` : '') +
+            (p.list.length ? p.list.slice(0, UI.topN).map((e, i) => entry(e, i, p, true)).join('') : empty(p)) + '</div>').join('') + '</div>';
+      });
+    } else {
+      const cols = sh.blocks.filter(x => +x.start <= Date.now()).map(x => x.i).concat(['all']), R = {};
+      cols.forEach(cc => { R[cc] = rankTop(wh, cc); });
+      dirs.forEach(d => {
+        const procs = (R[cols[0]] || []).filter(p => p.dir === d); if (!procs.length) return;
+        o += `<div class="ttl c-${d}" style="margin-top:.6em">${d === 'ib' ? '📥 ' + t('ib') : '📤 ' + t('ob')}</div><div class="card ${d}"><table class="cmp"><thead><tr><th>${t('process')}</th>` +
+          cols.map(cc => `<th>${cc === 'all' ? t('shift_total') : sh.blocks[cc].label}${cc !== 'all' && currentBlock(sh) === sh.blocks[cc] ? ' •' : ''}</th>`).join('') + '</tr></thead><tbody>' +
+          procs.map(p0 => `<tr><td style="vertical-align:top"><b>${esc(dn(p0.name))}</b><div class="sm mut">${p0.metric}${p0.plan ? ' · ' + t('plan') + ' ' + fmt(p0.plan) : ''}</div></td>` + cols.map(cc => {
+            const p = R[cc].find(x => x.name === p0.name) || { list: [] }, [a, b] = rng(cc);
+            return `<td style="vertical-align:top;min-width:15em"><div class="sm" style="margin-bottom:.2em">${procLinkWin(wh, p0.name, a, b, '🔗')}</div>${p.list.length ? p.list.slice(0, UI.topN).map((e, i) => entry(e, i, p, false)).join('') : empty(p)}</td>`;
+          }).join('') + '</tr>').join('') + '</tbody></table></div>';
+      });
+    }
+    return o;
+  };
+
+
+  /* =====================================================================
+   * 13d. v1.3 — FLOW LAYOUT + CLICK-TO-EXPAND POPUPS
+   * ===================================================================== */
+  let CHART_H = 0;  // when > 0, charts render taller (used inside popups)
+  const big = fn => { CHART_H = 380; try { return fn(); } finally { CHART_H = 0; } };
+  const tbl = (heads, rows) => `<div class="card" style="margin-top:.6em"><table><thead><tr>${heads.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${heads.length}" class="mut">${t('no_data')}</td></tr>`}</tbody></table></div>`;
+  const tr = cells => `<tr>${cells.map((c, i) => `<td${i ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`;
+  const popCard = (id, cls, title, inner) => `<div class="card pop ${cls || ''}" data-act="pop" data-v="${id}" title="${t('click_details')}"><h3>${title}<span class="zoom">⤢</span></h3>${inner}</div>`;
+  const hrLabel = h => hm(new Date(h.start)) + '–' + hm(new Date(h.end || h.fullEnd));
+  function ratesRows(d) {
+    const out = [];
+    CFG.nodes.forEach(wh => { const pp = DATA.ppr[wh]; if (!pp) return; ((CFG.rates[wh] || {})[d] || []).forEach(n => { const it = findItem(pp.items, n); if (!it) return; const sh = curShift();
+      out.push(tr([`<span class="tag mut">${wh}</span> ${procLinkWin(wh, it.name, sh.start, new Date(Math.min(Date.now(), +sh.end)))}`, fmt(it.vol), fmt(it.rate, 1), it.plan ? fmt(it.plan, 1) : '—', it.plan ? pctPill(it.pct) : '—', it.delta == null ? '—' : Number(it.delta).toFixed(2)])); }); });
+    return out;
+  }
+  function cumRows(f, sh) {
+    const H = DATA.hr[f.wh] || [], row = planRows(sh).find(r => r.id === f.id) || {}, tgt = row.target, tot = workHours(sh, sh.start, sh.end); let cum = 0;
+    return H.filter(Boolean).map(h => { let v = 0; (f.find || []).forEach(([n, op]) => { const it = h.items[n]; const x = it ? (it.vol || 0) : 0; v = op === 'sum' ? v + x : x; }); cum += v;
+      const exp = tgt && tot ? tgt * workHours(sh, sh.start, new Date(h.end)) / tot : null, pe = exp ? cum / exp * 100 : null;
+      return tr([hrLabel(h), fmt(v), fmt(cum), fmt(exp), pe != null ? pctPill(pe) : '—']); });
+  }
+  function weekRows(d, sh) {
+    const wp = wpFor(sh); if (!wp) return [];
+    const f = CFG.flows.find(x => x.id === (d === 'ib' ? UI.flowIB : UI.flowOB)) || flowsDir(d)[0], m = f && CFG.planMap[f.id], rv = m ? wpRow(wp.plan.sections[m.sec], m.vol || []) : null;
+    return wp.plan.cols.map((c, i) => {
+      let a = null; if (c.key === sh.key) { const r = planRows(sh).find(x => x.id === f.id); a = r ? r.actual : null; } else { const s = store.get('eos_' + c.key, null); if (s) { const r = s.plan.find(x => x.label === f.label); a = r ? r.actual : null; } }
+      const tg = rv ? rv[i] : null, pc = tg && a != null ? a / tg * 100 : null;
+      return tr([`${esc(c.date)} ${c.type === 'day' ? '☀ ' + t('day') : '🌙 ' + t('night')}${c.key === sh.key ? ' <span class="pill p-g sm" style="min-width:auto">' + t('now') + '</span>' : ''}`, fmt(tg), fmt(a), pc != null ? pctPill(pc) : '—']);
+    });
+  }
+  function goalBox(v, title) {
+    if (v == null) return '';
+    const cls = pctCls(v), gap = v - 100;
+    return `<div class="g4 goalbox"><div class="card kpi"><div class="l">● ${t('g_now')}</div><div class="v c-${cls}">${fmtPct(v)}</div><div class="s">${esc(title)}</div></div>
+      <div class="card kpi"><div class="l">🎯 ${t('goal')}</div><div class="v">100%</div><div class="s">${t('g_goal_s')}</div></div>
+      <div class="card kpi"><div class="l">${t('g_gap')}</div><div class="v ${gap >= 0 ? 'c-g' : 'c-' + cls}">${gap >= 0 ? '+' : ''}${gap.toFixed(1)} pts</div><div class="s">${gap >= 0 ? t('g_above') : t('g_below')}</div></div>
+      <div class="card kpi"><div class="l">${t('status')}</div><div class="v c-${cls}" style="font-size:1.05em">${t('g_mean_' + cls)}</div><div class="s">🔴 &lt;${CFG.yellow}% · 🟡 ${CFG.yellow}–${CFG.green}% · 🟢 ≥${CFG.green}%</div></div></div>`;
+  }
+  const POP = {
+    colors: () => ({ title: '🎨 ' + t('col_title'), html: colorPanelHTML() }),
+    g_ib: sh => ({ title: '📥 ' + t('ib') + ' % ' + t('plan'), html: goalBox(headline(sh).ib, 'IB Total') + `<div class="grid2">${'<div>' + gauge(headline(sh).ib, 'IB Total', 'ib') + '</div><div>' + big(() => hourlyPctChart(sh)) + '</div>'}</div>` + tbl([t('process'), t('volume'), t('rate'), t('plan'), t('pct_plan'), t('delta_hrs')], ratesRows('ib')) }),
+    g_ob: sh => ({ title: '📤 ' + t('ob') + ' % ' + t('plan'), html: goalBox(headline(sh).ob, 'DA') + `<div class="grid2">${'<div>' + gauge(headline(sh).ob, 'DA', 'ob') + '</div><div>' + big(() => hourlyPctChart(sh)) + '</div>'}</div>` + tbl([t('process'), t('volume'), t('rate'), t('plan'), t('pct_plan'), t('delta_hrs')], ratesRows('ob')) }),
+    g_tp: sh => ({ title: '⚡ ' + t('throughput') + ' / DA', html: goalBox((((DATA.ppr[CFG.site] || {}).prod || {}).THROUGHPUT || {}).pct, t('throughput')) + tbl([t('node'), t('process'), t('volume'), t('rate'), t('plan'), t('pct_plan')], [].concat(...CFG.nodes.map(wh => ['DA', 'THROUGHPUT'].map(k => { const d = ((DATA.ppr[wh] || {}).prod || {})[k]; return d ? tr([wh, k === 'DA' ? t('ob') + ' (DA)' : t('throughput'), fmt(d.vol), fmt(d.rate, 1), fmt(d.plan, 1), pctPill(d.pct)]) : ''; })))) }),
+    d_att: sh => { const m = attModel(sh), c = attCounts(m.list), hp = hcPlan(sh), where = {};
+      m.list.filter(x => x.st === 'in' && x.proc).forEach(x => { const k = x.proc.dir + '|' + x.proc.proc; where[k] = (where[k] || 0) + 1; });
+      return { title: '👥 ' + t('att_mix'), html: `<div class="grid2"><div>${donut({ seg: [{ l: t('ib'), v: c.ib, c: C_IB }, { l: t('ob'), v: c.ob, c: C_OB }, { l: t('other'), v: c.other, c: '#8e8e93' }], sub: t('clocked_in') })}</div><div>` +
+        tbl([t('dept'), t('expected'), t('wp_planned'), t('clocked_in'), t('on_floor')], [['ib', c.ibR, hp.ib, c.ib], ['ob', c.obR, hp.ob, c.ob], ['other', c.otherR, null, c.other]].map(([d, r, pl, ck]) => tr([dTag(d), fmt(r), fmt(pl), fmt(ck), fmt(m.list.filter(x => x.st === 'in' && x.dept === d).length)]))) + '</div></div>' +
+        tbl([t('current_process'), t('on_floor')], Object.entries(where).sort((a, b) => b[1] - a[1]).map(([k, n]) => { const [d, pr] = k.split('|'); return tr([`<span class="tag ${d}">${esc(pr)}</span>`, n]); })) };
+    },
+    d_status: sh => { const m = attModel(sh), c = attCounts(m.list), lst = s => m.list.filter(x => s(x)).slice(0, 150);
+      const row = x => tr([`<div class="who">${avatar(x.e.id, x.e.name, 'sm')}<div><div class="nm">${empLink(x.e.id, x.e.name, sh)}</div><div class="lg">${esc(x.e.login || x.e.id)}</div></div></div>`, dTag(x.dept), esc(fmtName(x.e.mgr)), esc(x.e.shift), x.late != null ? '+' + x.late + 'm' : '—']);
+      return { title: '🚦 ' + t('status_mix'), html: `<div class="grid2"><div>${donut({ seg: [{ l: t('on_floor'), v: c.in, c: C_G }, { l: t('on_break'), v: c.out, c: C_Y }, { l: t('left'), v: c.left, c: '#8e8e93' }, { l: t('no_checkin'), v: c.none, c: C_R }], center: c.in, sub: t('on_floor') })}</div><div>` +
+        `<div class="ttl c-r">${t('no_checkin')} (${c.none})</div>` + tbl([t('associate'), t('dept'), t('manager'), t('shift'), t('late')], lst(x => x.st === 'none' && !x.other).map(row)) + '</div></div>' +
+        `<div class="ttl c-o">${t('late')} (${c.late})</div>` + tbl([t('associate'), t('dept'), t('manager'), t('shift'), t('late')], lst(x => x.isLate).map(row)) };
+    },
+    cum_ib: sh => { const f = CFG.flows.find(x => x.id === UI.flowIB) || flowsDir('ib')[0]; return { title: '📥 ' + t('cum_title') + ' · ' + (f ? f.label : ''), html: `<div class="chips">${flowsDir('ib').map(x => `<button data-act="flowIB" data-v="${x.id}" class="sm ${f && f.id === x.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` + big(() => flowChart(f, sh)) + (f ? tbl([t('hour'), t('volume'), t('cumulative'), t('expected'), t('vs_expected')], cumRows(f, sh)) : '') }; },
+    cum_ob: sh => { const f = CFG.flows.find(x => x.id === UI.flowOB) || flowsDir('ob')[0]; return { title: '📤 ' + t('cum_title') + ' · ' + (f ? f.label : ''), html: `<div class="chips">${flowsDir('ob').map(x => `<button data-act="flowOB" data-v="${x.id}" class="sm ${f && f.id === x.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` + big(() => flowChart(f, sh)) + (f ? tbl([t('hour'), t('volume'), t('cumulative'), t('expected'), t('vs_expected')], cumRows(f, sh)) : '') }; },
+    hr_pct: sh => ({ title: '📈 ' + t('hourly_pct'), html: big(() => hourlyPctChart(sh)) + tbl([t('hour'), 'IB %', 'OB (DA) %', t('throughput') + ' %'], (DATA.hr[CFG.site] || []).filter(Boolean).map(h => { const a = h.items['IB Total'], d = h.prod && h.prod.DA, tp = h.prod && h.prod.THROUGHPUT; return tr([hrLabel(h), a && a.pct != null ? pctPill(a.pct) : '—', d && d.pct != null ? pctPill(d.pct) : '—', tp && tp.pct != null ? pctPill(tp.pct) : '—']); })) }),
+    hr_rate: sh => { const names = trackedNames(CFG.site), pn = names.includes(UI.flowProc) ? UI.flowProc : names[0];
+      return { title: '📊 ' + t('hourly_rate') + ' · ' + dn(pn), html: `<div class="chips"><select data-inp="flowProc">${names.map(n => `<option value="${esc(n)}"${n === pn ? ' selected' : ''}>${esc(dn(n))}</option>`).join('')}</select>${procLinkWin(CFG.site, pn, sh.start, new Date(Math.min(Date.now(), +sh.end)), t('verify_fclm'))}</div>` + big(() => hourlyRateChart(sh, pn)) +
+        tbl([t('hour'), t('volume'), t('rate'), t('plan'), t('pct_plan'), ''], (DATA.hr[CFG.site] || []).filter(Boolean).map(h => { const it = h.items[pn]; return tr([hrLabel(h), fmt(it && it.vol), fmt(it && it.rate, 1), fmt(it && it.plan, 1), it && it.pct != null ? pctPill(it.pct) : '—', procLinkWin(CFG.site, pn, new Date(h.start), new Date(h.end), '🔗')]); })) };
+    },
+    pct_proc: sh => ({ title: '🏁 ' + t('pct_by_process'), html: `<div class="grid2"><div><div class="ttl c-ib">📥 ${t('ib')}</div>${tbl([t('process'), t('volume'), t('rate'), t('plan'), t('pct_plan'), t('delta_hrs')], ratesRows('ib'))}</div><div><div class="ttl c-ob">📤 ${t('ob')}</div>${tbl([t('process'), t('volume'), t('rate'), t('plan'), t('pct_plan'), t('delta_hrs')], ratesRows('ob'))}</div></div>` }),
+    hc: sh => { const c = DATA.roster ? attCounts(attModel(sh).list) : {}, hp = hcPlan(sh), wp = wpFor(sh);
+      const secs = wp ? Object.keys(wp.plan.sections).filter(k => k !== 'HEADCOUNT' && !/\|Total/.test(k)).map(k => { const s = wp.plan.sections[k], i = wpSecInfo(wp, k); return tr([`<span class="tag ${s.dir || 'mut'}">${esc(s.node)}</span> ${esc(s.name)}`, fmt(i.hc), fmt(i.avail), fmt(i.hrs), fmt(i.rate, 1)]); }) : [];
+      return { title: '🧮 ' + t('hc_vs'), html: tbl([t('dept'), t('wp_planned'), t('clocked_in'), 'Δ'], [['ib', hp.ib, c.ib], ['ob', hp.ob, c.ob]].map(([d, pl, a]) => tr([dTag(d), fmt(pl), fmt(a), pl != null && a != null ? `<b class="${a >= pl ? 'c-g' : 'c-r'}">${fmtD(a - pl)}</b>` : '—']))) +
+        (secs.length ? `<div class="ttl">📅 ${esc(wp.plan.week)} · ${t('wp_this_shift')}</div>` + tbl([t('wp_section'), t('wp_needed_hc'), t('wp_avail_hc'), t('wp_hours'), t('wp_plan_rate')], secs) : `<div class="hint">${t('wp_none')}</div>`) };
+    },
+    wk_ib: sh => ({ title: '🗓️ ' + t('week_trend') + ' · ' + t('ib'), html: `<div class="chips">${flowsDir('ib').map(x => `<button data-act="flowIB" data-v="${x.id}" class="sm ${UI.flowIB === x.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` + big(() => weekTrend('ib', sh)) + tbl([t('shift'), t('target'), t('actual'), '%'], weekRows('ib', sh)) }),
+    wk_ob: sh => ({ title: '🗓️ ' + t('week_trend') + ' · ' + t('ob'), html: `<div class="chips">${flowsDir('ob').map(x => `<button data-act="flowOB" data-v="${x.id}" class="sm ${UI.flowOB === x.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` + big(() => weekTrend('ob', sh)) + tbl([t('shift'), t('target'), t('actual'), '%'], weekRows('ob', sh)) }),
+  };
+  function renderPop(sh) {
+    const el = root && root.querySelector('.tcc-modal'); if (!el) return; const _mk = 1;
+    if (!STATE.pop || !POP[STATE.pop]) { el.classList.remove('show'); el.innerHTML = ''; return; }
+    let r; try { r = POP[STATE.pop](sh); } catch (e) { r = { title: 'Error', html: `<div class="err">${esc(e.message)}</div>` }; }
+    const st = el.querySelector('.mbody') ? el.querySelector('.mbody').scrollTop : 0;
+    r.html = markAdv(r.html);
+    el.innerHTML = `<div class="mbox${r.narrow ? ' narrow' : ''}"><div class="mhead"><b>${r.title}</b><span class="tag mut">${esc(shiftLabel(sh))} · ${t('updated')} ${STATE.last ? hm(new Date(STATE.last)) : '—'}</span><span style="flex:1"></span><button data-act="popClose">✕</button></div><div class="mbody">${r.html}</div></div>`;
+    el.classList.add('show'); const mb = el.querySelector('.mbody'); if (mb) mb.scrollTop = st;
+  }
+
+  RENDER.flow = function (sh) {
+    const pp = DATA.ppr[CFG.site] || null, h = headline(sh), att = DATA.roster ? attCounts(attModel(sh).list) : null, hp = hcPlan(sh);
+    const tp = pp && pp.prod && pp.prod.THROUGHPUT ? pp.prod.THROUGHPUT.pct : null;
+    const chipsFlow = (d, cur) => flowsDir(d).map(f => `<button data-act="${d === 'ib' ? 'flowIB' : 'flowOB'}" data-v="${f.id}" class="sm ${cur === f.id ? 'on' : ''}">${esc(f.label)} <span class="mut">${f.wh}</span></button>`).join('');
+    const fIB = CFG.flows.find(f => f.id === UI.flowIB) || flowsDir('ib')[0], fOB = CFG.flows.find(f => f.id === UI.flowOB) || flowsDir('ob')[0];
+    let o = `<div class="chips">${legend()}<span class="tag mut">⟳ ${t('updated')} ${STATE.last ? hm(new Date(STATE.last)) : '—'} · ${t('refresh_every')}: ${CFG.refreshMin}</span><span class="tag mut">⤢ ${t('click_details')}</span><span style="flex:1"></span><button data-act="tvOpen" class="on">📺 ${t('tv_view')}</button><button data-act="tvWin">🗗 ${t('tv_window')}</button></div>`;
+    o += '<div class="g5">' +
+      popCard('g_ib', 'ib', `<span class="c-ib">🎯 ${t('ib')} %</span>`, gauge(h.ib, 'IB Total', 'ib')) +
+      popCard('g_ob', 'ob', `<span class="c-ob">🎯 ${t('ob')} %</span>`, gauge(h.ob, 'DA', 'ob')) +
+      popCard('g_tp', '', `⚡ ${t('throughput')}`, gauge(tp, t('throughput'))) +
+      popCard('d_att', '', `👥 ${t('att_mix')}`, att ? donut({ seg: [{ l: t('ib'), v: att.ib, c: C_IB }, { l: t('ob'), v: att.ob, c: C_OB }, { l: t('other'), v: att.other, c: '#8e8e93' }], sub: t('clocked_in') }) : loadingOr(false, '')) +
+      popCard('d_status', '', `🚦 ${t('status_mix')}`, att ? donut({ seg: [{ l: t('on_floor'), v: att.in, c: C_G }, { l: t('on_break'), v: att.out, c: C_Y }, { l: t('left'), v: att.left, c: '#8e8e93' }, { l: t('no_checkin'), v: att.none, c: C_R }], center: att.in, sub: t('on_floor') }) : loadingOr(false, '')) +
+      '</div><div class="g2">';
+    o += popCard('cum_ib', 'ib', `<span class="c-ib">📥 ${t('cum_title')} · ${t('ib')}</span>`, `<div class="chips">${chipsFlow('ib', fIB && fIB.id)}</div>${flowChart(fIB, sh)}`);
+    o += popCard('cum_ob', 'ob', `<span class="c-ob">📤 ${t('cum_title')} · ${t('ob')}</span>`, `<div class="chips">${chipsFlow('ob', fOB && fOB.id)}</div>${flowChart(fOB, sh)}`);
+    o += popCard('hr_pct', '', `📈 ${t('hourly_pct')} · ${CFG.site}`, (DATA.hr[CFG.site] || []).length ? hourlyPctChart(sh) : loadingOr(false, ''));
+    const names = trackedNames(CFG.site), pn = names.includes(UI.flowProc) ? UI.flowProc : names[0];
+    o += popCard('hr_rate', '', `📊 ${t('hourly_rate')}`, `<div class="chips"><select data-inp="flowProc">${names.map(n => `<option value="${esc(n)}"${n === pn ? ' selected' : ''}>${esc(dn(n))}</option>`).join('')}</select>${procLinkWin(CFG.site, pn, sh.start, new Date(Math.min(Date.now(), +sh.end)), t('verify_fclm'))}</div>${hourlyRateChart(sh, pn)}`);
+    const rows = []; if (pp) ['ib', 'ob'].forEach(d => ((CFG.rates[CFG.site] || {})[d] || []).forEach(n => { const it = findItem(pp.items, n); if (it && it.plan > 0 && it.pct != null) rows.push({ l: dn(it.name), v: it.pct, dir: d }); }));
+    o += popCard('pct_proc', '', `🏁 ${t('pct_by_process')} · ${CFG.site}`, rows.length ? hbarChart({ rows }) : loadingOr(false, ''));
+    const hcb = []; if (att) { if (hp.ib != null) hcb.push({ l: 'IB ' + t('wp_planned'), v: hp.ib, c: C_IB, op: .45 }); hcb.push({ l: 'IB ' + t('actual'), v: att.ib, c: C_IB }); if (hp.ob != null) hcb.push({ l: 'OB ' + t('wp_planned'), v: hp.ob, c: C_OB, op: .45 }); hcb.push({ l: 'OB ' + t('actual'), v: att.ob, c: C_OB }); }
+    o += popCard('hc', '', `🧮 ${t('hc_vs')}`, (hcb.length ? barChart({ bars: hcb, h: 230, minSlots: 4 }) : loadingOr(false, '')) + `<div class="sm mut">${t('wp_hc_note')}</div>`);
+    o += popCard('wk_ib', 'ib', `<span class="c-ib">🗓️ ${t('week_trend')} · ${t('ib')}</span>`, weekTrend('ib', sh));
+    o += popCard('wk_ob', 'ob', `<span class="c-ob">🗓️ ${t('week_trend')} · ${t('ob')}</span>`, weekTrend('ob', sh));
+    return o + '</div>';
+  };
+
+  /* ---------- CPT: who is picking each destination ---------- */
+  function personOf(p) {
+    const rs = (DATA.roster || []).concat(DATA.rosterQ || []), lg = String(p.login || '').toLowerCase(), id = String(p.id || '');
+    return rs.find(e => (lg && String(e.login || '').toLowerCase() === lg) || (id && (e.id === id || e.badge === id)) || (lg && (e.id === p.login || e.badge === p.login))) || null;
+  }
+  function pickerChips(c, dest) {
+    const list = (c.pickList || {})[String(dest).replace(' (R)', '')] || [];
+    if (!list.length) return `<div class="sm mut" style="margin-top:.35em">👷 ${t('no_pickers')}</div>`;
+    return `<div class="pk">${list.map(p => { const r = personOf(p), nm = r ? fmtName(r.name) : (p.name || p.login || p.id || '?'), id = r ? r.id : (/^\d{6,}$/.test(p.id) ? p.id : '');
+      return `<span class="pkc" title="${esc((p.zone ? p.zone + ' · ' : '') + p.pp)}">${avatar(id, nm, 'sm')}<span><b>${esc(nm)}</b><br><span class="mut">${esc((r && r.login) || p.login || p.id || '')}</span></span></span>`; }).join('')}</div>`;
+  }
+  const cptBase = RENDER.cpt;
+  RENDER.cpt = function (sh) {
+    let h = cptBase(sh); const c = DATA.cpt; if (!c || !CFG.cpt.on) return h;
+    const now = Date.now(), lim = now + CFG.cpt.windowH * 36e5, win = c.entries.filter(e => e.cpt > now && e.cpt <= lim);
+    // put the picker list inside each CPT card (cards are rendered in the same order as win)
+    let k = 0; h = h.replace(/(<div class="sm mut">[^<]*?👷 \d+<\/div>)<\/div>/g, (m0, inner) => { const e = win[k++]; return inner + (e ? pickerChips(c, e.dest) : '') + '</div>'; });
+    const dests = Object.keys(c.pickList || {}).sort(), named = dests.some(d => c.pickList[d].some(p => p.login || p.name || p.id));
+    let pk = `<div class="ttl" style="margin-top:.9em">👷 ${t('pickers_by_dest')} <span class="tag mut">${fmt(c.pickTotal)} ${t('pickers').toLowerCase()}</span><a class="vlink" href="https://picking-console.na.picking.aft.a2z.com/fc/QYY7/pick-workforce" target="_blank" rel="noopener">Pick Console <span class="ext">↗</span></a></div>`;
+    pk += dests.length ? `<div class="pgrid">${dests.map(d => `<div class="card ob"><h3><span>🏭 ${esc(d)}</span><span class="pill p-na" style="min-width:auto">${c.pickList[d].length}</span></h3>${pickerChips(c, d)}</div>`).join('')}</div>` : `<div class="hint">${t('no_pickers')}</div>`;
+    if (dests.length && !named && c.pickKeys) pk += `<div class="hint">Picking Console fields: ${esc(c.pickKeys)}</div>`;
+    return h.includes('<!--PICKERS-->') ? h.replace('<!--PICKERS-->', pk) : h + pk;
+  };
+
+  /* ---------- Attendance: expected vs clocked, tenure, by shift start ---------- */
+  const attBase = RENDER.att;
+  RENDER.att = function (sh) {
+    let h = attBase(sh); if (!DATA.roster) return h;
+    const m = attModel(sh), c = attCounts(m.list), hp = hcPlan(sh), planHC = (hp.ib != null || hp.ob != null) ? (hp.ib || 0) + (hp.ob || 0) : null;
+    const K = (st, label, v, sub, cls, extra) => `<div class="card kpi click ${extra || ''} ${UI.attStatus === st ? 'sel' : ''}" data-act="attStatus" data-v="${st}"><div class="l">${label}</div><div class="v ${cls || ''}">${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+    const pc = (a, b) => b ? ' · ' + Math.round(a / b * 100) + '%' : '';
+    const top = '<div class="g8">' +
+      K('expected', '📋 ' + t('expected_site'), c.roster, `${t('roster')}${planHC != null ? ' · ' + t('wp_planned') + ' ' + fmt(planHC) : ''}<br><b class="c-ib">IB</b> <span>${c.ibR}${hp.ib != null ? '/' + fmt(hp.ib) : ''}</span> · <b class="c-ob">OB</b> <span>${c.obR}${hp.ob != null ? '/' + fmt(hp.ob) : ''}</span>`) +
+      K('clocked', '✅ ' + t('clocked_in'), c.clocked, `${t('of')} ${c.roster}${pc(c.clocked, c.roster)}<br><b class="c-ib">IB</b> <span>${c.ib}</span> · <b class="c-ob">OB</b> <span>${c.ob}</span> · ${t('other')} ${c.other}`, 'c-g') +
+      K('in', '🟢 ' + t('on_floor'), c.in, `${t('on_break')} ${c.out} · ${t('left')} ${c.left}`, 'c-g') +
+      K('none', '🔴 ' + t('no_checkin'), c.none, `${t('of')} ${c.roster}${pc(c.none, c.roster)}`, 'c-r') +
+      K('late', '⏰ ' + t('late'), c.late, '> ' + CFG.roster.lateTol + ' min', 'c-o') +
+      K('t1', '🌱 ' + t('ten_w1'), c.t1, t('ten_w1_s'), 'c-y') +
+      K('t2', '🌿 ' + t('ten_w2'), c.t2, t('ten_w2_s'), 'c-y') +
+      K('t3', '🌳 ' + t('ten_w3'), c.t3, t('ten_w3_s')) + '</div>';
+    // by shift start time
+    const g = {}; m.list.forEach(x => { const k = shStart(x); const r = g[k] || (g[k] = { exp: 0, ck: 0, inn: 0, none: 0, late: 0, ib: 0, ob: 0 }); if (!x.other) r.exp++; if (x.firstIn || x.st === 'in') { r.ck++; if (x.dept === 'ib') r.ib++; if (x.dept === 'ob') r.ob++; } if (x.st === 'in') r.inn++; if (x.st === 'none' && !x.other) r.none++; if (x.isLate) r.late++; });
+    const keys = Object.keys(g).sort();
+    const bys = `<div class="card" style="margin-top:.6em"><h3>🕐 ${t('by_start')}</h3><div class="sstart">${['all'].concat(keys).map(k => { const r = k === 'all' ? null : g[k];
+      const asE = attStartEff(sh, m.list); return `<div class="ss ${asE === k ? 'sel' : ''}" data-act="attStart" data-v="${esc(k)}"><b>${k === 'all' ? t('all') : esc(k)}</b>${r ? `<div class="sm">${t('expected')} <b>${r.exp}</b> · ${t('clocked_in')} <b class="c-g">${r.ck}</b></div><div class="sm"><b class="c-ib">IB</b> <span>${r.ib}</span> · <b class="c-ob">OB</b> <span>${r.ob}</span> · ${t('on_floor')} ${r.inn}</div><div class="sm"><span class="c-r">${t('no_checkin')} ${r.none}</span> · <span class="c-o">${t('late')} ${r.late}</span></div>` : `<div class="sm">${c.roster} ${t('expected').toLowerCase()} · ${c.clocked} ${t('clocked_in').toLowerCase()}</div>`}</div>`; }).join('')}</div></div>`;
+    // replace the first KPI row with the new summary
+    const a = h.indexOf('<div class="row">'), b = h.indexOf('<div class="chips" style="margin-top:.7em">');
+    if (a >= 0 && b > a) h = h.slice(0, a) + top + bys + h.slice(b);
+    return h;
+  };
+
+  /* ---------- Daily plan: filled from the weekly plan ---------- */
+  const planBase = RENDER.plan;
+  RENDER.plan = function (sh) {
+    let h = planBase(sh);
+    const wp = wpFor(sh);
+    h = h.replace(/(<div class="hint">)/, `<div class="chips">${wp ? `<span class="pill p-g" style="min-width:auto">📅 ${esc(wp.plan.week)} · ${t('wp_filled')}</span>` : `<button data-act="tab" data-v="week">📅 ${t('wp_upload')}</button>`}<button data-act="planReset">↺ ${t('reset_plan')}</button></div>$1`);
+    return h;
+  };
+
+  /* ---------- Links as a tile grid with icons ---------- */
+  const LINK_ICON = [[/rollup/i, '📊'], [/roster/i, '👥'], [/ppa|attendance/i, '🕒'], [/time on task/i, '⏱️'], [/transfer/i, '🔀'], [/time card/i, '🗓️'], [/engage/i, '💬'], [/kiosk/i, '📱'], [/zonera/i, '🧭'],
+    [/tantei|troubleshoot/i, '🔧'], [/research/i, '🔍'], [/asin/i, '🧾'], [/stks|printer/i, '🖨️'], [/loads|idx/i, '🚚'], [/yard/i, '🅿️'], [/ib dock/i, '🛬'], [/unload|ssp/i, '📦'], [/ob monitor|rxd/i, '📺'],
+    [/flow/i, '🌊'], [/inbound hub/i, '📥'], [/rodeo/i, '🐂'], [/eligib/i, '👤'], [/pick console/i, '🎯'], [/consolidation/i, '🧩'], [/routing dash/i, '🗺️'], [/routing/i, '🛣️'], [/sort/i, '🔃'], [/palletiz/i, '🧱'], [/dock/i, '🚛'], [/problem/i, '🛠️'], [/lead|support/i, '🧑‍💼'], [/rwc/i, '🧺'], [/receive/i, '📥']];
+  const GROUP_COLOR = { 'FCLM': '#2d6cdf', 'A to Z': '#ff9900', 'Labor & floor tools': '#9b59b6', 'Dock & Yard': '#16a085', 'QYY7 Pick': '#7b2d8b', 'Avery': '#e67e22', 'Function Rollup TLC1': '#0073bb', 'Function Rollup QYY7': '#7b2d8b' };
+  const iconFor = n => { const m = LINK_ICON.find(([rx]) => rx.test(n)); return m ? m[1] : '🔗'; };
+  RENDER.links = function (sh) {
+    const st = u => { const s = LINKSTAT[u]; if (!s) return ''; const c = s.s === 'ok' ? 'var(--g)' : s.s === 'login' ? 'var(--y)' : s.s === 'checking' ? '#777' : 'var(--r)'; const l = s.s === 'ok' ? t('reachable') : s.s === 'login' ? t('needs_login') : s.s === 'checking' ? t('checking') : t('failed'); return `<span class="dot ldot" style="background:${c}" title="${esc(l + ' ' + (s.code || ''))}"></span>`; };
+    const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+    return `<div class="chips"><button data-act="checkLinks">🩺 ${t('check_links')}</button><span class="hint" style="margin:0">${t('link_note')}</span>
+      <span class="tag mut"><span class="dot" style="background:var(--g)"></span>${t('reachable')} <span class="dot" style="background:var(--y);margin-left:.5em"></span>${t('needs_login')} <span class="dot" style="background:var(--r);margin-left:.5em"></span>${t('failed')}</span></div>` +
+      getLinks(sh).map(g => `<div class="ttl" style="margin-top:.6em"><span class="dot" style="background:${GROUP_COLOR[g.g] || '#888'}"></span>${esc(g.g)}</div><div class="lgrid">` +
+        g.items.map(([n, u]) => `<a class="ltile" href="${esc(u)}" target="_blank" rel="noopener" style="--lc:${GROUP_COLOR[g.g] || '#888'}">${st(u)}<span class="lic">${iconFor(n)}</span><span class="lnm">${esc(n)}</span><span class="lhost">${esc(host(u))}</span></a>`).join('') + '</div>').join('');
+  };
+
+
+  /* =====================================================================
+   * 13e. v1.4 — RATES SCREENSHOT VIEW (fits the screen) + RATES IMAGE, TV VIEW, LINKS MENU
+   * ===================================================================== */
+  // ---- shrink (or grow, for TV) content so it fits its box with no scrolling ----
+  function fitAll(scope) {
+    if (!scope) return;
+    scope.querySelectorAll('.fitout').forEach(o => {
+      const inner = o.firstElementChild; if (!inner) return;
+      if (body && o.closest('.tcc-body')) {
+        const top = o.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop, pb = parseFloat(getComputedStyle(body).paddingBottom) || 0;
+        o.style.height = Math.max(220, body.clientHeight - top - pb - 2) + 'px';
+      }
+      const Wd = o.clientWidth, Ht = o.clientHeight; if (!Wd || !Ht) return;
+      const up = o.getAttribute('data-fit') === 'up' ? 1.8 : 1;
+      const set = s => { inner.style.width = (Wd / s) + 'px'; inner.style.transform = 'scale(' + s + ')'; return inner.offsetHeight; };
+      let s = 1;
+      for (let i = 0; i < 6; i++) { const h = set(s), ns = Math.min(up, Ht / h); if (Math.abs(ns - s) < 0.005) break; s = ns; }
+      let h = set(s); if (h * s > Ht + 1) { s = Ht / h; h = set(s); }
+      if (s < 0.38) { s = 0.38; h = set(s); o.style.height = Math.ceil(h * s) + 'px'; }
+    });
+  }
+
+  // ---- rates model (same rows as the Rates tab) ----
+  function ratesModel() {
+    return CFG.nodes.map(wh => {
+      const pp = DATA.ppr[wh]; if (!pp) return { wh, none: true };
+      const sec = d => (UI.ratesAll ? Object.values(pp.items).filter(i => i.dir === d).map(i => i.name) : ((CFG.rates[wh] || {})[d] || [])).map(n => {
+        const it = findItem(pp.items, n); if (!it) return null; const np = NO_PLAN_PROCESSES.includes(it.name);
+        return { name: dn(it.name), raw: it.name, vol: it.vol, rate: it.rate, plan: np ? null : it.plan, pct: np ? null : it.pct, delta: np ? null : it.delta };
+      }).filter(Boolean);
+      return { wh, ib: sec('ib'), ob: sec('ob'), ibT: findItem(pp.items, 'IB Total'), da: pp.prod && pp.prod.DA, tp: pp.prod && pp.prod.THROUGHPUT };
+    });
+  }
+  function ratesSnapHTML(sh) {
+    const M = ratesModel(), nowE = new Date(Math.min(Date.now(), +sh.end));
+    const k = (l, v, d) => `<span class="snk ${d ? 'c-' + d : ''}">${l} ${pctPill(v)}</span>`;
+    let o = `<div class="snap"><div class="snaph"><b>📈 ${esc(CFG.nodes.join(' / '))} · ${t('tab_rates')}</b><span class="tag mut">${esc(shiftLabel(sh))}</span><span class="tag mut">${t('updated')} ${STATE.last ? hm(new Date(STATE.last)) : '—'}</span>${legend()}</div>`;
+    o += '<div class="snapk">' + M.map(m => m.none ? '' : `<div class="snkn"><b>🏭 ${m.wh}</b>${k('IB Total', m.ibT && m.ibT.pct, 'ib')}${k(t('ob') + ' (DA)', m.da && m.da.pct, 'ob')}${k(t('throughput'), m.tp && m.tp.pct)}</div>`).join('') + '</div><div class="snapg">';
+    M.forEach(m => {
+      if (m.none) { o += `<div class="card"><h3>🏭 ${m.wh}</h3>${loadingOr(false, '')}</div>`; return; }
+      ['ib', 'ob'].forEach(d => {
+        o += `<div class="card ${d}"><h3><span class="c-${d}">${d === 'ib' ? '📥' : '📤'} ${m.wh} · ${t(d)}</span></h3><table class="st"><thead><tr><th>${t('process')}</th><th class="n">${t('volume')}</th><th class="n">${t('rate')}</th><th class="n">${t('plan')}</th><th class="n">%</th></tr></thead><tbody>` +
+          (m[d].length ? m[d].map(r => `<tr><td>${procLinkWin(m.wh, r.raw, sh.start, nowE, r.name)}</td><td class="n">${fmt(r.vol)}</td><td class="n">${fmt(r.rate, 1)}</td><td class="n">${r.plan ? fmt(r.plan, 1) : '<span class="mut">—</span>'}</td><td class="n">${r.plan ? pctPill(r.pct) : '<span class="pill p-na">—</span>'}</td></tr>`).join('')
+            : `<tr><td colspan="5" class="mut">${t('no_data')}</td></tr>`) + '</tbody></table></div>';
+      });
+    });
+    return o + `</div><div class="by" style="text-align:right;margin-top:.35em">${t('created_by')} ${AUTHOR}</div></div>`;
+  }
+  // ---- rates as a PNG image (for the EOS report) ----
+  function ratesPNG(sh) {
+    const M = ratesModel().filter(m => !m.none), S = 2, Wd = 1600, pad = 24, colW = (Wd - pad * 3) / 2, rowH = 30, headH = 36;
+    const nRows = m => Math.max(m.ib.length, m.ob.length, 1);
+    let Ht = 96; M.forEach(m => { Ht += 46 + headH + nRows(m) * rowH + 10 + 18; }); Ht += 34;
+    const cv = document.createElement('canvas'); cv.width = Wd * S; cv.height = Ht * S;
+    const c = cv.getContext('2d'); c.scale(S, S);
+    const F = '"Segoe UI", Roboto, Arial, sans-serif';
+    const rr = (x, y, w, h, r, fill) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); c.fillStyle = fill; c.fill(); };
+    const tx = (s, x, y, o) => { o = o || {}; c.font = `${o.w || 400} ${o.s || 15}px ${F}`; c.fillStyle = o.c || '#eef1f6'; c.textAlign = o.a || 'left'; c.textBaseline = 'middle'; c.fillText(String(s), x, y); };
+    const tw = (s, sz, w) => { c.font = `${w || 400} ${sz}px ${F}`; return c.measureText(String(s)).width; };
+    const col = p => ({ g: '#32d74b', y: '#ffd60a', r: '#ff453a' }[pctCls(p)] || '#99a2b3');
+    const bg = p => ({ g: 'rgba(50,215,75,.2)', y: 'rgba(255,214,10,.2)', r: 'rgba(255,69,58,.22)' }[pctCls(p)] || 'rgba(255,255,255,.08)');
+    const pill = (p, xr, y) => { const s = fmtPct(p), w = Math.max(72, tw(s, 14, 700) + 20); rr(xr - w, y - 12, w, 24, 12, bg(p)); tx(s, xr - w / 2, y, { w: 700, s: 14, c: col(p), a: 'center' }); return w; };
+    c.fillStyle = '#0e1016'; c.fillRect(0, 0, Wd, Ht);
+    tx(CFG.nodes.join(' / ') + ' · ' + t('tab_rates'), pad, 32, { w: 800, s: 26 });
+    tx(shiftLabel(sh) + '   ·   ' + t('updated') + ' ' + (STATE.last ? hm(new Date(STATE.last)) : '—'), pad, 64, { s: 15, c: '#99a2b3' });
+    let lx = Wd - pad;
+    [[`< ${CFG.yellow}% ${t('below')}`, '#ff453a'], [`${CFG.yellow}–${CFG.green}% ${t('near')}`, '#ffd60a'], [`≥ ${CFG.green}% ${t('on_target')}`, '#32d74b']].forEach(([l, cc]) => {
+      tx(l, lx, 32, { s: 14, c: '#99a2b3', a: 'right' }); lx -= tw(l, 14) + 8; c.beginPath(); c.arc(lx - 6, 32, 6, 0, Math.PI * 2); c.fillStyle = cc; c.fill(); lx -= 28; });
+    tx('IB = Inbound', Wd - pad - 150, 64, { s: 14, c: RAW_IB, w: 700, a: 'right' }); tx('OB = Outbound', Wd - pad, 64, { s: 14, c: RAW_OB, w: 700, a: 'right' });
+    let y = 96;
+    M.forEach(m => {
+      rr(pad, y, Wd - pad * 2, 38, 10, '#161a22'); tx('🏭 ' + m.wh, pad + 14, y + 19, { w: 800, s: 19 });
+      let xr = Wd - pad - 12;
+      [[t('throughput'), m.tp && m.tp.pct], [t('ob') + ' (DA)', m.da && m.da.pct], ['IB Total', m.ibT && m.ibT.pct]].forEach(([l, v]) => { const w = pill(v, xr, y + 19); tx(l, xr - w - 8, y + 19, { s: 14, c: '#99a2b3', a: 'right' }); xr -= w + 8 + tw(l, 14) + 26; });
+      y += 46;
+      const n = nRows(m);
+      ['ib', 'ob'].forEach((d, k) => {
+        const x = pad + k * (colW + pad), ac = d === 'ib' ? RAW_IB : RAW_OB, hgt = headH + n * rowH + 10;
+        rr(x, y, colW, hgt, 10, '#161a22'); c.fillStyle = ac; c.fillRect(x + 10, y, colW - 20, 3);
+        const X = { name: x + 14, vol: x + colW * 0.56, rate: x + colW * 0.69, plan: x + colW * 0.81, pct: x + colW - 12 };
+        tx((d === 'ib' ? '📥 ' : '📤 ') + t(d), X.name, y + 19, { w: 800, s: 15, c: ac });
+        [[t('volume'), X.vol], [t('rate'), X.rate], [t('plan'), X.plan], ['% ' + t('plan'), X.pct]].forEach(([l, xx]) => tx(l.toUpperCase(), xx, y + 19, { w: 600, s: 12, c: '#99a2b3', a: 'right' }));
+        m[d].forEach((r, i) => {
+          const yy = y + headH + i * rowH + rowH / 2;
+          if (i % 2) { c.fillStyle = 'rgba(255,255,255,.035)'; c.fillRect(x + 6, yy - rowH / 2, colW - 12, rowH); }
+          let nm = r.name; const mx = X.vol - X.name - 90; while (tw(nm, 15, 600) > mx && nm.length > 4) nm = nm.slice(0, -1); if (nm !== r.name) nm += '…';
+          tx(nm, X.name, yy, { w: 600, s: 15 }); tx(fmt(r.vol), X.vol, yy, { s: 15, a: 'right' }); tx(fmt(r.rate, 1), X.rate, yy, { s: 15, a: 'right' });
+          tx(r.plan ? fmt(r.plan, 1) : '—', X.plan, yy, { s: 15, a: 'right', c: r.plan ? '#eef1f6' : '#99a2b3' });
+          if (r.plan) pill(r.pct, X.pct, yy); else tx('—', X.pct - 36, yy, { c: '#99a2b3', a: 'center' });
+        });
+        if (!m[d].length) tx(t('no_data'), X.name, y + headH + rowH / 2, { c: '#99a2b3' });
+      });
+      y += headH + n * rowH + 10 + 18;
+    });
+    tx(CFG.nodes.join(' / ') + ' ' + t('title') + ' · ' + t('created_by') + ' ' + AUTHOR, Wd - pad, Ht - 16, { s: 12, c: '#99a2b3', a: 'right' });
+    return cv;
+  }
+
+  const ratesBase = RENDER.rates;
+  RENDER.rates = function (sh) {
+    const v = UI.ratesView || 'fit';
+    const bar = `<div class="chips"><button data-act="ratesView" data-v="fit" class="${v === 'fit' ? 'on' : ''}">📸 ${t('snap_view')}</button><button data-act="ratesView" data-v="detail" class="${v === 'detail' ? 'on' : ''}">☰ ${t('detail_view')}</button>` +
+      `<span class="mut">|</span><button data-act="ratesScroll" class="${UI.ratesScroll ? '' : 'on'}" title="${esc(t('fit_hint'))}">⤢ ${t('fit_screen')}</button>` + (v === 'fit' ? `<span class="mut">|</span><button data-act="ratesAll" class="${UI.ratesAll ? 'on' : ''}">${t('all_processes')}</button><button data-act="ratesPNG">🖼 ${t('dl_png')}</button><button data-act="ratesCopy">📋 ${t('copy_img')}</button><span class="hint" style="margin:0">${t('snap_hint')}</span>` : '') + '</div>';
+    if (v === 'detail') return bar + (UI.ratesScroll ? ratesBase(sh) : `<div class="fitout"><div class="fitin rfit">${ratesBase(sh)}</div></div>`);
+    return bar + srcErr(CFG.nodes.map(wh => 'ppr_' + wh)) + `<div class="fitout"><div class="fitin">${ratesSnapHTML(sh)}</div></div>`;
+  };
+
+  // ---- Weekly Plan tab: sub-menu Plan · Links · Data Sources ----
+  const weekBase = RENDER.week;
+  RENDER.week = function (sh) {
+    const sub = UI.weekSub || 'plan', B = (v, l) => `<button data-act="weekSub" data-v="${v}" class="${sub === v ? 'on' : ''}">${l}</button>`;
+    return `<div class="chips subtabs">${B('plan', '📅 ' + t('wp_title'))}${B('links', '🔗 ' + t('tab_links'))}${B('sources', '🩺 ' + t('tab_sources'))}</div>` +
+      (sub === 'links' ? RENDER.links(sh) : sub === 'sources' ? RENDER.sources(sh) : weekBase(sh));
+  };
+  POP.links = sh => ({ title: '🔗 ' + t('tab_links'), html: RENDER.links(sh) });
+
+  // ---- TV VIEW ----
+  const TV_SLIDES = ['kpi', 'rates', 'flow', 'top', 'att', 'cpt'];
+  const TV_NAMES = { kpi: 'tv_kpi', rates: 'tab_rates', flow: 'tv_flow', top: 'tv_top', att: 'tv_att', cpt: 'tv_cpt' };
+  const TV_ICON = { kpi: '🎯', rates: '📈', flow: '🌊', top: '🏆', att: '👥', cpt: '⏱️' };
+  function tvOrder() { const on = (Array.isArray(CFG.tvSlides) ? CFG.tvSlides : TV_SLIDES).filter((k, i, a) => TV_SLIDES.includes(k) && a.indexOf(k) === i); return { on, off: TV_SLIDES.filter(k => !on.includes(k)) }; }
+  function tvEditor() {
+    const { on, off } = tvOrder();
+    return `<div class="tved">` + on.map((k, i) => `<div class="tvr"><span class="tvn">${i + 1}</span><span class="tvl">${TV_ICON[k]} ${t(TV_NAMES[k])}</span>
+      <button data-act="tvUp" data-v="${k}" ${i === 0 ? 'disabled' : ''}>▲</button><button data-act="tvDown" data-v="${k}" ${i === on.length - 1 ? 'disabled' : ''}>▼</button><button data-act="tvTog" data-v="${k}" class="on">✔ ${t('tv_on')}</button></div>`).join('') +
+      off.map(k => `<div class="tvr off"><span class="tvn">–</span><span class="tvl">${TV_ICON[k]} ${t(TV_NAMES[k])}</span><button data-act="tvTog" data-v="${k}">＋ ${t('tv_add')}</button></div>`).join('') + '</div>';
+  }
+  const tvList = () => { const l = tvOrder().on.filter(k => k !== 'cpt' || (CFG.cpt.on && DATA.cpt)); return l.length ? l : ['kpi']; };
+  function tvSlide(k, sh) {
+    const nowv = Date.now();
+    if (k === 'kpi') {
+      const att = DATA.roster ? attCounts(attModel(sh).list) : null, hp = hcPlan(sh), c = DATA.cpt, nx = c && CFG.cpt.on ? c.entries.filter(e => e.cpt > nowv)[0] : null;
+      const g = CFG.nodes.map(wh => { const pp = DATA.ppr[wh] || {}, ib = findItem(pp.items || {}, 'IB Total'), pr = pp.prod || {};
+        return `<div class="card ib"><h3 class="c-ib">📥 ${wh} · ${t('ib')}</h3>${gauge(ib && ib.pct, 'IB Total', 'ib')}</div><div class="card ob"><h3 class="c-ob">📤 ${wh} · ${t('ob')}</h3>${gauge(pr.DA && pr.DA.pct, 'DA', 'ob')}</div><div class="card"><h3>⚡ ${wh} · ${t('throughput')}</h3>${gauge(pr.THROUGHPUT && pr.THROUGHPUT.pct, t('throughput'))}</div>`; }).join('');
+      return { title: '🎯 ' + t('tv_kpi'), html: `<div class="tvg3">${g}</div><div class="g5" style="margin-top:.7em">` +
+        kpi('✅ ' + t('clocked_in'), att ? att.clocked : '—', (hp.ib != null || hp.ob != null ? t('wp_planned') + ' ' + fmt((hp.ib || 0) + (hp.ob || 0)) + ' · ' : '') + (att ? `<b class="c-ib">IB</b> <span>${att.ib}</span> · <b class="c-ob">OB</b> <span>${att.ob}</span>` : ''), '', 'c-g') +
+        kpi('🟢 ' + t('on_floor'), att ? att.in : '—', '', '', 'c-g') + kpi('🔴 ' + t('no_checkin'), att ? att.none : '—', '', '', 'c-r') + kpi('⏰ ' + t('late'), att ? att.late : '—', '', '', 'c-o') +
+        (nx ? `<div class="card kpi"><div class="l">⏱️ ${t('next_cpt')} · ${esc(nx.dest)}</div><div class="v c-${cdClass((nx.cpt - nowv) / 60000)}" data-cd="${nx.cpt}">${countdown(nx.cpt - nowv)}</div><div class="s">${esc(nx.label)}</div></div>` : kpi('⏱️ ' + t('next_cpt'), '—')) + '</div>' };
+    }
+    if (k === 'rates') return { title: '📈 ' + t('tab_rates'), html: ratesSnapHTML(sh) };
+    if (k === 'flow') {
+      const fIB = CFG.flows.find(f => f.id === UI.flowIB) || flowsDir('ib')[0], fOB = CFG.flows.find(f => f.id === UI.flowOB) || flowsDir('ob')[0], pp = DATA.ppr[CFG.site], rows = [];
+      if (pp) ['ib', 'ob'].forEach(d => ((CFG.rates[CFG.site] || {})[d] || []).forEach(n => { const it = findItem(pp.items, n); if (it && it.plan > 0 && it.pct != null) rows.push({ l: dn(it.name), v: it.pct, dir: d }); }));
+      return { title: '🌊 ' + t('tv_flow'), html: `<div class="g2" style="margin-top:0"><div class="card ib"><h3 class="c-ib">📥 ${t('cum_title')} · ${esc(fIB ? fIB.label : '')}</h3>${flowChart(fIB, sh)}</div><div class="card ob"><h3 class="c-ob">📤 ${t('cum_title')} · ${esc(fOB ? fOB.label : '')}</h3>${flowChart(fOB, sh)}</div>` +
+        `<div class="card"><h3>📈 ${t('hourly_pct')}</h3>${(DATA.hr[CFG.site] || []).length ? hourlyPctChart(sh) : loadingOr(false, '')}</div><div class="card"><h3>🏁 ${t('pct_by_process')}</h3>${rows.length ? hbarChart({ rows }) : loadingOr(false, '')}</div></div>` };
+    }
+    if (k === 'top') {
+      const bi = blockIdx(sh), blk = sh.blocks[bi], ranks = rankTop(CFG.site, bi).filter(p => p.list.length).sort((a, b) => (a.dir === b.dir ? 0 : a.dir === 'ib' ? -1 : 1));
+      return { title: '🏆 ' + t('tv_top') + (blk ? ' · ' + blk.label : ''), html: ranks.length ? `<div class="tvtop">${ranks.map(p => `<div class="card ${p.dir}"><h3><span class="c-${p.dir}">${esc(dn(p.name))}</span><span class="tag mut">${p.metric}</span></h3>` +
+        p.list.slice(0, 3).map((e, i) => `<div class="tp"><span class="medal">${medal(i)}</span><div class="who">${avatar(e.id, e.name)}<div style="min-width:0"><div class="nm">${esc(fmtName(e.name) || e.id)}</div><div class="lg">${esc(loginOf(e.id) || e.id)}</div></div></div><div class="rt"><b>${fmt(e.rate, 1)}</b>${e.pct != null ? ` <span class="pill p-${pctCls(e.pct)} sm">${fmtPct(e.pct)}</span>` : ''}</div></div>`).join('') + '</div>').join('')}</div>` : loadingOr(false, '') };
+    }
+    if (k === 'att') {
+      if (!DATA.roster) return { title: '👥 ' + t('tv_att'), html: loadingOr(false, '') };
+      const c = attCounts(attModel(sh).list);
+      return { title: '👥 ' + t('tv_att'), html: '<div class="g5">' + kpi('📋 ' + t('expected_site'), c.roster, `<b class="c-ib">IB</b> <span>${c.ibR}</span> · <b class="c-ob">OB</b> <span>${c.obR}</span>`) + kpi('✅ ' + t('clocked_in'), c.clocked, `<b class="c-ib">IB</b> <span>${c.ib}</span> · <b class="c-ob">OB</b> <span>${c.ob}</span>`, '', 'c-g') +
+        kpi('🟢 ' + t('on_floor'), c.in, '', '', 'c-g') + kpi('🔴 ' + t('no_checkin'), c.none, '', '', 'c-r') + kpi('⏰ ' + t('late'), c.late, '', '', 'c-o') + '</div><div class="g5" style="margin-top:.7em">' +
+        `<div class="card"><h3>👥 ${t('att_mix')}</h3>${donut({ seg: [{ l: t('ib'), v: c.ib, c: C_IB }, { l: t('ob'), v: c.ob, c: C_OB }, { l: t('other'), v: c.other, c: '#8e8e93' }], sub: t('clocked_in') })}</div>` +
+        `<div class="card"><h3>🚦 ${t('status_mix')}</h3>${donut({ seg: [{ l: t('on_floor'), v: c.in, c: C_G }, { l: t('on_break'), v: c.out, c: C_Y }, { l: t('left'), v: c.left, c: '#8e8e93' }, { l: t('no_checkin'), v: c.none, c: C_R }], center: c.in, sub: t('on_floor') })}</div>` +
+        kpi('🌱 ' + t('ten_w1'), c.t1, t('ten_w1_s'), '', 'c-y') + kpi('🌿 ' + t('ten_w2'), c.t2, t('ten_w2_s'), '', 'c-y') + kpi('🌳 ' + t('ten_w3'), c.t3, t('ten_w3_s')) + '</div>' };
+    }
+    const c = DATA.cpt, lim = nowv + CFG.cpt.windowH * 36e5, win = c ? c.entries.filter(e => e.cpt > nowv && e.cpt <= lim).slice(0, 8) : [];
+    return { title: '⏱️ ' + t('tv_cpt'), html: win.length ? `<div class="tvtop">${win.map(e => { const kk = e.dest + '_' + e.cpt, pk = c.picked[kk] || 0, pl = c.palletized[kk] || 0, ld = c.loaded[kk] || 0, tot = e.units + pk + pl + ld, cls = cdClass((e.cpt - nowv) / 60000);
+      return `<div class="card cpt ${cls}"><h3>🏭 ${esc(e.dest)}${e.reactive ? ` <span class="tag" style="background:rgba(255,69,58,.2);color:var(--r)">${t('reactive')}</span>` : ''}</h3><div class="mut">CPT ${esc(e.label)}</div><div class="cd c-${cls}" data-cd="${e.cpt}">${countdown(e.cpt - nowv)}</div>
+        <div>⏳ ${fmt(e.units)} · ${tot > 0 ? Math.round((pk + pl + ld) / tot * 100) : 0}% · 👷 ${c.pickers[e.dest.replace(' (R)', '')] || 0}</div></div>`; }).join('')}</div>` : `<div class="hint">${t('no_cpt')}</div>` };
+  }
+  function renderTV() {
+    const el = root && root.querySelector('.tcc-tv'); if (!el) return;
+    if (!STATE.tv) { el.classList.remove('show'); el.innerHTML = ''; return; }
+    const sh = curShift(), list = tvList(); STATE.tvI = ((STATE.tvI || 0) % list.length + list.length) % list.length;
+    let s; try { s = tvSlide(list[STATE.tvI], sh); } catch (e) { s = { title: 'Error', html: `<div class="err">${esc(e.message)}</div>` }; }
+    el.style.fontSize = clamp(Math.round((root.clientWidth || 1200) / 78), 12, 34) + 'px';
+    el.innerHTML = `<div class="tvh"><b>${esc(CFG.nodes.join(' / '))}</b><span class="tvt">${s.title}</span><span class="tag mut">${esc(shiftLabel(sh))}</span><span class="tvclock" data-clock="1">${hms(new Date())}</span><span style="flex:1"></span>
+      <span class="tvdots">${list.map((x, i) => `<i class="${i === STATE.tvI ? 'on' : ''}" data-act="tvGo" data-v="${i}" title="${x}"></i>`).join('')}</span>
+      <button data-act="tvPrev">◀</button><button data-act="tvPause">${STATE.tvPause ? '▶' : '⏸'}</button><button data-act="tvNext">▶</button><button data-act="tvCfg" class="${STATE.tvCfg ? 'on' : ''}">⚙ ${t('tv_screens')}</button><button data-act="tvFull" title="Full screen">⛶</button><button data-act="tvExit">✕</button></div>
+      ${STATE.tvCfg ? `<div class="tvb" style="overflow:auto"><div class="card" style="max-width:42em;margin:0 auto"><h3>⚙ ${t('tv_screens')}</h3><div class="hint">${t('tv_order_hint')}</div>${tvEditor()}<div class="chips" style="margin-top:.7em"><button data-act="tvCfg" class="on">✔ ${t('done')}</button></div></div></div>` : `<div class="tvb fitout" data-fit="up"><div class="fitin">${s.html}</div></div>`}<div class="tvf">⟳ ${t('updated')} ${STATE.last ? hm(new Date(STATE.last)) : '—'} · ${CFG.tvSec}s / slide · ${t('created_by')} ${AUTHOR}</div>`;
+    el.classList.add('show'); fitAll(el);
+  }
+
+
+  /* =====================================================================
+   * 13f. v1.5 — ONE-CLICK EOS REPORT (Slack text, Mexican Spanish, numbers filled in automatically)
+   * ===================================================================== */
+  const EOS_WIP = ['Jaulas para estiba', 'Jaulas Pick', 'Pallets Sort', 'Pallets en estaciones de recibo', 'Tarimas etiquetadas para CtC', 'Jaulas para dock'];
+  const EOS_DEF = () => ({ aa: '', ls: '', pa: '', ps: '', tin: '', tout: '', late: '', dest: '', wip: {}, wipx: '', ib: '', ob: '', dock: '', bridge: '', ibBridge: '', obBridge: '', q_empty: '', q_full: '', q_pend: '',
+    inc: { mgr: true, rates: true, plan: true, stg: true, cpt: true, top: false, img: true } });
+  function getEosR(sh) { const d = EOS_DEF(), s = store.get('eosr_' + sh.key, {}) || {}; const r = Object.assign(d, s, { wip: Object.assign({}, s.wip || {}), inc: Object.assign(d.inc, s.inc || {}) }); if (r.bridge && !r.obBridge) { r.obBridge = r.bridge; r.bridge = ''; } return r; }
+  const setEosR = (sh, v) => store.set('eosr_' + sh.key, v);
+  const dmy = d => pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+  const nlines = s => String(s == null ? '' : s).split(/\r?\n/).map(x => x.replace(/\s+$/, '')).filter(x => x.trim());
+  const bullets = s => nlines(s).map(x => '• ' + x.trim().replace(/^[-*•·]+\s*/, ''));
+  const blank = v => v == null || String(v).trim() === '';
+  const pickV = (man, auto) => !blank(man) ? String(man).trim() : (auto == null ? '' : String(auto));
+  const dv = v => blank(v) ? '—' : v;
+  function eosAuto(sh) {
+    const a = { aa: null, ib: null, ob: null, other: null, pa: null, ps: null, hc: hcPlan(sh) };
+    if (DATA.roster) {
+      const m = attModel(sh), c = attCounts(m.list); a.aa = c.clocked; a.ib = c.ib; a.ob = c.ob; a.other = c.other;
+      const ck = m.list.filter(x => x.firstIn || x.st === 'in'), has = (x, rx, jrx) => (x.proc && rx.test(x.proc.name)) || jrx.test(x.e.job || '');
+      a.pa = ck.filter(x => has(x, /lead\s*\/?\s*pa|\bPA\b/i, /process assistant|\bPA\b/i)).length;
+      a.ps = ck.filter(x => has(x, /problem solve/i, /problem solv/i)).length;
+    }
+    const T = (DATA.ppr.TLC1 || {}).items || {}, rec = findItem(T, 'Receive - Total'), stow = CFG.flows.find(f => f.id === 'stow');
+    a.recv = rec ? rec.vol : null; a.sort = findItem(T, 'Manual Sort -Total');
+    a.stow = stow ? flowActual(stow).vol : null; a.stowUnit = stow && stow.unit === 'cases' ? 'CAJAS' : 'UNIDADES';
+    if (DATA.cpt) { const now = Date.now(), lim = now + CFG.cpt.windowH * 36e5; a.pickPend = DATA.cpt.entries.filter(e => e.cpt > now && e.cpt <= lim).reduce((s, e) => s + e.units, 0); }
+    return a;
+  }
+  // "UTLC1->GDL1 | 115FWV91J | 12"  ·  "DD128 QYY7-TLC1/MEX6 VRID:113HGF4Q1 14"  ·  "TLC1 MEX2 116FQGBRC 20"
+  function parseOut(s) {
+    return nlines(s).map(l => {
+      let route = '', vrid = '', pal = '';
+      const vm = /VRID\s*[:#]?\s*([A-Z0-9]{6,14})/i.exec(l);
+      if (l.indexOf('|') >= 0) { const p = l.split('|').map(x => x.trim()); route = p[0] || ''; vrid = p[1] || ''; pal = p[2] || ''; }
+      else if (vm) { route = l.slice(0, vm.index).trim(); vrid = vm[1]; pal = l.slice(vm.index + vm[0].length).trim(); }
+      else { const m = /^(.*?)\s+([A-Z0-9]{8,14})(?:\s+(\d+))?\s*$/i.exec(l.trim()); if (m) { route = m[1]; vrid = m[2]; pal = m[3] || ''; } else route = l.trim(); }
+      route = route.replace(/^DD\d+\s+/i, '').replace(/^U(?=TLC1|QYY7)/i, '').replace(/^([A-Z]{3}\d)\s+([A-Z]{3}\d)$/i, '$1 → $2').replace(/^((?:TLC1|QYY7)(?:-(?:TLC1|QYY7))?)\s*\/\s*([A-Z]{3}\d)$/i, '$1 → $2').replace(/\s*(-+>|→|>)\s*/g, ' → ').replace(/\s*\/\s*/g, '/').trim();
+      const pm = /(\d+)/.exec(pal || ''); return { route, vrid: vrid.replace(/^VRID\s*[:#]?\s*/i, ''), pal: pm ? +pm[1] : null, raw: l };
+    });
+  }
+
+  /* =====================================================================
+   * 13g. v1.6 — EOS: notes at the bottom, truck auto-fill, images, Send to Slack, writing helper
+   * ===================================================================== */
+  // ---------- writing helper (runs in the browser, nothing is sent outside) ----------
+  const ES_FIX = { dia: 'día', dias: 'días', camion: 'camión', tambien: 'también', continuacion: 'continuación', atencion: 'atención', informacion: 'información', operacion: 'operación',
+    revision: 'revisión', ubicacion: 'ubicación', estacion: 'estación', recepcion: 'recepción', encunetran: 'encuentran', encuntran: 'encuentran', despues: 'después', aqui: 'aquí', ahi: 'ahí',
+    asi: 'así', numero: 'número', ultimo: 'último', ultima: 'última', transito: 'tránsito', area: 'área', areas: 'áreas', linea: 'línea', lineas: 'líneas', rapido: 'rápido', minimo: 'mínimo',
+    maximo: 'máximo', critico: 'crítico', critica: 'crítica', logistica: 'logística', mercancia: 'mercancía', segun: 'según', todavia: 'todavía', porfavor: 'por favor', xfa: 'favor de',
+    xfavor: 'favor de', xq: 'porque', pq: 'porque', tmb: 'también', tb: 'también', seguimeinto: 'seguimiento', seguimento: 'seguimiento', continuida: 'continuidad', priorida: 'prioridad',
+    dañado: 'dañado', danados: 'dañados', danado: 'dañado', ano: 'año', manana: 'mañana', proximo: 'próximo', proxima: 'próxima', vehiculo: 'vehículo', categoria: 'categoría',
+    capacitacion: 'capacitación', platica: 'plática', valoracion: 'valoración', sobreocupacion: 'sobreocupación', pateamos: 'pateamos', tambein: 'también', pallests: 'pallets', palets: 'pallets',
+    push: 'empuje', pushear: 'empujar', pusheamos: 'empujamos', q: 'que', k: 'que', xk: 'porque' };
+  const UP_TERMS = /(?<![\p{L}\d])(tlc1|qyy7|mex\d|gdl\d|mty\d|bjx\d|hmo\d|mid\d|tij\d|vxk\d|cpt|vrid|aa|hc|ib|ob|nvf|fba|tsi|tso|wip|ctc|rc|fifo|ps|icqa|uph|jph|tph|cplh|ls|ot|vto|vet)(?![\p{L}\d])/giu;
+  const EN_W = new Set('the and we is are was were please need needs with for to of on at have has had will still more less from because due all our they there this that it done completed was were by be been not no yes today tomorrow next shift trucks truck loaded unloaded pending issue issues team should could would can cannot did does working worked help'.split(' '));
+  const ES_W = new Set('de la el que se en los las por con para una un del al favor es son quedan hay se pendiente turno siguiente camiones jaulas fue fueron tenemos tuvimos queda'.split(' '));
+  const keepCase = (src, rep) => src[0] === src[0].toUpperCase() && src[0] !== src[0].toLowerCase() ? rep[0].toUpperCase() + rep.slice(1) : rep;
+  function polishLine(l0) {
+    const ch = []; let l = String(l0);
+    const em = l.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, ''); if (em !== l) { ch.push(t('pl_emoji')); l = em; }
+    l = l.replace(/^\s*[-*•·>]+\s*/, '').replace(/\s+/g, ' ').trim();
+    if (!l) return { out: '', ch, en: false };
+    l = l.replace(/(?<![\p{L}\d])([\p{L}]+)(?![\p{L}\d])/gu, w => { const k = w.toLowerCase(), f = ES_FIX[k]; if (f && f !== k) { ch.push(w + ' → ' + f); return keepCase(w, f); } return w; });
+    l = l.replace(/(?<![\p{L}])(en|de|del|la) ti(?![\p{L}])/giu, (m0, p1) => p1 + ' TI');
+    l = l.replace(UP_TERMS, w => { const u = w.toUpperCase(); if (u !== w) ch.push(w + ' → ' + u); return u; });
+    const l2 = l.replace(/\s+([,.;:!?])/g, '$1').replace(/([,;])(?=\S)/g, '$1 ').replace(/([!?.]){2,}/g, '$1'); if (l2 !== l) { ch.push(t('pl_punct')); l = l2; }
+    if (/^[a-záéíóúñ]/.test(l)) { l = l[0].toUpperCase() + l.slice(1); ch.push(t('pl_cap')); }
+    if (!/[.:!?)]$/.test(l)) { l += '.'; ch.push(t('pl_period')); }
+    return { out: l, ch, en: isEnglish(l) };
+  }
+  function polishText(txt) {
+    const lines = nlines(txt), res = lines.map(polishLine), changes = [], english = [];
+    res.forEach((r, i) => { r.ch.forEach(c => changes.push(t('pl_line') + ' ' + (i + 1) + ': ' + c)); if (r.en) english.push(i + 1); });
+    return { text: res.map(r => r.out).filter(Boolean).join('\n'), changes, english, same: res.map(r => r.out).join('\n') === lines.map(x => x.trim()).join('\n') };
+  }
+  const NOTE_FIELDS = ['ib', 'ibBridge', 'ob', 'dock', 'obBridge'];
+  const noteLabel = id => ({ ib: t('eos_notes_ib'), ibBridge: 'Bridge Inbound', ob: t('eos_notes_ob'), dock: 'Dock TLC1', obBridge: 'Bridge Outbound' }[id] || id);
+  function reviewAll(sh) { const r = getEosR(sh), out = {}; NOTE_FIELDS.forEach(id => { if (!nlines(r[id]).length) return; const p = polishText(r[id]); if (!p.same || p.english.length) out[id] = p; }); return out; }
+  function quickPrompt(sh) {
+    const r = getEosR(sh), parts = NOTE_FIELDS.filter(id => nlines(r[id]).length).map(id => noteLabel(id) + ':\n' + nlines(r[id]).join('\n'));
+    return 'Pule y traduce estas notas de EOS de ' + CFG.nodes.join(' / ') + ' a español mexicano profesional, claro y conciso (estilo Amazon). Mantén todos los números, códigos (CPT, VRID, MEX2, etc.) y el sentido. ' +
+      'Traduce "push" como "empuje". Sin emojis. Devuelve cada sección con el mismo título y una viñeta por línea.\n\n' + parts.join('\n\n');
+  }
+  function sugBox(id) {
+    const s = (STATE.sug || {})[id]; if (!s) return '';
+    return `<div class="sug"><div class="sm"><b>✍ ${t('pl_sug')}</b>${s.english.length ? ` <span class="c-y">· ⚠ ${t('pl_english2', { l: s.english.join(', ') })}</span>` : ''}</div>
+      <textarea data-inp="eossug" data-id="${id}" rows="${Math.min(8, Math.max(2, nlines(s.text).length + 1))}">${esc(s.text)}</textarea>
+      ${s.changes.length ? `<details class="sm"><summary>${s.changes.length} ${t('pl_changes')}</summary>${s.changes.map(c => '• ' + esc(c)).join('<br>')}</details>` : `<div class="sm ok">✔ ${t('pl_nochange')}</div>`}
+      <div class="chips" style="margin:.3em 0 0"><button data-act="eosSugOk" data-v="${id}" class="on">✔ ${t('pl_use')}</button><button data-act="eosSugNo" data-v="${id}">✕ ${t('pl_keep')}</button>${s.tr && s.tr.length ? `<span class="tag mut">🌐 ${t('tr_done')}: ${s.tr.join(', ')}</span>` : ''}</div></div>`;
+  }
+  const noteTools = id => `<div class="chips ntools"><button data-act="eosPolish" data-v="${id}" class="sm on">✨ ${t('pl_polish')}</button></div>${sugBox(id)}`;
+
+  // ---------- loaded trucks: smart paste / auto from IDX ----------
+  const VRID_RX = /(?<![A-Z0-9])1[0-9A-Z]{7,9}(?![A-Z0-9])/gi;
+  function parseTrucks(txt) {
+    const DEST = new Set([].concat(CFG.stg.TLC1 || [], CFG.stg.QYY7 || [])), rows = String(txt || '').split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean), out = [], seen = new Set();
+    const destIn = s => { const m = /(?:TLC1|QYY7)(?:\s*[-\/]\s*(?:TLC1|QYY7))?\s*(?:->|→|>|-|\/|\s)\s*([A-Z]{3}\d)\b/i.exec(s); if (m && DEST.has(m[1].toUpperCase())) return m[1].toUpperCase();
+      const c = (s.toUpperCase().match(/\b[A-Z]{3}\d\b/g) || []).find(x => DEST.has(x)); return c || ''; };
+    const palIn = s => { const m = /(?<![\w])(\d{1,3})\s*(?:pallets?|plts?|tarimas?|pals?)\b/i.exec(s) || /(?:pallets?|plts?|tarimas?)\s*[:=#]?\s*(\d{1,3})\b/i.exec(s); return m ? +m[1] : null; };
+    rows.forEach((row, i) => {
+      (row.match(VRID_RX) || []).filter(v => /[A-Z]/i.test(v)).map(v => v.toUpperCase()).forEach(v => {
+        if (seen.has(v)) return; seen.add(v);
+        const ctx = [row, rows[i + 1] || '', rows[i - 1] || ''];
+        const dest = ctx.map(destIn).find(Boolean) || '', both = /QYY7/i.test(row) && /TLC1/i.test(row), orig = both ? 'QYY7-TLC1' : /QYY7/i.test(row) && !/TLC1/i.test(row) ? 'QYY7' : 'TLC1';
+        const pal = palIn(row) != null ? palIn(row) : palIn(rows[i + 1] || '');
+        out.push({ route: orig + ' → ' + (dest || '?'), vrid: v, pal });
+      });
+    });
+    return out;
+  }
+  function addTrucks(sh, list) {
+    const r = getEosR(sh), cur = parseOut(r.tout), by = {}; list.forEach(x => { by[x.vrid] = x; });
+    let filled = 0; const lines = cur.map(x => { const n = by[String(x.vrid).toUpperCase()]; if (!n) return x.raw;
+      const pal = x.pal == null && n.pal != null ? (filled++, n.pal) : x.pal, route = /\?/.test(x.route) || !x.route ? n.route : x.route;
+      return route + ' | ' + x.vrid + ' | ' + (pal == null ? '' : pal); });
+    const have = new Set(cur.map(x => String(x.vrid).toUpperCase())), add = list.filter(x => !have.has(x.vrid));
+    r.tout = lines.concat(add.map(x => x.route + ' | ' + x.vrid + ' | ' + (x.pal == null ? '' : x.pal))).join('\n'); setEosR(sh, r);
+    return { added: add.length, dup: list.length - add.length, filled };
+  }
+  const SLACK_TEAM = 'T016NEJQWE9', SLACK_TEST_CH = 'https://app.slack.com/client/T016NEJQWE9/C0CPPHSR51S';  // #my-notes-tlc1 (private test channel)
+  const IDX_URL = 'https://prod-na.us-east-1.idx-website.aft.amazon.dev/en_US/TLC1/day-schedule?view=grid';
+
+  // ---------- images attached to the EOS ----------
+  const imgKey = sh => 'eosimg_' + sh.key;
+  const getImgs = sh => ((store.get(imgKey(sh), null) || {}).imgs || []);
+  const setImgs = (sh, imgs) => store.set(imgKey(sh), { ts: Date.now(), imgs });
+  function shrinkImage(file) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => { const im = new Image(); im.onload = () => { const mx = 1600, k = Math.min(1, mx / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+        cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', 0.84)); }; im.onerror = () => rej(new Error('Image')); im.src = fr.result; };
+      fr.onerror = () => rej(new Error('Read')); fr.readAsDataURL(file);
+    });
+  }
+  async function eosAddImages(files) {
+    const sh = curShift(), list = [...(files || [])].filter(f => /^image\//.test(f.type)); if (!list.length) return;
+    const imgs = getImgs(sh);
+    for (const f of list) { if (imgs.length >= 8) { toast(t('img_max')); break; } try { imgs.push({ name: (f.name || 'imagen').replace(/\.[^.]+$/, ''), data: await shrinkImage(f) }); } catch (e) {} }
+    setImgs(sh, imgs); toast(t('img_added', { n: list.length })); render();
+  }
+  const dataToBlob = (d, type) => new Promise(res => { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; cv.getContext('2d').drawImage(im, 0, 0); cv.toBlob(res, type || 'image/png'); }; im.src = d; });
+  function sendImages(sh) {  // [{name, get: () => Promise<Blob png>}]
+    const r = getEosR(sh), out = [];
+    if (r.inc.img !== false) out.push({ name: 'Rates', get: () => new Promise(res => ratesPNG(sh).toBlob(res, 'image/png')) });
+    getImgs(sh).forEach(x => out.push({ name: x.name, get: () => dataToBlob(x.data, 'image/png') }));
+    return out;
+  }
+  async function dlBlob(b, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+  async function copyBlob(b) { const CI = (W && W.ClipboardItem) || window.ClipboardItem; if (!CI || !navigator.clipboard || !navigator.clipboard.write) throw new Error('clip'); await navigator.clipboard.write([new CI({ 'image/png': b })]); }
+
+  // ---------- EOS text v1.6: numbers first, notes at the bottom ----------
+  function bridgeLines(o, label, txt) { const b = nlines(txt); if (b.length === 1) o.push('*' + label + ':* ' + polishLine(b[0]).out.replace(/^[-*•]\s*/, '')); else if (b.length) { o.push('*' + label + ':*'); o.push(...bullets(txt)); } else o.push('*' + label + ':* —'); }
+
+  // ---------- Send to Slack ----------
+  function slackLinks() {
+    const ch = String((CFG.slack || {}).channel || '').trim(); if (!ch) return null;
+    const team = (/\b(T[A-Z0-9]{8,})\b/.exec(ch) || [])[1] || SLACK_TEAM, cid = (/\b([CG][A-Z0-9]{8,})\b/.exec(ch) || [])[1];
+    return { web: cid ? 'https://app.slack.com/client/' + team + '/' + cid : ch, app: cid ? 'slack://channel?team=' + team + '&id=' + cid : ch, cid, team };
+  }
+  function slackOpen() {
+    const l = slackLinks(); if (!l) return false;
+    if ((CFG.slack || {}).useApp) window.location.href = l.app; else window.open(l.web, '_blank', 'noopener');
+    return true;
+  }
+  function webhookPost(text) {
+    const url = String((CFG.slack || {}).webhook || '').trim(); if (!url) return Promise.reject(new Error('no webhook'));
+    return new Promise((res, rej) => GM_xmlhttpRequest({ method: 'POST', url, headers: { 'Content-Type': 'application/json' }, data: JSON.stringify({ text }), timeout: 20000,
+      onload: r => (r.status >= 200 && r.status < 300 ? res() : rej(new Error('HTTP ' + r.status + ' ' + (r.responseText || '').slice(0, 80)))), onerror: () => rej(new Error('Network')), ontimeout: () => rej(new Error('Timeout')) }));
+  }
+  async function eosSendNow() {
+    const sh = curShift(), res = eosText(sh);
+    copyText(res.text, t('eos_copied'));
+    const imgs = sendImages(sh);
+    if (UI.slackDl !== false) for (let i = 0; i < imgs.length; i++) { try { await dlBlob(await imgs[i].get(), `EOS_${sh.key}_${i + 1}_${imgs[i].name.replace(/[^\w-]+/g, '_')}.png`); } catch (e) {} }
+    const opened = slackOpen();
+    STATE.pop = 'eosGuide'; STATE.sendOpened = opened; renderPop(sh);
+  }
+  POP.eosReview = sh => {
+    const rv = STATE.review || {}, ids = Object.keys(rv);
+    return { title: '✔ ' + t('pl_review_title'), html: `<div class="hint">${t('pl_review_hint')}</div>` + ids.map(id => { const p = rv[id], cur = getEosR(sh)[id];
+      return `<div class="card" style="margin-top:.5em"><h3>${esc(noteLabel(id))}${p.english.length ? ` <span class="tag" style="background:rgba(255,214,10,.15);color:var(--y)">⚠ ${t('pl_english2', { l: p.english.join(', ') })}</span>` : ''}${p.tr && p.tr.length ? ` <span class="tag mut">🌐 ${t('tr_done')}</span>` : ''}</h3>
+        <div class="grid2"><div><div class="sm mut">${t('pl_yours')}</div><pre class="eospre" style="max-height:14em">${esc(nlines(cur).join('\n'))}</pre></div><div><div class="sm mut">${t('pl_sug')}</div><pre class="eospre" style="max-height:14em">${esc(p.text)}</pre></div></div>
+        ${p.changes.length ? `<details class="sm"><summary>${p.changes.length} ${t('pl_changes')}</summary>${p.changes.map(c => '• ' + esc(c)).join('<br>')}</details>` : ''}</div>`; }).join('') +
+      `<div class="chips" style="margin-top:.8em"><button data-act="eosApplyAllSend" class="on">✔ ${t('pl_apply_send')}</button><button data-act="eosSendAsIs">➡ ${t('pl_send_asis')}</button><button data-act="popClose">✕ ${t('cancel')}</button></div>` };
+  };
+  POP.eosGuide = sh => {
+    const imgs = sendImages(sh), ch = String((CFG.slack || {}).channel || '').trim(), wh = String((CFG.slack || {}).webhook || '').trim();
+    return { title: '🚀 ' + t('slack_title'), html: `<div class="card"><ol class="steps">
+      <li>${t('slack_s1')} ${ch ? `<b>${esc((CFG.slack || {}).name || '')}</b> <a href="${esc((slackLinks() || {}).web || ch)}" target="_blank" rel="noopener">${t('slack_web')} ↗</a> · <a href="${esc((slackLinks() || {}).app || ch)}">${t('slack_app')} ↗</a>` : `<span class="c-y">${t('slack_nochan')}</span>`}</li>
+      <li>${t('slack_s2')}</li><li>${t('slack_s3', { n: imgs.length })}</li><li>${t('slack_s4')}</li></ol><div class="hint">${t('slack_edit')}</div></div>
+      <div class="chips" style="margin-top:.6em"><button data-act="eosCopy" class="on">📋 ${t('eos_copy')}</button>${imgs.map((x, i) => `<button data-act="eosImgCopy" data-v="${i}">🖼 ${t('copy')} ${i + 1}: ${esc(x.name)}</button>`).join('')}
+      <button data-act="eosImgDl">⬇ ${t('img_dl_all')}</button>${ch ? `<button data-act="slackOpen">💬 ${t('slack_open')}</button>` : `<button data-act="tab" data-v="settings">⚙ ${t('slack_set')}</button>`}</div>
+      ${wh ? `<div class="card" style="margin-top:.6em"><h3>⚡ Webhook</h3><div class="hint">${t('slack_wh_note')}</div><button data-act="eosWebhook">📤 ${t('slack_wh_send')}</button></div>` : ''}` };
+  };
+  function eosText(sh) {
+    const r = getEosR(sh), a = eosAuto(sh), o = [], warn = [], H = s => o.push('', '*' + s + '*');
+    const tipo = sh.type === 'day' ? 'Día' : 'Noche';
+    o.push('*FECHA:* ' + dmy(sh.date), '*SITIO:* ' + CFG.nodes.join(' / '), '*REPORTE:* EOS Turno ' + tipo + ' ' + dmy(sh.start) + ' ' + hm(sh.start) + ' - ' + dmy(sh.end) + ' ' + hm(sh.end));
+    // ===== NUMBERS =====
+    H('ASISTENCIA');
+    const aa = pickV(r.aa, a.aa); if (blank(aa)) warn.push(t('eos_w_aa'));
+    o.push('• Total: ' + dv(aa) + ' AA' + (a.ib != null && blank(r.aa) ? ' (IB ' + a.ib + ' / OB ' + a.ob + (a.other ? ' / Otros ' + a.other : '') + ')' : ''));
+    if (a.hc.ib != null || a.hc.ob != null) o.push('• HC planeado: ' + Math.round((a.hc.ib || 0) + (a.hc.ob || 0)) + ' (IB ' + fmt(a.hc.ib) + ' / OB ' + fmt(a.hc.ob) + ')');
+    o.push('• LS ICQA: ' + dv(pickV(r.ls, 0)), '• PA: ' + dv(pickV(r.pa, a.pa)), '• PS: ' + dv(pickV(r.ps, a.ps)));
+    if (r.inc.mgr !== false && DATA.roster) {
+      const M = mgrModel(sh).filter(g => g.name !== '—' && (g.exp || g.ck));
+      if (M.length) {
+        H('ASISTENCIA POR MANAGER');
+        [['ib', 'Inbound'], ['ob', 'Outbound'], ['other', 'Otros']].forEach(([d, l]) => {
+          const gs = M.filter(g => g.dept === d).sort((x, y) => x.name.localeCompare(y.name)); if (!gs.length) return;
+          const tot = gs.reduce((s, g) => ({ exp: s.exp + g.exp, ck: s.ck + g.ck }), { exp: 0, ck: 0 });
+          o.push('*' + l + '* (' + tot.ck + '/' + tot.exp + (tot.exp ? ' — ' + Math.round(tot.ck / tot.exp * 100) + '%' : '') + ')');
+          gs.forEach(g => o.push('• ' + g.name + ': ' + (g.exp ? g.ck + '/' + g.exp + ' (' + Math.round(g.pct) + '%)' : g.ck + ' checaron (fuera de roster)') + ' | Sin checada: ' + g.none + ' | Tarde: ' + g.late));
+        });
+      }
+    }
+    if (r.inc.rates) {
+      const ls = [];
+      CFG.nodes.forEach(wh => { const pp = DATA.ppr[wh]; if (!pp) return; const ib = findItem(pp.items, 'IB Total'), pr = pp.prod || {};
+        ls.push('• ' + wh + ' — IB: ' + fmtPct(ib && ib.pct) + ' | OB (DA): ' + fmtPct(pr.DA && pr.DA.pct) + ' | Throughput: ' + fmtPct(pr.THROUGHPUT && pr.THROUGHPUT.pct)); });
+      if (ls.length) { H('RATES (% AL PLAN)'); o.push(...ls); } else warn.push(t('eos_w_data'));
+    }
+    if (r.inc.plan) {
+      const rows = planRows(sh).filter(x => x.target);
+      if (rows.length) { H('PLAN VS REAL'); rows.forEach(x => o.push('• ' + x.label + ' (' + x.wh + '): ' + fmt(x.actual) + ' / ' + fmt(x.target) + ' — ' + fmtPct(x.pace ? x.pace.pct : null) + ' — ' + ((x.actual || 0) >= x.target ? 'Cumplido' : 'No cumplido'))); }
+    }
+    H('INBOUND');
+    const tin = nlines(r.tin);
+    o.push('• Unidades recibidas: ' + dv(a.recv == null ? '' : fmt(a.recv)), '• Unidades estibadas (QYY7): ' + dv(a.stow == null ? '' : fmt(a.stow)) + (a.stow != null && a.stowUnit === 'CAJAS' ? ' cajas' : ''), '• Camiones descargados: ' + tin.length);
+    tin.forEach(x => o.push('   ' + x.trim()));
+    H('OUTBOUND');
+    o.push('*Sort*');
+    if (a.sort) o.push('• RC Sort: ' + fmt(a.sort.vol) + ' unidades | Rate ' + fmt(a.sort.rate, 1) + (a.sort.plan ? ' / Plan ' + fmt(a.sort.plan, 1) + ' (' + fmtPct(a.sort.pct) + ')' : ''));
+    if (r.inc.cpt && a.pickPend != null) o.push('• Pendiente de pick QYY7 (Rodeo, próximas ' + CFG.cpt.windowH + ' h): ' + fmt(a.pickPend) + ' unidades');
+    const wip = EOS_WIP.filter(l => !blank(r.wip[l])).map(l => '• ' + l + ': ' + String(r.wip[l]).trim()).concat(bullets(r.wipx));
+    if (wip.length) { o.push('*WIP pendiente*'); o.push(...wip); } else warn.push(t('eos_w_wip'));
+    const outs = parseOut(r.tout), pal = outs.reduce((s, x) => s + (x.pal || 0), 0), noPal = outs.map((x, i) => x.pal == null ? i + 1 : 0).filter(Boolean), noDest = outs.map((x, i) => /\?/.test(x.route) ? i + 1 : 0).filter(Boolean);
+    H('TRANSFER OUT');
+    o.push('• Unidades late: ' + dv(r.late), '• Cambios de destino: ' + dv(r.dest), '• Camiones cargados: ' + outs.length, '• Total de pallets: ' + pal);
+    if (outs.length) {
+      H('Camiones cargados (Ruta | VRID | Pallets)');
+      outs.forEach((x, i) => o.push((i + 1) + '. ' + x.route + ' | ' + dv(x.vrid) + ' | ' + (x.pal == null ? '—' : x.pal)));
+      o.push('*TOTAL: ' + pal + ' pallets*');
+    } else warn.push(t('eos_w_out'));
+    if (noPal.length) warn.push(t('eos_w_pal', { l: noPal.join(', ') }));
+    if (noDest.length) warn.push(t('eos_w_dest', { l: noDest.join(', ') }));
+    if (r.inc.stg && DATA.stg) ['TLC1', 'QYY7'].forEach(n => {
+      const ds = Object.keys(DATA.stg).filter(d => DATA.stg[d][n] != null); if (!ds.length) return;
+      H('STAGE OUTBOUND ' + n); ds.forEach(d => o.push('• ' + n + ' → ' + d + ': ' + DATA.stg[d][n]));
+    });
+    H('QYY7');
+    o.push('• Jaulas vacías: ' + dv(r.q_empty), '• Jaulas con mercancía: ' + dv(r.q_full), '• Pendientes: ' + dv(r.q_pend));
+    if (r.inc.top) {
+      const bl = sh.blocks.filter(b => +b.start <= Date.now());
+      if (bl.length) { H('MEJORES AA POR BLOQUE');
+        bl.forEach(b => { o.push('_' + b.label + '_'); rankTop(CFG.site, b.i).filter(p => p.list.length).forEach(p => o.push('• ' + dn(p.name) + ': ' + p.list.slice(0, 3).map((e, i) => (i + 1) + ') ' + (fmtName(e.name) || e.id) + ' (' + (loginOf(e.id) || e.id) + ') ' + fmt(e.rate, 1) + ' ' + p.metric).join(' · '))); }); }
+    }
+    // ===== NOTES (bottom) =====
+    H('NOTAS INBOUND');
+    if (nlines(r.ib).length) o.push(...bullets(r.ib)); else { o.push('• —'); warn.push(t('eos_w_ib')); }
+    bridgeLines(o, 'Bridge Inbound', r.ibBridge);
+    H('NOTAS OUTBOUND');
+    if (nlines(r.ob).length) o.push(...bullets(r.ob)); else { o.push('• —'); warn.push(t('eos_w_ob')); }
+    if (nlines(r.dock).length) { o.push('*Dock TLC1*'); o.push(...bullets(r.dock)); }
+    bridgeLines(o, 'Bridge Outbound', r.obBridge);
+    const eng = NOTE_FIELDS.filter(id => nlines(r[id]).some(l => polishLine(l).en)); if (eng.length) warn.push(t('eos_w_en2', { f: eng.map(noteLabel).join(', ') }));
+    return { text: o.join('\n').replace(/\n{3,}/g, '\n\n'), warn, outs, pal, tin: tin.length };
+  }
+  function eosReportUI(sh) {
+    const r = getEosR(sh), a = eosAuto(sh), res = eosText(sh), imgs = getImgs(sh);
+    const I = (id, ph, w) => `<input data-inp="eosr" data-id="${id}" value="${esc(r[id])}" placeholder="${esc(ph == null ? '' : ph)}" style="width:${w || 7}em">`;
+    const TA = (id, ph, rows) => `<textarea data-inp="eosr" data-id="${id}" rows="${rows || 3}" placeholder="${esc(ph || '')}">${esc(r[id])}</textarea>`;
+    const CB = (k, l) => `<label style="display:inline-flex;margin:0 .6em 0 0"><input type="checkbox" data-inp="eosinc" data-id="${k}" ${r.inc[k] !== false ? 'checked' : ''}> ${l}</label>`;
+    const auto = v => `<span class="src">${t('eos_auto')}: ${v == null || v === '' ? '—' : v}</span>`;
+    const ch = String((CFG.slack || {}).channel || '').trim();
+    let o = `<div class="chips"><button data-act="eosSend" class="send">🚀 ${t('slack_send')}</button><button data-act="eosCopy">📋 ${t('eos_copy')}</button><button data-act="eosReviewOpen">✨ ${t('pl_review_all')}</button><button data-act="eosTxt">⬇ .txt</button><button data-act="eosReset">↺ ${t('eos_reset')}</button>
+      ${ch ? `<span class="tag mut" title="${esc(ch)}">💬 ${esc((CFG.slack || {}).name || t('slack_chan_set'))}</span>` : `<button data-act="tab" data-v="settings" class="sm">⚙ ${t('slack_set')}</button>`}</div>
+      <div class="chips"><span class="mut sm">${t('eos_include')}:</span>${CB('mgr', t('view_mgr'))}${CB('rates', t('tab_rates'))}${CB('plan', t('tab_plan'))}${CB('stg', 'Stages')}${CB('cpt', 'Pick QYY7')}${CB('top', t('tab_top'))}${CB('img', t('img_rates'))}</div><div class="hint">${t('eos_hint2')}</div>`;
+    o += `<div class="eosw"><div class="eosf">`;
+    o += `<div class="card"><h3>👥 ${t('attendance')}</h3><div class="eosr"><label>AA ${I('aa', a.aa)}${auto(a.aa != null ? a.aa + ' (IB ' + a.ib + ' / OB ' + a.ob + ')' : '')}</label>
+      <label>LS ICQA ${I('ls', 0, 4)}</label><label>PA ${I('pa', a.pa, 4)}${auto(a.pa)}</label><label>PS ${I('ps', a.ps, 4)}${auto(a.ps)}</label></div></div>`;
+    o += `<div class="card ib"><h3 class="c-ib">📥 Inbound · ${t('eos_numbers')}</h3><div class="sm">${t('eos_received')}: <b>${dv(a.recv == null ? '' : fmt(a.recv))}</b> · ${t('eos_stowed')}: <b>${dv(a.stow == null ? '' : fmt(a.stow))}</b></div>
+      <label class="col1">${t('eos_trucks_in')} <span class="pill p-na sm" style="min-width:auto">${res.tin}</span></label>${TA('tin', t('eos_one_per_line'), 3)}</div>`;
+    o += `<div class="card ob"><h3 class="c-ob">📤 Outbound / Transfer Out · ${t('eos_numbers')}</h3>
+      <label class="col1">${t('eos_trucks_out')} <span class="pill p-na sm" style="min-width:auto">${res.outs.length}</span> <span class="pill p-na sm" style="min-width:auto">${res.pal} pallets</span></label>${TA('tout', 'TLC1->GDL1 | 115FWV91J | 12', 4)}
+      <details class="sm" ${UI.trkOpen ? 'open' : ''}><summary data-act="trkToggle">⚡ ${t('trk_auto')}</summary><div class="hint" style="margin:.3em 0">${t('trk_hint')}</div>
+        <textarea id="tcc-trkpaste" rows="3" placeholder="${t('trk_ph')}"></textarea><div class="chips" style="margin-top:.3em"><button data-act="eosTrkParse" class="on">➕ ${t('trk_add')}</button><button data-act="eosTrkIdx">⟳ ${t('trk_idx')}</button><a class="vlink" href="${IDX_URL}" target="_blank" rel="noopener">IDX <span class="ext">↗</span></a><a class="vlink" href="https://trans-logistics.amazon.com/yms/shipclerk/#/yard?availability=false" target="_blank" rel="noopener">YMS <span class="ext">↗</span></a></div></details>
+      <div class="eosr" style="margin-top:.4em"><label>${t('eos_late')} ${I('late', '', 6)}</label><label>${t('eos_dest')} ${I('dest', '', 6)}</label></div></div>`;
+    o += `<div class="card"><h3>📦 ${t('eos_wip')}</h3><div class="eosr">${EOS_WIP.map(l => `<label>${esc(l)} <input data-inp="eoswip" data-id="${esc(l)}" value="${esc(r.wip[l] || '')}" style="width:5em"></label>`).join('')}</div>
+      <label class="col1">${t('eos_wip_other')}</label>${TA('wipx', '', 2)}</div>`;
+    o += `<div class="card"><h3>🏭 QYY7</h3><div class="eosr"><label>${t('eos_q_empty')} ${I('q_empty', '', 5)}</label><label>${t('eos_q_full')} ${I('q_full', '', 5)}</label><label>${t('eos_q_pend')} ${I('q_pend', '', 10)}</label></div></div>`;
+    o += `<div class="card ib"><h3><span class="c-ib">📝 ${t('eos_notes_ib')}</span>${trBadge()}</h3><div class="hint" style="margin:0 0 .3em">${t('eos_lang_hint2')}</div>${TA('ib', t('eos_notes_hint'), 4)}${noteTools('ib')}
+      <label class="col1">🌉 Bridge Inbound <span class="mut sm">${t('bridge_hint')}</span></label>${TA('ibBridge', '', 2)}${noteTools('ibBridge')}</div>`;
+    o += `<div class="card ob"><h3 class="c-ob">📝 ${t('eos_notes_ob')}</h3>${TA('ob', t('eos_notes_hint'), 4)}${noteTools('ob')}
+      <label class="col1">Dock TLC1</label>${TA('dock', '', 2)}${noteTools('dock')}
+      <label class="col1">🌉 Bridge Outbound <span class="mut sm">${t('bridge_hint')}</span></label>${TA('obBridge', '', 2)}${noteTools('obBridge')}</div>`;
+    o += `<div class="card"><h3>🖼 ${t('img_title')} <span class="pill p-na sm" style="min-width:auto">${imgs.length + (r.inc.img !== false ? 1 : 0)}</span></h3>
+      <div class="drop" data-drop="img" data-act="imgPick">📎 <b>${t('img_add')}</b><br><span class="sm">${t('img_drop')}</span></div><input type="file" id="tcc-eosimg" accept="image/*" multiple style="display:none">
+      <div class="thumbs">${r.inc.img !== false ? `<div class="th"><div class="thr">📈</div><span>${t('img_rates')} (auto)</span></div>` : ''}${imgs.map((x, i) => `<div class="th"><img src="${x.data}" alt=""><span>${esc(x.name)}</span><button data-act="imgDel" data-v="${i}" class="sm">✕</button></div>`).join('')}</div></div>`;
+    o += `</div><div class="eosp"><div class="card"><h3>👀 ${t('eos_preview')} <span class="tag mut">Slack · Español</span></h3><div id="tcc-eoswarn">${eosWarnHTML(res.warn)}</div><pre id="tcc-eospre" class="eospre">${esc(res.text)}</pre></div></div></div>`;
+    return o;
+  }
+  const eosWarnHTML = w => w.length ? `<div class="eoswarn">⚠ ${t('eos_warn')}:<br>${w.map(x => '• ' + esc(x)).join('<br>')}</div>` : `<div class="ok sm" style="margin-bottom:.4em">✔ ${t('eos_ok')}</div>`;
+  function eosPreviewUpdate() {
+    const sh = curShift(), res = eosText(sh), pre = root && root.querySelector('#tcc-eospre'), w = root && root.querySelector('#tcc-eoswarn');
+    if (pre) pre.textContent = res.text; if (w) w.innerHTML = eosWarnHTML(res.warn);
+  }
+  const eosBase = RENDER.eos;
+  RENDER.eos = function (sh) {
+    if (!UI.eosKey) snapshot(sh);
+    const sub = UI.eosSub || 'report', B = (v, l) => `<button data-act="eosSub" data-v="${v}" class="${sub === v ? 'on' : ''}">${l}</button>`;
+    return `<div class="chips subtabs">${B('report', '📝 ' + t('eos_report'))}${B('summary', '🏁 ' + t('summary'))}</div>` + (sub === 'report' ? eosReportUI(sh) : eosBase(sh));
+  };
+
+
+  /* =====================================================================
+   * 13h. v1.7 — NEW LAYOUT (8 tabs), ALERTS BAR, SIMPLE MODE, IN-PAGE POLISH (Chrome translator + EOS phrases)
+   * ===================================================================== */
+  // ---------- tab aliases (old buttons keep working) ----------
+  const TAB_ALIAS = { overview: ['now'], metrics: ['rates', 'metrics'], plan: ['plans', 'daily'], week: ['plans', 'week'], links: ['plans', 'links'], sources: ['plans', 'sources'] };
+  function goTab(v) {
+    const a = TAB_ALIAS[v]; if (a) { v = a[0]; if (v === 'rates') UI.ratesSub = a[1]; if (v === 'plans') UI.plansSub = a[1]; }
+    if (v === 'rates' && !TAB_ALIAS[v] && UI.ratesSub === 'metrics' && STATE.fromAlias !== true) {}
+    UI.tab = v; saveUI(); render(); loadLazy(false).then(renderSoft).catch(() => {});
+  }
+
+  // ---------- ALERTS ----------
+  function alertsList(sh) {
+    const A = [], add = (lvl, txt, tab, title) => A.push({ lvl, txt, tab, title: title || '' });
+    const h = headline(sh);
+    if (h.ib != null && pctCls(h.ib) !== 'g') add(pctCls(h.ib), 'IB ' + fmtPct(h.ib), 'rates');
+    if (h.ob != null && pctCls(h.ob) !== 'g') add(pctCls(h.ob), 'OB ' + fmtPct(h.ob), 'rates');
+    CFG.nodes.forEach(wh => { const pp = DATA.ppr[wh]; if (!pp) return;
+      ['ib', 'ob'].forEach(d => ((CFG.rates[wh] || {})[d] || []).forEach(n => { const it = findItem(pp.items, n); if (!it || !(it.plan > 0) || it.pct == null || /total$/i.test(it.name) && /^IB Total$/i.test(it.name)) return;
+        if (it.pct < CFG.yellow) add('r', (CFG.nodes.length > 1 ? wh + ' ' : '') + dn(it.name) + ' ' + fmtPct(it.pct), 'rates', t('rate') + ' ' + fmt(it.rate, 1) + ' / ' + t('plan') + ' ' + fmt(it.plan, 1)); })); });
+    planRows(sh).forEach(r => { const q = r.pace; if (!q || q.pctExp == null || q.tr < 0.5) return; if (q.pctExp < CFG.yellow) add('r', r.label + ' ' + t('al_behind') + ' ' + fmtD(q.delta), 'plans', fmt(r.actual) + ' / ' + fmt(q.expected) + ' ' + t('expected').toLowerCase()); else if (q.pctExp < CFG.green) add('y', r.label + ' ' + fmtPct(q.pctExp) + ' ' + t('vs_expected'), 'plans'); });
+    if (CFG.cpt.on && DATA.cpt) {
+      const now = Date.now(), lim = now + CFG.cpt.windowH * 36e5, c = DATA.cpt;
+      c.entries.filter(e => e.cpt > now && e.cpt <= lim).forEach(e => {
+        const k = e.dest + '_' + e.cpt, pb = pickBy(e.cpt), min = (pb - now) / 60000, cs = c.csx[k] || 0, work = cs > 0 ? cs : e.units, eh = effHours(new Date(now), new Date(pb));
+        const pits = Math.ceil((eh > 0 ? Math.ceil(work / eh) : 9999) / CFG.cpt.csxPerPit);
+        if (min <= 0) add('r', e.dest + ' ' + t('pick_late') + ' (' + fmt(e.units) + ')', 'cpt', t('pick_by') + ' ' + hm(new Date(pb)) + ' · CPT ' + e.label);
+        else if (min <= CFG.cpt.orange) add('r', e.dest + ' ' + t('pick_by') + ' ' + Math.round(min) + ' min', 'cpt', fmt(e.units) + ' ' + t('pending').toLowerCase());
+        else if (pits > 6) add('r', e.dest + ' ' + t('at_risk'), 'cpt', t('need_pits', { n: pits }));
+        else if (min <= CFG.cpt.yellow) add('y', e.dest + ' ' + t('pick_by') + ' ' + Math.round(min) + ' min', 'cpt');
+      });
+      cptAudit(c).filter(a => a.st === 'fail').forEach(a => add('r', '⛔ ' + a.dest + ' PickingPicked ' + fmt(a.picked), 'cpt', t('aud_fail') + ' · CPT ' + a.label));
+    }
+    if (DATA.roster) {
+      const c = attCounts(attModel(sh).list), hp = hcPlan(sh), plan = (hp.ib != null || hp.ob != null) ? (hp.ib || 0) + (hp.ob || 0) : null;
+      if (plan && Date.now() > +sh.start + 45 * 60000 && c.clocked < plan * 0.95) add(c.clocked < plan * 0.85 ? 'r' : 'y', 'HC ' + c.clocked + '/' + Math.round(plan), 'att', t('clocked_in') + ' / ' + t('wp_planned'));
+      if (c.none > 0 && Date.now() > +sh.start + 30 * 60000) add('y', c.none + ' ' + t('no_checkin').toLowerCase(), 'att');
+      if (c.late > 0) add('y', c.late + ' ' + t('late').toLowerCase(), 'att');
+    }
+    const bad = srcList().filter(s => !s.ok); if (bad.length) add('y', bad.length + ' ' + t('al_src'), 'plans', bad.map(s => s.label).join(' · '));
+    const ord = { r: 0, y: 1 }; return A.sort((a, b) => ord[a.lvl] - ord[b.lvl]);
+  }
+  function alertsBar(sh) {
+    const A = alertsList(sh), max = 10;
+    if (!Object.keys(DATA.ppr).length) return `<div class="alerts"><span class="mut">${STATE.busy ? t('loading') : t('no_data')}</span></div>`;
+    if (!A.length) return `<div class="alerts ok"><b>✔ ${t('al_ok')}</b></div>`;
+    const r = A.filter(a => a.lvl === 'r').length;
+    return `<div class="alerts"><b class="${r ? 'c-r' : 'c-y'}">⚠ ${A.length}</b>` + A.slice(0, max).map(a => `<button class="al al-${a.lvl}" data-act="tab" data-v="${a.tab}" title="${esc(a.title)}">${esc(a.txt)}</button>`).join('') + (A.length > max ? `<span class="mut">+${A.length - max}</span>` : '') + '</div>';
+  }
+  RENDER.now = sh => alertsBar(sh) + RENDER.overview(sh);
+
+  // ---------- RATES (+ Metrics) ----------
+  const ratesV14 = RENDER.rates;
+  RENDER.rates = function (sh) {
+    const sub = ['metrics', 'goal'].includes(UI.ratesSub) ? UI.ratesSub : 'rates', B = (v, l) => `<button data-act="ratesSub" data-v="${v}" class="${sub === v ? 'on' : ''}">${l}</button>`;
+    return `<div class="chips subtabs">${B('rates', '📈 ' + t('tab_rates'))}${B('goal', '🎯 ' + t('rvg_title'))}${B('metrics', '⚙️ ' + t('sub_metrics'))}</div>` + (sub === 'metrics' ? RENDER.metrics(sh) : sub === 'goal' ? RENDER.rvg(sh) : ratesV14(sh));
+  };
+  // ---------- PLANS (Daily, Weekly, Links, Data Sources) ----------
+  RENDER.plans = function (sh) {
+    const sub = ['daily', 'week', 'links', 'sources'].includes(UI.plansSub) ? UI.plansSub : 'daily', B = (v, l) => `<button data-act="plansSub" data-v="${v}" class="${sub === v ? 'on' : ''}">${l}</button>`;
+    const bad = srcList().filter(s => !s.ok).length;
+    return `<div class="chips subtabs">${B('daily', '🎯 ' + t('tab_plan'))}${B('week', '📅 ' + t('wp_title'))}${B('links', '🔗 ' + t('tab_links'))}${B('sources', '🩺 ' + t('tab_sources') + (bad ? ` <span class="pill p-r sm" style="min-width:auto">${bad}</span>` : ''))}</div>` +
+      (sub === 'daily' ? RENDER.plan(sh) : sub === 'week' ? weekBase(sh) : sub === 'links' ? RENDER.links(sh) : RENDER.sources(sh));
+  };
+
+  // ---------- SIMPLE MODE: hide advanced buttons ----------
+  const ADV_ACTS = ['topAll', 'topDiag', 'ratesAll', 'ratesView', 'checkLinks', 'retest', 'eosTxt', 'eosReset', 'eosReviewOpen', 'copyLogins', 'attCSV', 'stgCopy', 'zoom', 'openTab', 'openWin', 'tvWin', 'exportCfg', 'wpExport', 'eosImgDl', 'planReset', 'planAdd'];
+  const ADV_RX = new RegExp('data-act="(' + ADV_ACTS.join('|') + ')"', 'g');
+  const markAdv = h => String(h).replace(ADV_RX, '$& data-adv="1"');
+
+  // ---------- LAZY LOADING: heavy data only when its tab is open ----------
+  const wantCsx = () => CFG.cpt.on && CFG.cpt.csx && (UI.tab === 'cpt' || !!STATE.tv);
+  async function loadLazy(force) {
+    if (STATE.lazyBusy) return; STATE.lazyBusy = true;
+    const sh = curShift(), site = CFG.site, tab = UI.tab, jobs = [];
+    try {
+      if (tab === 'att' || tab === 'eos') jobs.push(loadNow(site, sh, force).then(d => { DATA.now[site] = d; }).catch(() => {}));
+      if (tab === 'flow' || STATE.tv) jobs.push(Promise.all(CFG.nodes.map(wh => loadHourly(wh, sh, force).then(d => { DATA.hr[wh] = d; }).catch(() => {}))));
+      if (tab === 'top' && UI.topNode && UI.topNode !== site && CFG.nodes.includes(UI.topNode)) jobs.push(loadTopAll(UI.topNode, sh, force, () => curShift().key === sh.key).catch(() => {}));
+      if (wantCsx() && DATA.cpt && !DATA.cpt.csxOn) jobs.push(loadCPT(true, true).then(d => { DATA.cpt = d; }).catch(() => {}));
+      if (jobs.length) { await Promise.all(jobs); renderSoft(); }
+    } finally { STATE.lazyBusy = false; }
+  }
+  // ---------- WARM START: show the last saved data at once, then refresh in the background ----------
+  function warmStart() {
+    const sh = curShift(), g = k => { const c = store.get('c_' + k, null); if (c) MEM[k] = MEM[k] || c; return c ? c.data : null; };
+    CFG.nodes.forEach(wh => { const d = g('ppr_' + wh + '_' + sh.key); if (d) DATA.ppr[wh] = d; DATA.top[wh] = DATA.top[wh] || {};
+      sh.blocks.forEach(b => { const x = g('top2_' + wh + '_' + sh.key + '_' + b.i); if (x) DATA.top[wh][b.i] = x; }); });
+    CFG.jph.concat(CFG.density).concat(CFG.flows.filter(f => f.pid)).forEach(j => { const k = j.wh + '|' + j.pid, d = g('fr_' + j.wh + '_' + j.pid + '_' + sh.key); if (d) DATA.fr[k] = d; });
+    const r = g('rost2_' + CFG.site); if (r) DATA.roster = r; const a = g('att_' + CFG.site + '_' + sh.key); if (a) DATA.att = a;
+    CFG.nodes.forEach(wh => { const c = g('pprcfg_' + wh); if (c) DATA.cfgT[wh] = c; });
+    const s = g('stg'); if (s) DATA.stg = s; const c = g('cpt5x') || g('cpt5'); if (c) DATA.cpt = c; const q = g('rost2_QYY7'); if (q) DATA.rosterQ = q;
+    const n = g('now2_' + CFG.site + '_' + sh.key + '_cfg'); if (n) DATA.now[CFG.site] = n;
+    // drop "fresh" flag so the first refresh still updates everything that is older than the refresh time
+  }
+
+  // ---------- POLISH: B = EOS phrase library (EN -> Mexican Spanish), A = Chrome built-in translator ----------
+  const SHORT_EN = /^(and|with|without|for|from|to|in|on|at|of|the|is|are|was|were|but|all|still|left|done|late|first|push|support|continue|hour|hours|minutes|none|remaining|pending|today|tomorrow|yesterday)$/i;
+  const EN_PH = [
+    ['all trucks (were|have been|got)? ?loaded', 'se cargaron todos los camiones'], ['we loaded all (the )?trucks', 'se cargaron todos los camiones'], ['all trucks (were|have been)? ?unloaded', 'se descargaron todos los camiones'],
+    ['we unloaded', 'se descargaron'], ['we loaded', 'se cargaron'], ['(were|was) loaded', 'se cargaron'], ['(were|was) unloaded', 'se descargaron'],
+    ['please follow up on', 'favor de dar seguimiento a'], ['please follow up', 'favor de dar seguimiento'], ['please continue with', 'favor de dar continuidad a'], ['please continue', 'favor de dar continuidad'],
+    ['we need to push', 'necesitamos dar empuje a'], ['need to push', 'hay que dar empuje a'], ['the ([A-Z]{3}\\d) cages', 'las jaulas de $1'], ['([A-Z]{3}\\d) cages', 'jaulas de $1'], ['the ([A-Z]{3}\\d) pallets', 'los pallets de $1'], ['([A-Z]{3}\\d) pallets', 'pallets de $1'], ['the ([A-Z]{3}\\d) trucks', 'los camiones de $1'], ['([A-Z]{3}\\d) trucks', 'camiones de $1'], ['please (prioriti[sz]e|focus on)', 'favor de priorizar'], ['please (check|review|verify)', 'favor de revisar'],
+    ['please (escalate)', 'favor de escalar'], ['please (help|support)( with)?', 'favor de apoyar con'], ['please (move|send)', 'favor de mover'], ['please (stage)', 'favor de stagear'], ['please', 'favor de'],
+    ['next shift', 'el siguiente turno'], ['for the next shift', 'para el siguiente turno'], ['previous shift', 'el turno anterior'], ['this shift', 'este turno'], ['end of shift', 'fin de turno'], ['start of shift', 'inicio de turno'],
+    ['is still full', 'sigue lleno'], ['are still pending', 'siguen pendientes'], ['is still pending', 'sigue pendiente'], ['still pending', 'aún pendiente'], ['left pending', 'quedan pendientes'], ['pending to (be )?(picked|pick)', 'pendiente de pick'],
+    ['pending to (be )?(loaded|load)', 'pendiente de cargar'], ['pending to (be )?(stowed|stow)', 'pendiente de estibar'], ['pending to (be )?(sorted|sort)', 'pendiente de sort'],
+    ['the yard is (still )?full', 'el patio sigue lleno'], ['yard is full', 'el patio está lleno'], ['dock is full', 'el dock está lleno'], ['staging is full', 'el staging está lleno'], ['over capacity', 'sobre capacidad'],
+    ['we (could not|couldn\'t|were not able to|weren\'t able to) (finish|complete)', 'no se logró completar'], ['(could not|couldn\'t) (finish|complete)', 'no se logró completar'], ['was (completed|finished)', 'se completó'],
+    ['were (completed|finished)', 'se completaron'], ['completed', 'completado'], ['fully picked', 'pickeado por completo'], ['was picked', 'se pickeó'], ['were picked', 'se pickearon'], ['picked', 'pickeado'],
+    ['was stowed', 'se estibó'], ['were stowed', 'se estibaron'], ['stowed', 'estibado'], ['was sorted', 'se sorteó'], ['were sorted', 'se sortearon'], ['palletized', 'paletizado'], ['received', 'recibido'],
+    ['damaged (units|items|product)', 'unidades dañadas'], ['damaged', 'dañado'], ['missing (units|items)', 'unidades faltantes'], ['missing', 'faltante'], ['problem solve', 'problem solve'],
+    ['we had to', 'tuvimos que'], ['we have to', 'tenemos que'], ['we need to', 'necesitamos'], ['needs to be', 'necesita ser'], ['need to be', 'necesitan ser'], ['we have', 'tenemos'], ['we had', 'tuvimos'], ['there (are|were|is|was)', 'hay'],
+    ['due to', 'debido a'], ['because of', 'debido a'], ['because', 'porque'], ['in order to', 'para'], ['as soon as possible', 'lo antes posible'], ['asap', 'lo antes posible'], ['on time', 'a tiempo'], ['late', 'tarde'],
+    ['low (rate|rates)', 'rate bajo'], ['high volume', 'volumen alto'], ['low volume', 'volumen bajo'], ['no volume', 'sin volumen'], ['lack of (headcount|hc|labor|people)', 'falta de personal'], ['short (staffed|on hc|on headcount)', 'con poco personal'],
+    ['headcount', 'HC'], ['associates', 'asociados'], ['associate', 'asociado'], ['learning ambassador', 'learning ambassador'], ['training', 'capacitación'], ['meeting', 'junta'], ['safety talk', 'plática de seguridad'],
+    ['the cages', 'las jaulas'], ['cages', 'jaulas'], ['cage', 'jaula'], ['the pallets', 'los pallets'], ['pallets', 'pallets'], ['the trucks', 'los camiones'], ['trucks', 'camiones'], ['truck', 'camión'], ['trailers', 'cajas'], ['trailer', 'caja'],
+    ['big boxes', 'cajas grandes'], ['large boxes', 'cajas grandes'], ['small boxes', 'cajas pequeñas'], ['ticket (was )?opened', 'se levantó ticket'], ['need (\\d+) more', 'se necesitan $1 más'], ['we need (\\d+) more', 'se necesitan $1 más'],
+    ['totes', 'totes'], ['boxes', 'cajas'], ['cases', 'cajas'], ['units', 'unidades'], ['labels', 'etiquetas'], ['label', 'etiqueta'], ['stations', 'estaciones'], ['station', 'estación'], ['lanes', 'carriles'], ['lane', 'carril'],
+    ['appointments', 'citas'], ['appointment', 'cita'], ['tickets were (opened|raised|created)', 'se levantaron tickets'], ['(opened|raised|created) (a )?tickets?', 'se levantó ticket'], ['ticket', 'ticket'],
+    ['printer (is )?(down|not working)', 'impresora fuera de servicio'], ['(is )?(down|not working)', 'fuera de servicio'], ['system issue', 'falla de sistema'], ['scanner(s)?', 'escáner'],
+    ['moved to', 'se movieron a'], ['moved', 'se movieron'], ['to the dock', 'al dock'], ['to dock', 'al dock'], ['before the cpt', 'antes del CPT'], ['before cpt', 'antes del CPT'], ['after the cpt', 'después del CPT'],
+    ['push', 'empuje'], ['pushed', 'se empujó'], ['priority', 'prioridad'], ['first', 'primero'], ['continue', 'continuar'], ['follow up', 'seguimiento'], ['support', 'apoyo'], ['issue(s)?', 'incidencia'], ['problem(s)?', 'problema'],
+    ['today', 'hoy'], ['tomorrow', 'mañana'], ['yesterday', 'ayer'], ['monday', 'lunes'], ['tuesday', 'martes'], ['wednesday', 'miércoles'], ['thursday', 'jueves'], ['friday', 'viernes'], ['saturday', 'sábado'], ['sunday', 'domingo'],
+    ['hours', 'horas'], ['hour', 'hora'], ['minutes', 'minutos'], ['all', 'todos'], ['none', 'ninguno'], ['still', 'aún'], ['remaining', 'restantes'], ['left', 'restantes'], ['pending', 'pendiente'], ['done', 'listo'],
+    ['and', 'y'], ['with', 'con'], ['without', 'sin'], ['for', 'para'], ['from', 'de'], ['to', 'a'], ['in', 'en'], ['on', 'en'], ['at', 'en'], ['of', 'de'], ['the', ''], ['is', 'está'], ['are', 'están'], ['was', 'fue'], ['were', 'fueron'], ['but', 'pero'],
+  ].sort((a, b) => b[0].length - a[0].length).map(([en, es]) => ({ rx: new RegExp('(?<![\\p{L}\\d])' + en + '(?![\\p{L}\\d])', 'giu'), es, short: SHORT_EN.test(en) }));
+  function phraseLine(l, englishLine) {
+    let out = l, n = 0;
+    EN_PH.forEach(({ rx, es, short }) => { if (short && !englishLine) return; out = out.replace(rx, (...g) => { n++; if (!es) return ''; const v = es.replace(/\$(\d)/g, (x, k) => String(g[+k] || '').toUpperCase()); return keepCase(g[0], v); }); });
+    out = out.replace(/\s{2,}/g, ' ').replace(/\s+([,.;:])/g, '$1').replace(/\s+(a|de|con|para|en)\s*([.!?]?)$/i, '$2').trim();
+    return { out, n };
+  }
+  // A) Chrome built-in Translator API (on-device, Chrome 138+)
+  const TRX = { st: null, tr: null, p: null };
+  function trApi() { try { return (W && W.Translator) || (typeof Translator !== 'undefined' ? Translator : null) || globalThis.Translator || null; } catch (e) { return null; } }
+  async function trStatus() {
+    const T = trApi(); if (!T || !T.availability) { TRX.st = 'none'; return TRX.st; }
+    try { TRX.st = await T.availability({ sourceLanguage: 'en', targetLanguage: 'es' }); } catch (e) { TRX.st = 'none'; }
+    return TRX.st;
+  }
+  async function trGet() {
+    if (TRX.tr) return TRX.tr; const T = trApi(); if (!T) return null;
+    if (!TRX.p) TRX.p = T.create({ sourceLanguage: 'en', targetLanguage: 'es', monitor(m) { try { m.addEventListener('downloadprogress', e => toast(t('tr_dl') + ' ' + Math.round((e.loaded || 0) * 100) + '%')); } catch (x) {} } })
+      .then(x => { TRX.tr = x; TRX.st = 'available'; return x; }).catch(e => { TRX.p = null; TRX.st = 'none'; return null; });
+    return TRX.p;
+  }
+  async function polishTextFull(txt) {
+    const lines = nlines(txt), outs = [], changes = [], english = [], tr = [];
+    let translator = null, triedTr = false;
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i], p0 = polishLine(raw); let line = p0.out, ch = p0.ch.slice();
+      if (p0.en) {
+        if (!triedTr) { triedTr = true; const st = TRX.st || await trStatus(); if (st && st !== 'none' && st !== 'unavailable') translator = await trGet(); }
+        let done = false;
+        if (translator) { try { const pre = raw.replace(/(?<![\p{L}\d])push(ed)?(?![\p{L}\d])/giu, m => /ed$/i.test(m) ? 'moved' : 'move'); const x = await translator.translate(pre); if (x && x.trim()) { line = polishLine(x).out; ch = [t('tr_done')]; done = true; tr.push(i + 1); } } catch (e) {} }
+        if (!done) { const ph = phraseLine(raw, true); const p1 = polishLine(ph.out); line = p1.out; if (ph.n) ch.push(t('tr_phr', { n: ph.n })); if (p1.en) english.push(i + 1); }
+      }
+      outs.push(line); ch.forEach(c => changes.push(t('pl_line') + ' ' + (i + 1) + ': ' + c));
+    }
+    const text = outs.filter(Boolean).join('\n');
+    return { text, changes, english, tr, same: text === lines.map(x => x.trim()).join('\n') };
+  }
+  async function reviewAllFull(sh) {
+    const r = getEosR(sh), out = {};
+    for (const id of NOTE_FIELDS) { if (!nlines(r[id]).length) continue; const p = await polishTextV2(r[id]); if (!p.same || p.english.length) out[id] = p; }
+    return out;
+  }
+  function trBadge() {
+    const st = TRX.st;
+    if (st == null) { trStatusV2().then(() => renderSoft()); return ''; }
+    const m = st === 'available' ? ['g', t('tr_ready')] : (st === 'downloadable' || st === 'downloading') ? ['y', t('tr_dlable')] : ['na', t('tr_none')];
+    return `<button class="pill p-${m[0]} sm" style="min-width:auto;border:0;cursor:pointer" data-act="trTest" title="${esc(t('tr_note') + (TRX.err ? ' · ' + TRX.err : ''))}">🌐 ${m[1]} · ${t('tr_test')}</button>`;
+  }
+
+
+  /* ---------- v1.7.1 translation engine: wide English detection + word dictionary + safe Chrome translator ---------- */
+  const EN_VOCAB = new Set(('the a an and or but so we i you he she they it is are was were be been being am have has had do does did done will would can could should must may might ' +
+    'not no yes all any some more less most many much few each every both other another this that these those there here what which who when where why how than then also only just still even ' +
+    'very really too again already yet now today tonight tomorrow yesterday soon later before after during while until since because due about above below over under into onto from with without ' +
+    'for to of on at by in out up down off near next last first second third shift shifts team teams work worked working help helped need needs needed want wanted get got getting go going went gone ' +
+    'make made take took put keep kept give gave send sent move moved moving come came start started finish finished complete completed stop stopped run ran wait waiting waited check checked ' +
+    'please thanks thank follow continue continued support supported prioritize focus escalate escalated report reported note notes issue issues problem problems delay delayed delays ' +
+    'truck trucks trailer trailers load loaded loading unload unloaded unloading dock docks yard door doors lane lanes cage cages pallet pallets tote totes box boxes case cases unit units ' +
+    'label labels station stations printer printers scanner scanners system systems pick picked picking pack packed packing stow stowed stowing sort sorted sorting receive received receiving ' +
+    'ship shipped shipping inbound outbound transfer transfers damaged damage missing pending left remaining full empty late early behind ahead high low volume rate rates goal target plan ' +
+    'associates associate people person headcount staff staffing training meeting area areas floor line lines appointment appointments ticket tickets hours hour minutes ok okay fine good bad ' +
+    'great well better worse broken down working fixed new old big small large heavy many lot lots our their his her my your its them us me him').split(' '));
+  const ES_VOCAB = new Set(('de la el los las que se en por con para una un unos unas del al favor es son está están estaba fue fueron hay había quedan queda pendiente pendientes turno siguiente ' +
+    'camiones camión jaulas jaula tarimas cajas unidades tenemos tuvimos hicimos hace hizo pero también todavía ya muy más menos sin sobre entre hasta desde cuando donde como porque ' +
+    'continuidad seguimiento dar darle apoyo apoyar mover se cargan cargaron descargaron estiba estibar pick recibo patio carril carriles estaciones etiquetas citas día noche hoy mañana ayer').split(' '));
+  const EN_STRONG = /(?<![\p{L}])(the|and|we|with|please|was|were|have|has|been|will|would|should|could|still|because|need|needs|trucks|loaded|unloaded|yard|pending|follow|waiting)(?![\p{L}])/iu;
+  function isEnglish(text) {
+    const toks = String(text).toLowerCase().match(/\p{L}+/gu) || []; if (!toks.length) return false;
+    if (/[áéíóúñ¿¡]/i.test(text) && !EN_STRONG.test(text)) return false;
+    const en = toks.filter(x => EN_VOCAB.has(x) && !ES_VOCAB.has(x)).length, es = toks.filter(x => ES_VOCAB.has(x) && !EN_VOCAB.has(x)).length;
+    if (en === 0) return false;
+    return en > es && (en >= 2 || en / toks.length >= 0.34 || EN_STRONG.test(text));
+  }
+  // word-level fallback for anything the phrase list did not cover
+  const EN_WORD = { yard: 'patio', dock: 'dock', door: 'puerta', doors: 'puertas', lane: 'carril', lanes: 'carriles', full: 'lleno', empty: 'vacío', late: 'tarde', early: 'temprano', behind: 'atrasado', ahead: 'adelantado',
+    high: 'alto', low: 'bajo', volume: 'volumen', rate: 'rate', rates: 'rates', goal: 'meta', target: 'meta', plan: 'plan', waiting: 'en espera', wait: 'esperar', waited: 'esperó', broken: 'descompuesto', fixed: 'reparado',
+    delay: 'retraso', delays: 'retrasos', delayed: 'retrasado', team: 'equipo', teams: 'equipos', work: 'trabajo', worked: 'se trabajó', working: 'trabajando', help: 'apoyo', helped: 'apoyó', need: 'se necesita', needs: 'se necesita', needed: 'se necesitó',
+    move: 'mover', moving: 'moviendo', send: 'enviar', sent: 'se envió', start: 'iniciar', started: 'se inició', finish: 'terminar', finished: 'se terminó', complete: 'completar', stop: 'detener', stopped: 'se detuvo', check: 'revisar', checked: 'se revisó',
+    report: 'reporte', reported: 'se reportó', note: 'nota', notes: 'notas', escalated: 'se escaló', focus: 'enfoque', load: 'carga', loading: 'cargando', unload: 'descarga', unloading: 'descargando', receiving: 'recibo', receive: 'recibir',
+    pick: 'pick', picking: 'pickeando', pack: 'empacar', packing: 'empaque', stow: 'estibar', stowing: 'estibando', sort: 'sort', sorting: 'sorteando', ship: 'enviar', shipping: 'envío', damage: 'daño', transfer: 'transferencia', transfers: 'transferencias',
+    people: 'personas', person: 'persona', staff: 'personal', staffing: 'personal', area: 'área', floor: 'piso', line: 'línea', lines: 'líneas', system: 'sistema', systems: 'sistemas', printer: 'impresora', printers: 'impresoras',
+    tote: 'tote', box: 'caja', case: 'caja', unit: 'unidad', pallet: 'pallet', shift: 'turno', shifts: 'turnos', more: 'más', less: 'menos', most: 'la mayoría', many: 'muchos', much: 'mucho', few: 'pocos', each: 'cada', every: 'cada', both: 'ambos',
+    other: 'otro', another: 'otro', this: 'este', that: 'ese', these: 'estos', those: 'esos', there: 'ahí', here: 'aquí', now: 'ahora', soon: 'pronto', later: 'después', before: 'antes de', after: 'después de', during: 'durante', while: 'mientras',
+    until: 'hasta', since: 'desde', about: 'sobre', over: 'más de', under: 'menos de', into: 'a', near: 'cerca de', next: 'siguiente', last: 'último', second: 'segundo', third: 'tercero', new: 'nuevo', old: 'viejo', big: 'grande', small: 'pequeño',
+    large: 'grande', heavy: 'pesado', lot: 'mucho', lots: 'muchos', good: 'bien', bad: 'mal', great: 'excelente', well: 'bien', better: 'mejor', worse: 'peor', ok: 'ok', okay: 'ok', also: 'también', only: 'solo', just: 'solo', even: 'incluso',
+    very: 'muy', really: 'muy', too: 'también', again: 'otra vez', already: 'ya', yet: 'aún', not: 'no', no: 'no', yes: 'sí', any: 'algún', some: 'algunos', our: 'nuestro', their: 'su', my: 'mi', your: 'tu', its: 'su', them: 'ellos', us: 'nosotros',
+    we: 'nosotros', they: 'ellos', it: '', i: 'yo', you: 'tú', he: 'él', she: 'ella', be: 'ser', been: 'sido', being: 'siendo', am: 'soy', have: 'tener', has: 'tiene', had: 'tuvo', do: 'hacer', does: 'hace', did: 'hizo',
+    will: '', would: '', can: 'puede', could: 'podría', should: 'debe', must: 'debe', may: 'puede', might: 'podría', get: 'obtener', got: 'se obtuvo', go: 'ir', going: 'yendo', went: 'fue', make: 'hacer', made: 'se hizo', take: 'tomar', took: 'tomó',
+    put: 'poner', keep: 'mantener', kept: 'se mantuvo', give: 'dar', gave: 'dio', come: 'venir', came: 'llegó', run: 'correr', ran: 'corrió', so: 'así que', or: 'o', than: 'que', then: 'luego', what: 'qué', which: 'cual', who: 'quien', when: 'cuando',
+    where: 'donde', why: 'por qué', how: 'cómo', an: 'un', out: 'fuera', up: 'arriba', down: 'abajo', off: 'fuera', by: 'por', thanks: 'gracias', thank: 'gracias', tonight: 'esta noche', between: 'entre', opened: 'abierto', closed: 'cerrado', lost: 'se perdieron', found: 'se encontraron', added: 'se agregaron', removed: 'se retiraron',
+    cleaned: 'se limpió', counted: 'se contaron', audited: 'se auditó', trained: 'se capacitó', assigned: 'asignado', reassigned: 'reasignado', requested: 'se solicitó', approved: 'aprobado', arrived: 'llegó', left_: '' };
+  function wordFallback(line) {
+    let n = 0;
+    const out = line.replace(/(?<![\p{L}\d])([A-Za-z]+)(?![\p{L}\d])/gu, w => {
+      if (/^[A-Z0-9]{2,}$/.test(w) && w.length <= 6) return w;        // codes: CPT, MEX2, VRID, WIP…
+      const k = w.toLowerCase(); if (!Object.prototype.hasOwnProperty.call(EN_WORD, k) || ES_VOCAB.has(k)) return w;
+      n++; const v = EN_WORD[k]; return v ? keepCase(w, v) : '';
+    }).replace(/\s{2,}/g, ' ').replace(/(?<![\p{L}])([aA]) el(?![\p{L}])/gu, '$1l').replace(/(?<![\p{L}])([dD]e) el(?![\p{L}])/gu, '$1l').trim();
+    return { out, n };
+  }
+  const withTimeout = (pr, ms, label) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error((label || 'timeout') + ' (' + ms / 1000 + 's)')), ms))]);
+  function trApiV2() {
+    const cands = [];
+    try { cands.push(W && W.Translator); } catch (e) {} try { cands.push(window.Translator); } catch (e) {} try { cands.push(typeof Translator !== 'undefined' ? Translator : null); } catch (e) {}
+    const T = cands.find(x => x && typeof x.create === 'function'); if (T) return { kind: 'Translator', T };
+    try { const tl = (W && W.translation) || window.translation; if (tl && typeof tl.createTranslator === 'function') return { kind: 'translation', T: tl }; } catch (e) {}
+    try { const ai = (W && W.ai) || window.ai; if (ai && ai.translator && typeof ai.translator.create === 'function') return { kind: 'ai', T: ai.translator }; } catch (e) {}
+    return null;
+  }
+  async function trStatusV2() {
+    const a = trApiV2(); TRX.kind = a ? a.kind : 'none';
+    if (!a) { TRX.st = 'none'; TRX.err = t('tr_err_noapi'); return TRX.st; }
+    try {
+      if (a.kind === 'Translator') TRX.st = await withTimeout(a.T.availability({ sourceLanguage: 'en', targetLanguage: 'es' }), 4000, 'availability');
+      else if (a.kind === 'translation') TRX.st = await withTimeout(a.T.canTranslate({ sourceLanguage: 'en', targetLanguage: 'es' }), 4000, 'canTranslate');
+      else TRX.st = (await withTimeout(a.T.capabilities(), 4000, 'capabilities')).languagePairAvailable('en', 'es') || 'no';
+      if (TRX.st === 'readily') TRX.st = 'available'; if (TRX.st === 'after-download') TRX.st = 'downloadable'; if (TRX.st === 'no') TRX.st = 'unavailable';
+      TRX.err = TRX.st === 'unavailable' ? t('tr_err_unavail') : '';
+    } catch (e) { TRX.st = 'error'; TRX.err = (e && e.message) || String(e); }
+    return TRX.st;
+  }
+  async function trGetV2() {
+    if (TRX.tr) return TRX.tr;
+    const a = trApiV2(); if (!a) return null;
+    try {
+      const opts = { sourceLanguage: 'en', targetLanguage: 'es', monitor(m) { try { m.addEventListener('downloadprogress', e => toast(t('tr_dl') + ' ' + Math.round((e.loaded || 0) * 100) + '%')); } catch (x) {} } };
+      const pr = a.kind === 'Translator' ? a.T.create(opts) : a.kind === 'translation' ? a.T.createTranslator(opts) : a.T.create(opts);
+      TRX.tr = await withTimeout(pr, 120000, 'create'); TRX.st = 'available'; TRX.err = ''; return TRX.tr;
+    } catch (e) { TRX.err = (e && e.message) || String(e); TRX.st = 'error'; return null; }  // retried on the next click
+  }
+  function protectCodes(s) { const keep = []; const out = s.replace(/(?<![\p{L}\d])([A-Z]{2,5}\d{0,2}[A-Z0-9]*|\d{6,}[A-Z0-9]*)(?![\p{L}\d])/gu, m => { keep.push(m); return '⟦' + (keep.length - 1) + '⟧'; }); return { out, keep }; }
+  const unprotect = (s, keep) => String(s).replace(/⟦\s*(\d+)\s*⟧/g, (m, i) => keep[+i] != null ? keep[+i] : m);
+  async function translateLine(raw) {      // returns { out, how }
+    const pre = raw.replace(/(?<![\p{L}\d])push(ed|ing)?(?![\p{L}\d])/giu, m => /ed$/i.test(m) ? 'moved' : /ing$/i.test(m) ? 'moving' : 'move');
+    if (TRX.st == null || TRX.st === 'error') await trStatusV2();
+    if (TRX.st && !['none', 'unavailable'].includes(TRX.st)) {
+      const tr = await trGetV2();
+      if (tr) { try { const pc = protectCodes(pre); const x = await withTimeout(tr.translate(pc.out), 10000, 'translate'); if (x && x.trim()) return { out: unprotect(x, pc.keep), how: 'chrome' }; } catch (e) { TRX.err = (e && e.message) || String(e); } }
+    }
+    const ph = phraseLine(raw, true), wf = wordFallback(ph.out);
+    return { out: wf.out, how: 'lib', n: ph.n + wf.n };
+  }
+  async function polishTextV2(txt) {
+    const lines = nlines(txt), outs = [], changes = [], english = [], tr = [];
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i].replace(/^\s*[-*•·>]+\s*/, ''); let line, ch = [];
+      try {
+        if (isEnglish(raw)) {
+          const r = await translateLine(raw), p1 = polishLine(r.out); line = p1.out; ch = p1.ch.filter(c => c !== t('pl_period') && c !== t('pl_cap'));
+          if (r.how === 'chrome') { ch.unshift(t('tr_done') + ' (Chrome)'); tr.push(i + 1); } else ch.unshift(t('tr_phr', { n: r.n || 0 }));
+          if (isEnglish(line)) english.push(i + 1);
+        } else { const p0 = polishLine(raw); line = p0.out; ch = p0.ch; }
+      } catch (e) { const p0 = polishLine(raw); line = p0.out; ch = p0.ch.concat(['⚠ ' + ((e && e.message) || e)]); }
+      outs.push(line); ch.forEach(c => changes.push(t('pl_line') + ' ' + (i + 1) + ': ' + c));
+    }
+    const text = outs.filter(Boolean).join('\n');
+    return { text, changes, english, tr, same: text === lines.map(x => x.trim()).join('\n') };
+  }
+  async function trTest() {
+    toast(t('tr_testing')); TRX.tr = null; TRX.st = null; await trStatusV2();
+    let sample = '';
+    if (TRX.st && !['none', 'unavailable'].includes(TRX.st)) { const tr = await trGetV2(); if (tr) { try { sample = await withTimeout(tr.translate('We loaded all trucks, the yard is full.'), 10000, 'translate'); } catch (e) { TRX.err = e.message; } } }
+    STATE.trDiag = { api: TRX.kind, st: TRX.st, err: TRX.err || '', sample, ua: (navigator.userAgent.match(/(Edg|Chrome)\/[\d.]+/g) || []).join(' '),
+      lib: (await (async () => { const ph = phraseLine('We loaded all trucks, the yard is full and we are waiting for the next shift', true); return wordFallback(ph.out).out; })()) };
+    STATE.pop = 'trDiag'; renderPop(curShift());
+  }
+  POP.trDiag = () => { const d = STATE.trDiag || {}; const ok = !!d.sample;
+    return { title: '🌐 ' + t('tr_test'), html: `<div class="card"><table><tbody>
+      <tr><td>${t('tr_browser')}</td><td><b>${esc(d.ua || '—')}</b></td></tr><tr><td>API</td><td><b>${esc(d.api || '—')}</b></td></tr>
+      <tr><td>${t('status')}</td><td><b class="${ok ? 'c-g' : 'c-y'}">${esc(d.st || '—')}</b></td></tr><tr><td>${t('error')}</td><td class="c-r">${esc(d.err || '—')}</td></tr>
+      <tr><td>Chrome</td><td>${ok ? '✔ ' + esc(d.sample) : '<span class="mut">—</span>'}</td></tr><tr><td>${t('tr_lib')}</td><td>${esc(d.lib || '')}</td></tr></tbody></table>
+      <div class="hint" style="margin-top:.5em">${ok ? t('tr_ok_hint') : t('tr_fail_hint')}</div></div>` }; };
+
+
+  /* =====================================================================
+   * 13j. v1.9 — ASSOCIATE PROFILE POPUP, MANAGER TEAM EXPAND, NEEDS-ATTENTION FLAGS, PHOTO FALLBACK
+   * ===================================================================== */
+  let _RIX = null, _RIXa = null, _RIXb = null;
+  function rosterIdx() {
+    const a = DATA.roster || [], b = DATA.rosterQ || [];
+    if (_RIX && _RIXa === a && _RIXb === b) return _RIX;
+    _RIX = new Map(); b.concat(a).forEach(e => _RIX.set(e.id, e)); _RIXa = a; _RIXb = b; return _RIX;
+  }
+  const PHOTO2 = lg => `https://internal-cdn.amazon.com/badgephotos.amazon.com/?uid=${encodeURIComponent(lg)}`;
+  const PHONETOOL = lg => `https://phonetool.amazon.com/users/${encodeURIComponent(lg)}`;
+  const ATOZ_HOME = 'https://atoz.amazon.work/timecard/managerView/';
+  function atozURL(r) { const tpl = String(((CFG.links || {}).atoz) || '').trim(); if (!tpl || !r) return ''; return tpl.replace(/\{login\}/g, encodeURIComponent(r.login || '')).replace(/\{id\}/g, encodeURIComponent(r.id || '')); }
+  // needs-attention: low rate this shift (below yellow % of plan) per associate
+  let _LP = null, _LPt = 0;
+  function lowPerf() {
+    if (_LP && Date.now() - _LPt < 4000) return _LP;
+    _LP = new Map(); _LPt = Date.now();
+    try { rankTop(CFG.site, 'all').forEach(p => { if (!p.plan) return; p.list.forEach(e => { if (e.pct != null && e.pct < CFG.yellow && e.hours >= Math.max(0.5, CFG.topMinHours)) { const c = _LP.get(e.id); if (!c || e.pct < c.pct) _LP.set(e.id, { proc: dn(p.name), pct: e.pct, metric: p.metric, rate: e.rate }); } }); }); } catch (e) {}
+    return _LP;
+  }
+  function empFlags(x) {
+    const f = [];
+    if (!x) return f;
+    if (x.st === 'none' && !x.other) f.push({ c: 'r', t: t('fl_none') });
+    if (x.isLate) f.push({ c: 'o', t: t('fl_late') + ' +' + x.late + 'm' });
+    const lp = lowPerf().get(x.e.id); if (lp) f.push({ c: 'r', t: t('fl_low') + ': ' + lp.proc + ' ' + fmtPct(lp.pct) });
+    const tb = tenB(x); if (tb === 't1') f.push({ c: 'y', t: t('fl_new1') }); else if (tb === 't2') f.push({ c: 'y', t: t('fl_new2') });
+    return f;
+  }
+  const flagTags = f => f.map(z => `<span class="tag fl-${z.c}">⚠ ${esc(z.t)}</span>`).join('');
+  function empRates(id) {
+    const out = [];
+    try { rankTop(CFG.site, 'all').forEach(p => { const k = p.list.findIndex(v => v.id === id); if (k >= 0) { const e = p.list[k]; out.push({ name: p.name, dir: p.dir, metric: p.metric, rate: e.rate, hours: e.hours, pct: e.pct, rank: k + 1, of: p.list.length }); } }); } catch (e) {}
+    return out.sort((a, b) => b.hours - a.hours);
+  }
+  POP.emp = sh => {
+    if (!STATE.empId) return { title: '👤', html: `<div class="hint">${t('no_data')}</div>`, narrow: true };
+    const id = String(STATE.empId), m = attModel(sh), x = m.list.find(v => v.e.id === id), r = rosterIdx().get(id) || (x && x.e) || { id, name: id, login: '' };
+    const nm = fmtName(r.name) || id, lg = r.login || '', zoom = !!STATE.empZoom;
+    const rates = empRates(id), flags = empFlags(x), g = mgrModel(sh).find(z => z.p && z.p.id === id);
+    const tenure = x && x.tenure != null ? x.tenure : (() => { const sd = parseYMD(r.start); return sd ? Math.round((+sh.date - sd) / 864e5) : null; })();
+    const az = atozURL(r);
+    const row = (k, v) => v == null || v === '' ? '' : `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+    const html = `<div class="emp ${zoom ? 'zoom' : ''}">
+      <div class="empph">${id && /^\d+$/.test(id) ? `<img class="av bigph" src="${PHOTO(id)}" data-lg="${esc(lg)}" data-ini="${esc(initials(nm))}" data-sz="xl" data-act="empZoom" title="${t('emp_zoom')}" alt="">` : `<span class="avi xl">${esc(initials(nm))}</span>`}
+        <div class="sm mut" style="text-align:center;margin-top:.3em">${zoom ? t('emp_zoom_out') : t('emp_zoom')}</div></div>
+      <div class="empin">
+        <div class="empnm">${esc(nm)}</div>
+        <div class="chips" style="margin:.3em 0 .5em">${lg ? `<span class="tag mut" style="font-size:1em">@${esc(lg)}</span>` : ''}<span class="tag mut">ID ${esc(id)}</span>${x ? dTag(x.dept) + stTag(x) : ''}</div>
+        <div class="chips" style="margin:0 0 .6em">${lg ? `<button data-act="cpLogin" data-v="${esc(lg)}" class="on">📋 ${t('emp_copy_login')}</button>` : ''}<button data-act="cpText" data-v="${esc(nm)}">📋 ${t('emp_copy_name')}</button><button data-act="cpText" data-v="${esc(id)}">📋 ${t('emp_copy_id')}</button><button data-act="cpText" data-v="${esc(nm + ' | ' + lg + ' | ' + id)}">📋 ${t('emp_copy_all')}</button></div>
+        ${flags.length ? `<div class="chips" style="margin:0 0 .5em">${flagTags(flags)}</div>` : `<div class="sm ok" style="margin:0 0 .5em">✔ ${t('fl_ok')}</div>`}
+        ${row(t('manager'), mgrLink(r.mgr || (x && x.e.mgr) || ''))}${row(t('job'), esc(r.job || ''))}${row(t('shift'), esc(r.shift || ''))}
+        ${row(t('emp_status'), esc(r.status || ''))}${row(t('agency'), esc(r.agency || ''))}
+        ${row(t('tenure'), tenure != null ? tenure + ' ' + t('days') + (tenure <= 13 ? ' 🌱' : '') : '')}${row(t('badge'), esc(r.badge || ''))}
+        ${row(t('first_in') + ' · ' + t('last_punch'), x ? (x.firstIn ? hm(new Date(x.firstIn)) : '—') + ' · ' + (x.last ? hm(new Date(x.last)) : '—') : '')}
+        ${row('📍 ' + t('current_process'), x && x.proc ? `<span class="tag ${x.proc.dir}">${esc(x.proc.proc)}</span> ${fmt(x.proc.hours, 2)} h` : '')}
+      </div></div>
+      ${g ? `<div class="card mgr ${g.dept}" style="margin-top:.6em"><h3>👔 ${t('emp_mgr_of', { n: g.n })}</h3><div class="sm">${t('expected')} <b>${g.exp}</b> · ${t('clocked_in')} <b>${g.ck}</b> · ${t('on_floor')} <b>${g.inn}</b> · <span class="c-r">${t('no_checkin')} <b>${g.none}</b></span> · <span class="c-o">${t('late')} <b>${g.late}</b></span></div>
+        <div class="chips" style="margin-top:.4em"><button data-act="mgrPro" data-v="${esc(g.key)}" class="on">👔 ${t('mgr_profile')}</button><button data-act="empTeam" data-v="${esc(g.key)}">👥 ${t('mgr_team')} (${g.n})</button></div></div>` : ''}
+      <div class="card" style="margin-top:.6em"><h3>📊 ${t('emp_rates_shift')}</h3>${rates.length ? `<table><thead><tr><th>${t('process')}</th><th class="n">${t('rate')}</th><th class="n">%</th><th class="n">${t('hours')}</th><th class="n">${t('rank')}</th></tr></thead><tbody>` +
+        rates.map(q => `<tr><td><span class="tag ${q.dir}">${q.dir.toUpperCase()}</span> ${procLinkWin(CFG.site, q.name, sh.start, new Date(Math.min(Date.now(), +sh.end)))}</td><td class="n"><b>${fmt(q.rate, 1)}</b> <span class="mut sm">${q.metric}</span></td><td class="n">${q.pct != null ? pctPill(q.pct) : '—'}</td><td class="n">${fmt(q.hours, 2)}</td><td class="n">${medal(q.rank - 1)} <span class="mut sm">/ ${q.of}</span></td></tr>`).join('') + '</tbody></table>' : `<div class="hint">${t('emp_no_rates')}</div>`}</div>
+      ${engCard(id, x, sh)}
+      <div class="card" style="margin-top:.6em"><h3>🔗 ${t('emp_links')}</h3>${empLinksHTML(r, sh)}
+        <div class="hint" style="margin-top:.5em">📘 ${t('adapt_na2')}</div></div>`;
+    return { title: '👤 ' + esc(nm), html, narrow: true };
+  };
+
+  // ---------- manager: expand team below the card ----------
+  function mgrTeam(g, base, sh) {
+    const list = base.filter(x => (mgrKey(fmtName(x.e.mgr || '').trim()) || '—') === g.key).sort((a, b) => (ST_ORDER[a.st] - ST_ORDER[b.st]) || String(a.e.name).localeCompare(String(b.e.name)));
+    const need = list.filter(x => empFlags(x).length).length;
+    return `<div class="card mgrx ${g.dept === 'ib' || g.dept === 'ob' ? g.dept : ''}"><h3><span>👥 ${t('mgr_team_of')} <b>${esc(g.name)}</b> · ${list.length}</span>
+      <span class="chips" style="margin:0"><span class="tag mut">${t('clocked_in')} ${g.ck}/${g.exp}</span>${need ? `<span class="tag fl-r">⚠ ${t('mgr_need', { n: need })}</span>` : ''}<button data-act="mgrCopyLogins" data-v="${esc(g.key)}" class="sm">📋 ${t('copy_logins')}</button><button data-act="attMgr" data-v="${esc(g.key)}" class="sm">▦ ${t('view_grid')}</button><button data-act="mgrToggle" data-v="${esc(g.key)}" class="sm">✕</button></span></h3>
+      <div class="agrid">${list.map(x => aCard(x, sh)).join('') || `<div class="hint">${t('no_data')}</div>`}</div></div>`;
+  }
+
+
+  /* =====================================================================
+   * 13k. v1.10 — MANAGER PROFILE POPUP, ASSOCIATE LINKS (Time Card / FCLM / ADAPT), ENGAGEMENT LOG
+   * ===================================================================== */
+  const encU = v => encodeURIComponent(v == null ? '' : String(v));
+  function linkTpl(key, r, sh) {
+    const tpl = String(((CFG.links || {})[key]) || '').trim(); if (!tpl || !r) return '';
+    return tpl.replace(/\{login\}/g, encU(r.login)).replace(/\{id\}/g, encU(r.id)).replace(/\{badge\}/g, encU(r.badge)).replace(/\{site\}/g, encU(CFG.site)).replace(/\{date\}/g, encU(ymd((sh || curShift()).date)));
+  }
+  const siteOf = r => (r && (DATA.roster || []).indexOf(r) >= 0) ? CFG.site : (r && (DATA.rosterQ || []).indexOf(r) >= 0 ? 'QYY7' : '—');
+  const yearsOf = r => { const sd = r && parseYMD(r.start); return sd ? (Date.now() - sd) / (365.25 * 864e5) : null; };
+  const fmtYears = y => y == null ? '—' : y < 1 ? Math.max(0, Math.round(y * 12)) + ' ' + t('months') : y.toFixed(1) + ' ' + t('years');
+  const mgrKeyOf = nm => mgrKey(fmtName(nm || '').trim()) || '—';
+  const mgrLink = (nm, cls) => { const n = fmtName(nm || '').trim(); return n ? `<a href="#" class="${cls || ''}" data-act="mgrPro" data-v="${esc(mgrKeyOf(n))}" title="${esc(t('mgr_profile'))}">${esc(n)}</a>` : '—'; };
+  function mgrAvatar(g, size) {
+    const p = g.p, lg = (p && p.login) || g.login || '', sz = size ? ' ' + size : '', ini = esc(initials(g.name)), key = esc(g.key);
+    if (p && /^\d+$/.test(p.id)) return `<img class="av${sz} clk" loading="lazy" src="${PHOTO(p.id)}" alt="" data-ini="${ini}" data-sz="${size || ''}" data-lg="${esc(lg)}" data-act="mgrPro" data-v="${key}" title="${esc(g.name)}">`;
+    if (g.mid && /^\d+$/.test(g.mid)) return `<img class="av${sz} clk" loading="lazy" src="${PHOTO(g.mid)}" alt="" data-ini="${ini}" data-sz="${size || ''}" data-lg="${esc(lg)}" data-act="mgrPro" data-v="${key}" title="${esc(g.name)}">`;
+    if (lg) return `<img class="av${sz} clk" loading="lazy" src="${PHOTO2(lg)}" alt="" data-tried="1" data-ini="${ini}" data-sz="${size || ''}" data-act="mgrPro" data-v="${key}" title="${esc(g.name)}">`;
+    return `<span class="avi${sz} clk" data-act="mgrPro" data-v="${key}" title="${esc(g.name)}">${ini}</span>`;
+  }
+  // ---------- engagement log (saved in this browser, per associate) ----------
+  const ENG_TYPES = [['ci', '✅', 'eng_ci'], ['huddle', '🗣️', 'eng_huddle'], ['coach', '🎯', 'eng_coach'], ['stu', '📘', 'eng_stu'], ['recog', '🏅', 'eng_recog']];
+  const engGet = id => store.get('eng_' + id, []) || [];
+  const engSet = (id, l) => store.set('eng_' + id, l.slice(-40));
+  function engSuggest(x) {
+    const s = [], lp = x ? lowPerf().get(x.e.id) : null, tb = x ? tenB(x) : null, l = x ? engGet(x.e.id) : [], since = Date.now() - 7 * 864e5;
+    const had = ty => l.some(e => e.type === ty && e.ts >= since);
+    if (lp && !had('stu') && !had('coach')) s.push({ ty: 'stu', txt: t('eng_sug_stu', { p: lp.proc, v: fmtPct(lp.pct) }) });
+    if ((tb === 't1' || tb === 't2') && !had('ci')) s.push({ ty: 'ci', txt: t('eng_sug_ci') });
+    if (x && x.isLate && !had('huddle')) s.push({ ty: 'huddle', txt: t('eng_sug_late') });
+    return s;
+  }
+  function engCard(id, x, sh) {
+    const l = engGet(id).slice().reverse(), sug = engSuggest(x), lab = ty => { const z = ENG_TYPES.find(q => q[0] === ty); return z ? z[1] + ' ' + t(z[2]) : ty; };
+    return `<div class="card" style="margin-top:.6em"><h3>🤝 ${t('eng_title')} <span class="tag mut">${l.length}</span></h3>
+      ${sug.length ? `<div class="chips" style="margin:0 0 .4em">${sug.map(s => `<button data-act="engAdd" data-v="${s.ty}" class="sm sugb">💡 ${esc(s.txt)}</button>`).join('')}</div>` : ''}
+      <div class="chips" style="margin:0 0 .3em"><input id="tcc-engnote" placeholder="${t('eng_note_ph')}" style="flex:1;min-width:14em">${ENG_TYPES.map(([ty, ic, k]) => `<button data-act="engAdd" data-v="${ty}" class="sm">${ic} ${t(k)}</button>`).join('')}</div>
+      ${l.length ? `<table class="st"><tbody>${l.slice(0, 12).map((e, i) => `<tr><td class="sm">${esc(iso(new Date(e.ts)))} ${esc(hm(new Date(e.ts)))}</td><td>${esc(lab(e.type))}</td><td class="sm">${esc(e.note || '')}</td><td class="sm mut">${esc(e.by || '')}</td><td><button data-act="engDel" data-v="${l.length - 1 - i}" class="sm">✕</button></td></tr>`).join('')}</tbody></table>` : `<div class="hint" style="margin:0">${t('eng_none')}</div>`}
+      <div class="hint" style="margin:.4em 0 0">${t('eng_local')}</div></div>`;
+  }
+  // ---------- associate links ----------
+  function empLinksHTML(r, sh) {
+    const tc = linkTpl('timecard', r, sh), ad = linkTpl('adapt', r, sh), az = linkTpl('atoz', r, sh);
+    const tile = (href, lc, ic, nm, host, act, v) => `<a class="ltile" style="--lc:${lc}" href="${esc(href || '#')}" ${act ? `data-act="${act}" data-v="${esc(v || '')}"` : 'target="_blank" rel="noopener"'}><span class="lic">${ic}</span><span class="lnm">${nm}</span><span class="lhost">${host}</span></a>`;
+    return `<div class="lgrid">` +
+      (tc ? tile(tc, '#ff9900', '🕒', t('tc_link'), 'A to Z') : tile('#', '#ff9900', '🕒', t('tc_link'), t('tc_copy_open'), 'tcGo', r.id)) +
+      tile(tdURL(CFG.site, r.id, sh), '#2d6cdf', '⏱️', 'FCLM ' + t('emp_fclm'), 'fclm-portal') +
+      (ad ? tile(ad, '#e74c3c', '📘', 'ADAPT', 'ADAPT') : tile('#', '#e74c3c', '📘', 'ADAPT', t('adapt_set'), 'tab', 'settings')) +
+      (az ? tile(az, '#ff9900', '🅰️', 'A to Z', t('emp_profile')) : '') +
+      tile(PHOTO(r.id), '#16a085', '🪪', t('emp_photo'), 'badgephotos') + '</div>';
+  }
+  // ---------- MANAGER PROFILE ----------
+  POP.mgr = sh => {
+    const base = attModel(sh).list, g = mgrModel(sh, base).find(z => z.key === STATE.mgrKey);
+    if (!g) return { title: '👔', html: `<div class="hint">${t('no_data')}</div>`, narrow: true };
+    const p = g.p, lg = (p && p.login) || g.login || '', yrs = yearsOf(p), cls = g.pct == null ? 'na' : pctCls(g.pct), az = linkTpl('atozMgr', p || { login: lg, id: g.mid || '' }, sh) || (p ? linkTpl('atoz', p, sh) : '');
+    const team = base.filter(x => mgrKeyOf(x.e.mgr) === g.key), need = team.map(x => ({ x, f: empFlags(x) })).filter(z => z.f.length);
+    const row = (k, v) => v == null || v === '' ? '' : `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+    const tile = (href, lc, ic, nm, host, act, v) => `<a class="ltile" style="--lc:${lc}" href="${esc(href || '#')}" ${act ? `data-act="${act}" data-v="${esc(v || '')}"` : 'target="_blank" rel="noopener"'}><span class="lic">${ic}</span><span class="lnm">${nm}</span><span class="lhost">${host}</span></a>`;
+    const html = `<div class="emp"><div class="empph">${mgrAvatar(g, 'xl')}</div><div class="empin">
+        <div class="empnm">${esc(g.name)}</div>
+        <div class="chips" style="margin:.3em 0 .5em">${lg ? `<span class="tag mut" style="font-size:1em">@${esc(lg)}</span>` : ''}${dTag(g.dept)}<span class="tag mut">🏭 ${esc(p ? siteOf(p) : CFG.site)}</span><span class="tag mut">👔 ${t('emp_mgr_of', { n: g.n })}</span></div>
+        <div class="chips" style="margin:0 0 .6em">${lg ? `<button data-act="cpLogin" data-v="${esc(lg)}" class="on">📋 ${t('emp_copy_login')}</button>` : ''}<button data-act="cpText" data-v="${esc(g.name)}">📋 ${t('emp_copy_name')}</button><button data-act="mgrCopyLogins" data-v="${esc(g.key)}">📋 ${t('copy_logins')} (${g.n})</button></div>
+        ${row(t('job'), esc((p && p.job) || ''))}${row('🗓️ ' + t('mgr_years'), p ? fmtYears(yrs) + (p.start ? ` <span class="mut sm">(${esc(p.start)})</span>` : '') : `<span class="mut">${t('mgr_not_found')}</span>`)}
+        ${row('🏭 ' + t('mgr_site'), esc(p ? siteOf(p) + (p.dept ? ' · ' + (CFG.roster.depts[p.dept] === 'ib' ? 'Inbound' : CFG.roster.depts[p.dept] === 'ob' ? 'Outbound' : 'Dept ' + p.dept) : '') : CFG.site))}
+        ${row(t('shift'), esc((p && p.shift) || ''))}${row(t('manager'), p && p.mgr ? mgrLink(p.mgr) : '')}
+      </div></div>
+      <div class="mgrk" style="margin-top:.6em"><div><b>${g.n}</b><span>${t('mgr_team_n')}</span></div><div><b>${g.exp}</b><span>${t('expected')}</span></div><div><b class="c-${cls}">${g.ck}</b><span>${t('clocked_in')}</span></div><div><b class="c-${cls}">${g.pct == null ? '—' : Math.round(g.pct) + '%'}</b><span>${t('mgr_att')}</span></div>
+        <div><b class="c-g">${g.inn}</b><span>${t('on_floor')}</span></div><div><b class="c-r">${g.none}</b><span>${t('no_checkin')}</span></div><div><b class="c-o">${g.late}</b><span>${t('late')}</span></div><div><b class="c-y">${g.t1 + g.t2}</b><span>${t('new_aa')}</span></div></div>
+      <div class="bar"><b class="b-${cls}" style="width:${clamp(g.pct || 0, 0, 100)}%"></b></div>
+      ${g.top.length ? `<div class="sm" style="margin:.5em 0">📍 ${g.top.map(([k, n]) => `<span class="tag ${k.split('|')[0]}">${esc(k.split('|')[1])} ${n}</span>`).join(' ')}</div>` : ''}
+      <div class="card" style="margin-top:.6em"><h3>⚠ ${t('mgr_need_list')} <span class="tag ${need.length ? 'fl-r' : 'mut'}">${need.length}</span></h3>${need.length ? need.slice(0, 40).map(({ x, f }) => `<div class="achip">${avatar(x.e.id, x.e.name, 'sm')}<div style="min-width:0;flex:1"><div class="nm">${empLink(x.e.id, x.e.name, sh)}</div><div class="lg">${esc(x.e.login || x.e.id)}</div></div><div class="chips" style="margin:0;justify-content:flex-end">${flagTags(f)}</div></div>`).join('') : `<div class="sm ok">✔ ${t('fl_ok')}</div>`}</div>
+      <div class="card" style="margin-top:.6em"><h3>🔗 ${t('emp_links')}</h3><div class="lgrid">
+        ${az ? tile(az, '#ff9900', '🅰️', 'A to Z', t('emp_profile')) : tile('#', '#ff9900', '🅰️', 'A to Z', t('atoz_copy_open'), 'atozGo', lg || g.name)}
+        ${lg ? tile(PHONETOOL(lg), '#9b59b6', '👤', 'Phonetool', 'phonetool') : ''}
+        ${p ? tile(tdURL(siteOf(p) === '—' ? CFG.site : siteOf(p), p.id, sh), '#2d6cdf', '⏱️', 'FCLM ' + t('emp_fclm'), 'fclm-portal') : ''}
+        ${lg ? tile('mailto:' + lg + '@amazon.com', '#16a085', '✉️', t('email'), lg + '@amazon.com') : ''}
+        ${p ? tile(PHOTO(p.id), '#16a085', '🪪', t('emp_photo'), 'badgephotos') : ''}</div>
+        ${p ? '' : `<div class="hint" style="margin-top:.5em">${t('mgr_not_found_hint')}</div>`}</div>
+      <div class="chips" style="margin-top:.7em"><button data-act="empTeam" data-v="${esc(g.key)}" class="on">👥 ${t('mgr_team')} (${g.n})</button></div>`;
+    return { title: '👔 ' + esc(g.name), html, narrow: true };
+  };
+
+
+  /* =====================================================================
+   * 13l. v1.13 — PAGE TOOLS (FCLM page-aware dock), pprConfig TARGETS, RATE vs GOAL, 12-HOUR TIME
+   *       built from: FCLM Intradays 3.4 (Datonat), FCLM Highlighter 2.0 (shocklp), Convert 24h→12h 1.0 (bubrandm)
+   * ===================================================================== */
+  const PAGE = (() => {
+    const p = location.pathname;
+    const type = /processPathRollup/i.test(p) ? 'ppr' : /functionRollup/i.test(p) ? 'fr' : /ppaTimeOnTask/i.test(p) ? 'ppatot' : /timeOnTask/i.test(p) ? 'tot'
+      : /pprConfig/i.test(p) ? 'pprcfg' : /timeDetails/i.test(p) ? 'td' : /employeeRoster/i.test(p) ? 'roster' : /\/node\b/i.test(p) ? 'node' : /laborTransfer/i.test(p) ? 'transfer' : /\/reports\//i.test(p) ? 'report' : 'other';
+    return { type, wh: (new URLSearchParams(location.search).get('warehouseId') || '').toUpperCase(), isReport: /\/reports\//i.test(p) || type === 'node' };
+  })();
+  const PAGE_NAME = { ppr: 'Process Path Rollup', fr: 'Function Rollup', tot: 'Time on Task', ppatot: 'PPA Time on Task', pprcfg: 'PPR Config', td: 'Time Details', roster: 'Employee Roster', node: 'Node', transfer: 'Labor Transfer', report: 'Report', other: 'FCLM' };
+
+  // ---------- pprConfig: target rates per process path ----------
+  const CFG_URL = wh => FCLM + '/config/pprConfig?warehouseId=' + wh;
+  function cellVal(td) {
+    if (!td) return '';
+    const inp = td.querySelector('input:not([type=hidden]):not([type=checkbox]),select,textarea');
+    if (inp) return clean(inp.tagName === 'SELECT' ? (inp.options[inp.selectedIndex] || {}).text || inp.value : inp.value);
+    return clean(td.textContent);
+  }
+  function parsePPRConfig(doc) {
+    const items = {}, headsSeen = [];
+    const RATE_RX = /(rate|uph|jph|tph|cplh|plan|goal|target|productiv)/i, NOT_RX = /(hour|hrs|volume|vol\b|date|time|id\b|shift|percent|%)/i;
+    doc.querySelectorAll('table').forEach(tb => {
+      const rows = [...tb.querySelectorAll('tr')]; if (rows.length < 2) return;
+      let hi = rows.findIndex(r => r.querySelector('th')); if (hi < 0) hi = 0;
+      const heads = [...rows[hi].querySelectorAll('th,td')].map(c => clean(c.textContent));
+      const nameCol = heads.findIndex(h => /(process|line ?item|name|path|function)/i.test(h));
+      const rateCols = heads.map((h, i) => (RATE_RX.test(h) && !NOT_RX.test(h)) ? i : -1).filter(i => i >= 0 && i !== nameCol);
+      if (heads.some(Boolean)) headsSeen.push(heads.filter(Boolean).join(' | '));
+      if (nameCol < 0 || !rateCols.length) return;
+      const primary = rateCols.find(i => /(plan|goal|target)/i.test(heads[i])) != null ? rateCols.find(i => /(plan|goal|target)/i.test(heads[i])) : rateCols[0];
+      rows.slice(hi + 1).forEach(tr => {
+        const tds = [...tr.querySelectorAll('td,th')]; if (tds.length <= nameCol) return;
+        const name = cellVal(tds[nameCol]); if (!name || name.length > 80) return;
+        const cols = {}; rateCols.forEach(i => { const v = num(cellVal(tds[i])); if (v != null) cols[heads[i]] = v; });
+        const rate = num(cellVal(tds[primary]));
+        if (rate == null && !Object.keys(cols).length) return;
+        if (!items[name]) items[name] = { name, rate: rate != null ? rate : Object.values(cols)[0], col: heads[primary], cols };
+      });
+    });
+    // fallback: PPR-style rows (td.lineItemName + numeric cells)
+    if (!Object.keys(items).length) doc.querySelectorAll('tr').forEach(tr => {
+      const nc = tr.querySelector('td.lineItemName'); if (!nc) return; const name = clean(nc.textContent.split('\n')[0]);
+      const v = [...tr.querySelectorAll('td')].map(cellVal).map(num).filter(x => x != null); if (name && v.length) items[name] = { name, rate: v[v.length - 1], col: 'last number', cols: {} };
+    });
+    return { items, n: Object.keys(items).length, heads: headsSeen.slice(0, 4) };
+  }
+  function loadCfgTargets(wh, force) {
+    const url = CFG_URL(wh);
+    return cached('pprcfg_' + wh, 12 * 36e5, () => track('pprcfg_' + wh, 'FCLM pprConfig (target rates) ' + wh, url, async () => {
+      const r = parsePPRConfig(parseHTML(await getText(url, 2))); r.note = r.n ? '' : t('cfg_optional'); return r;   // v1.20: no rate column on pprConfig = fine, PPR plan rate is used
+    }), force);
+  }
+  function cfgTarget(wh, name) {
+    const c = (DATA.cfgT || {})[wh]; if (!c || !c.items) return null;
+    const it = findItem(c.items, name) || findItem(c.items, dn(name)); return it && it.rate > 0 ? it : null;
+  }
+
+  // ---------- RATE vs GOAL ----------
+  function flowForProc(wh, name) {
+    const sq = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+    return CFG.flows.find(f => f.wh === wh && (f.find || []).some(([n]) => sq(n) === sq(name))) || null;
+  }
+  function rvgRows(sh, wh) {
+    const pp = DATA.ppr[wh]; if (!pp) return null;
+    const names = UI.ratesAll ? Object.values(pp.items).map(i => i.name) : [].concat((CFG.rates[wh] || {}).ib || [], (CFG.rates[wh] || {}).ob || []);
+    const prs = planRows(sh), wp = wpFor(sh);
+    return names.map(n => {
+      const it = findItem(pp.items, n); if (!it) return null;
+      const ct = cfgTarget(wh, it.name), target = ct ? ct.rate : (it.plan > 0 ? it.plan : null), tsrc = ct ? 'cfg' : (it.plan > 0 ? 'ppr' : '');
+      const perf = target && it.rate != null ? it.rate / target * 100 : null;
+      const f = flowForProc(wh, it.name), pr = f ? prs.find(r => r.id === f.id) : null, wf = f && wp ? wpFlow(wp, f.id) : null;
+      const goal = pr && pr.target ? pr.target : null, gpct = goal && pr.actual != null ? pr.actual / goal * 100 : null, pace = pr && pr.pace ? pr.pace.pctExp : null;
+      return { name: it.name, dir: it.dir, rate: it.rate, target, tsrc, perf, vol: it.vol, goal, gpct, pace, wpRate: wf ? wf.rate : null, flow: f ? f.label : '' };
+    }).filter(Boolean);
+  }
+  function rvgVerdict(r) {
+    const ok = v => v != null && v >= CFG.green, mid = v => v != null && v >= CFG.yellow;
+    if (r.perf == null && r.pace == null) return ['na', '—'];
+    if (r.pace == null) return [ok(r.perf) ? 'g' : mid(r.perf) ? 'y' : 'r', ok(r.perf) ? t('rvg_rate_ok') : t('rvg_rate_low')];
+    if (ok(r.perf) && ok(r.pace)) return ['g', '✔ ' + t('rvg_both_ok')];
+    if (ok(r.perf) && !ok(r.pace)) return ['y', t('rvg_rate_ok_goal_bad')];
+    if (!ok(r.perf) && ok(r.pace)) return ['y', t('rvg_goal_ok_rate_bad')];
+    return ['r', t('rvg_both_bad')];
+  }
+  RENDER.rvg = function (sh) {
+    let o = `<div class="chips">${legend()}<button data-act="ratesAll" class="${UI.ratesAll ? 'on' : ''}">${t('all_processes')}</button><span class="hint" style="margin:0">${t('rvg_hint')}</span></div>`;
+    CFG.nodes.forEach(wh => {
+      const rows = rvgRows(sh, wh), ct = (DATA.cfgT || {})[wh];
+      o += `<div class="ttl" style="margin-top:.6em">🏭 ${wh} <span class="tag ${ct ? 'mut' : 'fl-y'}">🎯 pprConfig: ${ct ? ct.n + ' ' + t('rvg_targets') : t('rvg_no_cfg')}</span><a class="vlink" href="${esc(CFG_URL(wh))}" target="_blank" rel="noopener">pprConfig <span class="ext">↗</span></a></div>` + srcErr(['pprcfg_' + wh]);
+      if (!rows) { o += loadingOr(false, ''); return; }
+      ['ib', 'ob'].forEach(d => {
+        const rs = rows.filter(r => r.dir === d); if (!rs.length) return;
+        o += `<div class="card ${d}" style="margin-bottom:.6em"><h3><span class="c-${d}">${d === 'ib' ? '📥 IB · Inbound' : '📤 OB · Outbound'}</span></h3><table><thead><tr><th>${t('process')}</th>
+          <th class="n">${t('rvg_target')}</th><th class="n">${t('rate')}</th><th class="n">${t('rvg_perf')}</th><th class="n">${t('rvg_goal')}</th><th class="n">${t('volume')}</th><th class="n">${t('rvg_goal_pct')}</th><th class="n">${t('rvg_pace')}</th><th>${t('status')}</th></tr></thead><tbody>` +
+          rs.map(r => { const [vc, vt] = rvgVerdict(r);
+            return `<tr><td>${procLinkWin(wh, r.name, sh.start, new Date(Math.min(Date.now(), +sh.end)), dn(r.name))}${r.flow ? ` <span class="src">${esc(r.flow)}</span>` : ''}</td>
+              <td class="n">${fmt(r.target, 1)}${r.tsrc ? ` <span class="src">${r.tsrc === 'cfg' ? 'cfg' : 'PPR'}</span>` : ''}${r.wpRate ? `<div class="sm mut">📅 ${fmt(r.wpRate, 1)}</div>` : ''}</td>
+              <td class="n"><b>${fmt(r.rate, 1)}</b></td><td class="n">${r.perf != null ? pctPill(r.perf) : '—'}</td>
+              <td class="n">${r.goal ? fmt(r.goal) : '<span class="mut">—</span>'}</td><td class="n">${fmt(r.vol)}</td><td class="n">${r.gpct != null ? pctPill(r.gpct) : '—'}</td><td class="n">${r.pace != null ? pctPill(r.pace) : '—'}</td>
+              <td><span class="tag fl-${vc === 'g' ? 'g' : vc === 'y' ? 'y' : vc === 'r' ? 'r' : 'n'}">${esc(vt)}</span></td></tr>`; }).join('') + '</tbody></table></div>';
+      });
+    });
+    const cfgRows = CFG.nodes.map(wh => (DATA.cfgT || {})[wh]).filter(Boolean);
+    if (cfgRows.length) o += `<details style="margin-top:.4em"><summary class="mut">🎯 ${t('rvg_cfg_list')}</summary>` + CFG.nodes.map(wh => { const c = (DATA.cfgT || {})[wh]; if (!c) return '';
+      return `<div class="card" style="margin-top:.4em"><h3>${wh} · ${c.n}</h3><table class="st"><tbody>${Object.values(c.items).slice(0, 150).map(x => `<tr><td>${esc(x.name)}</td><td class="n"><b>${fmt(x.rate, 2)}</b> <span class="mut sm">${esc(x.col || '')}</span></td></tr>`).join('')}</tbody></table></div>`; }).join('') + '</details>';
+    return o;
+  };
+
+  // ---------- 12-hour time (from "Convert 24-Hour Time to 12-Hour Time") ----------
+  const T12_RX = /(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?(?!\s?[AaPp][Mm])(?![\d:])/g;
+  const T12 = new Map();
+  function time12Undo() { T12.forEach((orig, n) => { try { if (n.isConnected) n.nodeValue = orig; } catch (e) {} }); T12.clear(); }
+  function time12Run() {
+    if (!document.body || !CFG.time12) return;
+    const skip = el => !el || el.closest('#tcc-root,#tcc-pill,#tcc-dock,#tcc-toast,script,style,textarea,input,select,.rightAlign');
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => (T12_RX.test(n.nodeValue) && (T12_RX.lastIndex = 0, !skip(n.parentElement))) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+    const list = []; while (w.nextNode()) list.push(w.currentNode);
+    list.forEach(n => { if (!T12.has(n)) T12.set(n, n.nodeValue); n.nodeValue = n.nodeValue.replace(T12_RX, (m, h, mi, s) => { h = +h; const ap = h >= 12 ? 'PM' : 'AM'; const hh = h % 12 === 0 ? 12 : h % 12; return hh + ':' + mi + (s ? ':' + s : '') + ' ' + ap; }); });
+  }
+
+  // ---------- table tools (from "FCLM Highlighter"): star rows, show only starred, filter, % colors ----------
+  function pageRows() {
+    if (!document.querySelectorAll || PAGE.type === 'other') return [];
+    if (PAGE.type === 'ppr') return [...document.querySelectorAll('tr')].filter(tr => tr.querySelector('td.lineItemName'));
+    return [...document.querySelectorAll('table tr')].filter(tr => tr.querySelector('td') && (tr.querySelector('a[href*="mployeeId="]') || tr.classList.contains('tot-row') || tr.classList.contains('lineItem') || tr.classList.contains('empl-all') || tr.classList.contains('empl-amzn')));
+  }
+  function rowKey(tr) {
+    if (PAGE.type === 'ppr') { const nc = tr.querySelector('td.lineItemName'); const a = nc && nc.querySelector('a'); return clean(a ? a.textContent : String(nc ? nc.textContent : '').split('\n')[0]); }
+    const a = tr.querySelector('a[href*="mployeeId="]'); if (a) { const m = /mployeeId=([^&#]+)/.exec(a.getAttribute('href') || ''); if (m) return 'e:' + decodeURIComponent(m[1]); }
+    const td = tr.querySelector('td'); return clean(td ? td.textContent : '').slice(0, 60);
+  }
+  const rowEmp = tr => { const a = tr.querySelector('a[href*="mployeeId="]'); const m = a && /mployeeId=([^&#]+)/.exec(a.getAttribute('href') || ''); return m ? decodeURIComponent(m[1]) : ''; };
+  const hlKey = () => 'hl_' + PAGE.type + '_' + (PAGE.wh || 'X');
+  const hlGet = () => new Set(store.get(hlKey(), []) || []);
+  function pageTableApply() {
+    const rows = pageRows(), hl = hlGet(), only = !!STATE.dkOnly, q = norm(STATE.dkQ || '');
+    rows.forEach(tr => {
+      const k = rowKey(tr); if (!k) return;
+      const td = tr.querySelector('td'); if (td && !td.querySelector('.tcc-rowp')) {
+        const id = rowEmp(tr); if (id) { const b = document.createElement('span'); b.className = 'tcc-rowp'; b.textContent = '👤'; b.title = t('emp_open'); b.setAttribute('data-id', id); td.insertBefore(b, td.firstChild); }
+      }
+      tr.classList.remove('tcc-hl'); if (tr.style.display === 'none') tr.style.display = '';
+    });
+    if (PAGE.type === 'ppr') pprHighlight();
+    else if (CFG.dock.colors !== false) document.querySelectorAll('td.ratioToPlan, td.ratio').forEach(td => {
+      const v = num(td.textContent); td.classList.remove('tcc-rg', 'tcc-ry', 'tcc-rr'); if (v == null || v <= 0) return; td.classList.add(v >= CFG.green ? 'tcc-rg' : v >= CFG.yellow ? 'tcc-ry' : 'tcc-rr');
+    });
+    return { rows: rows.length, starred: rows.filter(tr => hl.has(rowKey(tr))).length };
+  }
+
+  // ---------- v1.19 Process Path Rollup highlight: green = goal met, red = not met (whole line) ----------
+  function cellCols(table) {                                     // real column index of every cell (handles rowspan / colspan)
+    const occ = [], out = new Map();
+    [...table.rows].forEach((tr, ri) => { occ[ri] = occ[ri] || []; let c = 0;
+      [...tr.cells].forEach(td => { while (occ[ri][c]) c++; out.set(td, c); const rs = Math.max(1, td.rowSpan || 1), cs = Math.max(1, td.colSpan || 1);
+        for (let r = 0; r < rs; r++) { occ[ri + r] = occ[ri + r] || []; for (let k = 0; k < cs; k++) occ[ri + r][c + k] = 1; } c += cs; }); });
+    return out;
+  }
+  function pprHighlight() {
+    const mode = CFG.dock.hl || 'goal'; let n = 0;
+    document.querySelectorAll('.tcc-hl-g,.tcc-hl-y,.tcc-hl-r,.tcc-pc-g,.tcc-pc-y,.tcc-pc-r').forEach(el => el.classList.remove('tcc-hl-g', 'tcc-hl-y', 'tcc-hl-r', 'tcc-pc-g', 'tcc-pc-y', 'tcc-pc-r'));
+    if (mode === 'off') return 0;
+    document.querySelectorAll('table').forEach(tb => {
+      const ths = [...tb.querySelectorAll('th')]; const pth = ths.find(th => /%\s*to\s*plan/i.test(th.textContent) && (th.colSpan || 1) === 1); if (!pth) return;
+      const cols = cellCols(tb), pc = cols.get(pth), lth = ths.find(th => /line\s*items?/i.test(th.textContent)), lc = lth ? cols.get(lth) : 0;
+      const vth = ths.find(th => /^\s*vol(ume)?\s*$/i.test(th.textContent)), vc = vth ? cols.get(vth) : null;
+      [...tb.rows].forEach(tr => {
+        const cells = [...tr.cells].filter(td => td.tagName === 'TD'); if (!cells.length) return;
+        const pcell = cells.find(td => cols.get(td) === pc); if (!pcell) return;
+        const v = num(pcell.textContent); if (v == null) return;
+        const vol = vc != null ? num((cells.find(td => cols.get(td) === vc) || {}).textContent) : null;
+        if (v <= 0 && !(vol > 0)) return;                          // no volume and 0% = no data, leave it plain
+        const c = mode === 'tiers' ? (v >= CFG.green ? 'g' : v >= CFG.yellow ? 'y' : 'r') : (v >= 100 ? 'g' : 'r');
+        cells.forEach(td => { if (cols.get(td) >= lc) td.classList.add('tcc-hl-' + c); });
+        pcell.classList.add('tcc-pc-' + c); n++;
+      });
+    });
+    STATE.hlN = n; return n;
+  }
+
+  // ---------- intraday shift buttons + node switcher (from "FCLM Intradays") ----------
+  // v1.22: the 4 buttons are always REAL shifts that already started (current + the 3 before it), each with its own date and time.
+  // (Before, "Day today / Night today" pointed to shifts that had not started yet after midnight, so they loaded nothing.)
+  const DOW = { en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], es: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] };
+  const tm = d => CFG.time12 ? ((d.getHours() % 12 || 12) + (d.getMinutes() ? ':' + pad(d.getMinutes()) : '') + (d.getHours() < 12 ? 'a' : 'p')) : hm(d);
+  function shiftBtnLabel(sh) {
+    const d = sh.date, dw = (DOW[CFG.lang] || DOW.en)[d.getDay()];
+    return `${sh.type === 'day' ? '☀️' : '🌙'} ${dw} ${pad(d.getDate())}/${pad(d.getMonth() + 1)} · ${tm(sh.start)}–${tm(sh.end)}`;
+  }
+  function dockShifts() {
+    let cur = autoShift(new Date()); if (+cur.start > Date.now()) cur = prevShiftOf(cur);   // between 05:30 and 07:00 the day shift has not started yet
+    const list = [cur];
+    for (let k = 0; k < 3; k++) list.push(prevShiftOf(list[list.length - 1]));
+    return list.reverse().map((sh, i) => [sh.key, sh.type === 'day' ? '☀️' : '🌙', (sh.type === 'day' ? t('day') : t('night')) + ' ' + ymd(sh.date) + (i === 3 ? ' (' + t('dk_now') + ')' : ''), sh]);
+  }
+  // which shift the report on this page is showing right now (read from the form / URL)
+  function pageShiftKey() {
+    try {
+      const q = new URLSearchParams(location.search), sd = (document.getElementById('startDateIntraday') || {}).value || q.get('startDateIntraday'), hh = (document.getElementById('startHourIntraday') || {}).value || q.get('startHourIntraday');
+      const sp = q.get('spanType') || ((document.querySelector('input[name=spanType]:checked') || {}).value);
+      if (!sd || hh == null || (sp && !/intraday/i.test(sp))) return '';
+      const m = /(\d{4})[\/-](\d{2})[\/-](\d{2})/.exec(sd); if (!m) return '';
+      const d = new Date(+m[1], +m[2] - 1, +m[3], +hh, 0, 0); const sh = dockShifts().map(x => x[3]).find(s => Math.abs(+s.start - +d) < 36e5); return sh ? sh.key : '';
+    } catch (e) { return ''; }
+  }
+  function setSel(id, v) {
+    const el = document.getElementById(id); if (!el) return false;
+    const opt = [...el.options].find(o => o.value !== '' && +o.value === v) || [...el.options].find(o => +clean(o.text) === v);
+    if (opt) el.value = opt.value; else el.selectedIndex = /Minute/.test(id) ? Math.round(v / 15) : v;
+    el.dispatchEvent(new Event('change', { bubbles: true })); return true;
+  }
+  const BOOL_FIELDS = /^(privateView|adjustPlanHours|hideEmptyLineItems|employeeStatusActive|employeeType\w*)$/;   // FCLM rejects these when empty (HTTP 400)
+  function intradayURL(sh, base) {
+    const a = sh.start, b = sh.end, u = new URL(base || location.href), P = u.searchParams;
+    P.set('spanType', 'Intraday'); if (!P.get('maxIntradayDays')) P.set('maxIntradayDays', '1'); if (!P.get('reportFormat')) P.set('reportFormat', 'HTML');
+    P.set('startDateIntraday', ymd(a)); P.set('startHourIntraday', a.getHours()); P.set('startMinuteIntraday', a.getMinutes());
+    P.set('endDateIntraday', ymd(b)); P.set('endHourIntraday', b.getHours()); P.set('endMinuteIntraday', b.getMinutes());
+    ['startDateDay', 'startDateWeek', 'startDateMonth'].forEach(k => { if (P.has(k)) P.set(k, ymd(a)); });
+    [...P.keys()].forEach(k => { if (BOOL_FIELDS.test(k) && !/^(true|false)$/i.test(P.get(k))) P.set(k, 'false'); });
+    if (!P.has('privateView')) P.set('privateView', 'false');
+    return u.toString();
+  }
+  function applyIntraday(sh) {
+    const a = sh.start, b = sh.end, sd = document.getElementById('startDateIntraday'), f = sd && sd.form;
+    toast(t('dk_loading') + ' ' + shiftBtnLabel(sh));
+    if (f) {   // fill the visible form too, so you can see exactly what was asked
+      const rb = f.querySelector('input[name=spanType][value=Intraday]') || [...f.querySelectorAll('input[name=spanType]')].find(x => /intraday/i.test(x.value)); if (rb) { rb.checked = true; rb.dispatchEvent(new Event('change', { bubbles: true })); }
+      sd.value = ymd(a); const ed = document.getElementById('endDateIntraday'); if (ed) ed.value = ymd(b);
+      setSel('startHourIntraday', a.getHours()); setSel('startMinuteIntraday', a.getMinutes()); setSel('endHourIntraday', b.getHours()); setSel('endMinuteIntraday', b.getMinutes());
+      if (CFG.dock.autoGo === false) { toast(t('dk_filled')); return; }
+      if (String(f.method || 'get').toLowerCase() === 'get') {   // build the URL from the whole form (keeps every hidden field) — works the same every time
+        const P = new URLSearchParams(); new FormData(f).forEach((v, k) => { if (typeof v !== 'string') return; if (BOOL_FIELDS.test(k) && !/^(true|false)$/i.test(v)) v = 'false'; P.append(k, v); });
+        const base = new URL(f.getAttribute('action') || location.pathname, location.href); base.search = P.toString();
+        location.href = intradayURL(sh, base.toString()); return;
+      }
+      const btn = f.querySelector('input[type=submit],button[type=submit]'); if (btn) btn.click(); else f.submit(); return;
+    }
+    location.href = intradayURL(sh);
+  }
+  function switchNode(wh) { const u = new URL(location.href); u.searchParams.set('warehouseId', wh); toast(t('dk_switch') + ' ' + wh + '…'); location.href = u.toString(); }
+
+  // ---------- TIME ON TASK helper + change function helper ----------
+  function liveRows() {
+    const rows = pageRows().filter(tr => rowEmp(tr)), table = rows[0] && rows[0].closest('table');
+    const heads = table ? [...(table.querySelector('thead tr:last-child') || table.querySelector('tr')).querySelectorAll('th,td')].map(c => clean(c.textContent)) : [];
+    return { heads, rows: rows.map(tr => ({ id: rowEmp(tr), cells: [...tr.querySelectorAll('td')].map(td => clean(td.textContent.replace(/[☆★👤]/g, ''))) })) };
+  }
+  POP.tot = sh => {
+    const L = liveRows(), q = norm(STATE.totQ || ''), rs = L.rows.filter(r => !q || norm(r.cells.join(' ')).includes(q)).slice(0, 300);
+    return { title: '⏱ ' + esc(PAGE_NAME[PAGE.type]) + ' · ' + esc(PAGE.wh), html: `<div class="chips"><input data-inp="totQ" value="${esc(STATE.totQ || '')}" placeholder="${t('search')}" style="min-width:16em"><span class="tag mut">${rs.length} / ${L.rows.length}</span><span class="hint" style="margin:0">${t('tot_hint')}</span></div>
+      <div class="card"><table class="st"><thead><tr><th></th>${L.heads.slice(0, 8).map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rs.map(r => `<tr><td style="white-space:nowrap"><button class="sm" data-act="emp" data-v="${esc(r.id)}">👤</button><button class="sm" data-act="chgOpen" data-v="${esc(r.id)}">↪ ${t('chg_btn')}</button></td>${r.cells.slice(0, 8).map(c => `<td class="sm">${esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td class="mut">${t('no_data')}</td></tr>`}</tbody></table></div>` };
+  };
+  POP.chg = sh => {
+    const id = STATE.chgId, r = rosterIdx().get(id) || { id, name: id, login: '' }, wh = PAGE.wh || CFG.site, pp = DATA.ppr[wh];
+    const procs = pp ? Object.values(pp.items).filter(i => i.pid && (i.dir === 'ib' || i.dir === 'ob')).sort((a, b) => (a.dir + a.name).localeCompare(b.dir + b.name)) : [];
+    const sel = STATE.chgProc || '';
+    return { title: '↪ ' + t('chg_title') + ' · ' + esc(fmtName(r.name) || id), narrow: true, html: `<div class="card"><div class="who">${avatar(id, r.name, 'lg')}<div><div class="nm">${esc(fmtName(r.name) || id)}</div><div class="lg">${esc(r.login || '')} · ${esc(id)}</div></div></div></div>
+      <div class="card" style="margin-top:.6em"><h3>1. ${t('chg_pick')}</h3><select data-inp="chgProc" style="width:100%"><option value="">—</option>${['ib', 'ob'].map(d => `<optgroup label="${d === 'ib' ? 'IB · Inbound' : 'OB · Outbound'}">${procs.filter(p => p.dir === d).map(p => `<option value="${esc(p.name)}"${sel === p.name ? ' selected' : ''}>${esc(dn(p.name))}</option>`).join('')}</optgroup>`).join('')}</select>
+        <h3 style="margin-top:.7em">2. ${t('chg_do')}</h3><div class="chips"><button data-act="chgGo" data-v="transfer" class="on">🔀 ${t('chg_transfer')}</button><button data-act="chgGo" data-v="kiosk">📱 ${t('chg_kiosk')}</button><button data-act="cpLogin" data-v="${esc(r.login || id)}">📋 ${t('emp_copy_login')}</button></div>
+        <div class="hint" style="margin-top:.5em">${t('chg_note')}</div></div>` };
+  };
+
+  // ---------- the DOCK (v1.17: page-aware, sits under the date form, movable, resizable) ----------
+  let dock = null;
+  const PANEL_PAGES = ['ppr', 'fr', 'tot', 'ppatot', 'roster', 'other'];
+  const panelHere = () => IS_FULL || (Array.isArray(CFG.panelPages) ? CFG.panelPages : ['ppr']).includes(PAGE.type);
+  function ensurePanel() { if (!root && typeof bootPanel === 'function') bootPanel(); return !!root; }
+  const dkPos = () => { const pb = CFG.dock.posBy || {}, v = pb[PAGE.type] || (PAGE.type === 'ppr' ? 'top' : CFG.dock.pos); return ['inline', 'float', 'top', 'bottom'].includes(v) ? v : 'inline'; };
+  const barMode = () => !IS_FULL && PAGE.type === 'ppr' && !!dock && (dkPos() === 'top' || dkPos() === 'bottom');
+  const NO_DASH = () => PAGE.type === 'td' || (PAGE.type === 'other' && /employeeId=/i.test(location.search));
+  function barKpis() {
+    if (!root || !Object.keys(DATA.ppr || {}).length) return '';
+    try { const sh = curShift(), h = headline(sh), tp = (((DATA.ppr[CFG.site] || {}).prod || {}).THROUGHPUT || {}).pct, al = alertsList(sh), ar = al.filter(a => a.lvl === 'r').length;
+      const K = (cls, l, v, c) => `<span class="dkk ${cls}"><i>${l}</i><b class="${c ? 'k-' + c : ''}">${v}</b></span>`;
+      return `<span class="dkkp">${K('kib', 'IB', fmtPct(h.ib), pctCls(h.ib))}${K('kob', 'OB', fmtPct(h.ob), pctCls(h.ob))}${K('', 'TP', fmtPct(tp), pctCls(tp))}${h.clocked != null ? K('', '👥', h.clocked) : ''}${al.length ? K('', '⚠', al.length, ar ? 'r' : 'y') : ''}</span>`;
+    } catch (e) { return ''; }
+  }
+  function dockHTML() {
+    const ds = dockShifts(), cur = ds[ds.length - 1][3].key, wh = PAGE.wh, min = !!UI.dkMin, pos = dkPos();
+    const B = (act, v, label, on, title, cls) => `<button data-dk="${act}" data-v="${esc(v || '')}" class="${on ? 'on' : ''} ${cls || ''}" title="${esc(title || '')}">${label}</button>`;
+    const nodes = `<span class="dkg dk0">${CFG.nodes.map(n => B('node', n, n, n === wh, t('dk_switch') + ' ' + n)).join('')}</span>`;
+    // top row: handle + title + position / size / minimize (always on top)
+    const open = barMode() && root && !UI.min;
+    const top = `<div class="dkt"><span class="dkh" title="${esc(t('dk_drag'))}">⠿ 🧰 <b>${esc(PAGE_NAME[PAGE.type] || 'FCLM')}</b></span>${min ? nodes : ''}${barMode() ? barKpis() + B('drop', '', (open ? '▴ ' : '▾ ') + t('dk_open_dash'), open, t('dk_open'), 'drop') : ''}<span class="dksp"></span>
+      <span class="dkupd"></span><span class="dkctl">${[['inline', '📌', t('dk_pos_inline')], ['float', '⤢', t('dk_pos_float')], ['top', '⬆', t('dk_pos_top')], ['bottom', '⬇', t('dk_pos_bottom')]].map(([v, ic, l]) => B('pos', v, ic, pos === v, l, 'sm')).join('')}
+      ${barMode() ? B('barH', '', '↕', false, t('dk_barh'), 'sm') : ''}${B('size', '-1', 'A−', false, t('dk_smaller'), 'sm')}${B('size', '1', 'A+', false, t('dk_bigger'), 'sm')}${B('min', '', min ? '▴' : '▾', false, min ? t('restore') : t('minimize'), 'sm')}</span></div>`;
+    if (min) return top;
+    let h = '<div class="dkr">' + nodes;
+    if (PAGE.isReport) { const shown = pageShiftKey(); h += `<span class="dkg">${dockShifts().map(([k, ic, l, sh]) => B('shift', k, shiftBtnLabel(sh) + (sh.key === cur ? ' <b class="dknow">●</b>' : ''), shown ? sh.key === shown : false, l + ' · ' + ymd(sh.start) + ' ' + hm(sh.start) + ' → ' + ymd(sh.end) + ' ' + hm(sh.end))).join('')}</span>`; }
+    if (PAGE.type === 'td') {
+      const T = CFG.td;
+      h += `<span class="dkg">${B('day', '-1', '◀ ' + t('td_prev'))}${B('day', '0', t('td_today'))}${B('day', '1', t('td_next') + ' ▶')}</span>`;
+      h += `<span class="dkg">${B('tdHide', '', '🙈 ' + t('td_hide'), T.hideOn !== false, t('td_hide_h'))}<input data-dki="hideMin" type="number" min="0" value="${esc(T.hideMin)}" style="width:4.2em"> min</span>`;
+      const wt = document.querySelector('table.ganttChart.tcc-we-on');
+      h += `<span class="dkg">${B('tdWho', '', '✍ ' + t('td_who') + (STATE.weN != null ? ' (' + STATE.weN + ')' : ''), !!wt, t('td_who_h'))}${B('tdReview', '', '📊 ' + t('td_review') + ' ▾', !!STATE.rvOpen, t('td_review_h'))}${B('tdTot', '', '⚡ ' + t('td_tot'), !!(document.getElementById('tot-root') && document.getElementById('tot-root').style.display !== 'none'), t('td_tot_h'))}${B('tdTog', 'info', '🪪 ' + t('td_info'), T.info !== false)}</span>`;
+    }
+    if (PAGE.type === 'pprcfg') h += `<span class="dkg">${B('cfgLoad', '', '⬇ ' + t('dk_cfg_load'), false)}</span>`;
+    if (PAGE.type === 'tot' || PAGE.type === 'ppatot' || PAGE.type === 'fr') h += `<span class="dkg">${B('tot', '', '⏱ ' + t('dk_tot'), false)}</span>`;
+    h += `<span class="dkg"><span class="seg">${B('t12', '24', '24h', !CFG.time12, t('dk_t12'))}${B('t12', '12', '12h', !!CFG.time12, t('dk_t12'))}</span>${NO_DASH() || barMode() ? '' : B('open', '', '📊 ' + t('dk_open_dash'), false, t('dk_open'))}</span>`;
+    return top + h + '</div>' + (STATE.rvOpen && PAGE.type === 'td' ? `<div class="dkpop">${reviewHTML()}</div>` : '');
+  }
+  function dockAnchor() {
+    const d = document.querySelector('#startDateIntraday,#startDateDay,#startDate,input[name=startDateDay],input[name=startDateIntraday],input[name=startDate]');
+    const f = d && d.closest('form'); if (f) return [f, 'afterend'];
+    const card = document.querySelector('.empDetailCard,.employeeInfo'); if (card) return [card, 'afterend'];
+    const g = document.querySelector('table.ganttChart'); if (g) return [g, 'beforebegin'];
+    const c = document.querySelector('#content-panel,#content,main'); if (c) return [c, 'afterbegin'];
+    return null;
+  }
+  function placeDock() {
+    if (!dock) return;
+    let pos = dkPos(); const an = pos === 'inline' ? dockAnchor() : null; if (pos === 'inline' && !an) pos = 'top';
+    dock.className = dock.className.replace(/\bdk-(inline|float|top|bottom)\b/g, '').trim() + ' dk-' + pos;
+    dock.style.left = dock.style.top = ''; dock.style.fontSize = (12.5 * clamp(+CFG.dock.scale || 1.1, 0.8, 1.8)).toFixed(1) + 'px';
+    if (pos === 'inline') { const [el, wh] = an; if (dock.previousElementSibling !== el && !(wh !== 'afterend' && dock.parentElement === el)) el.insertAdjacentElement(wh, dock); }
+    else if (dock.parentElement !== document.body) document.body.appendChild(dock);
+    if (pos === 'float') { const x = UI.dkx != null ? UI.dkx : window.innerWidth - 640, y = UI.dky != null ? UI.dky : 90; dock.style.left = clamp(x, 0, window.innerWidth - 120) + 'px'; dock.style.top = clamp(y, 0, window.innerHeight - 40) + 'px'; }
+    layoutBar();
+  }
+  function layoutBar() {
+    if (!dock) return; const pos = dkPos(), bm = barMode(), open = bm && root && !UI.min;
+    let ph = 0;
+    if (root && bm) {
+      root.classList.add('bar'); root.classList.remove('max');
+      const dh = dock.offsetHeight || 60; ph = open ? Math.round(window.innerHeight * clamp(+CFG.barH || 62, 30, 90) / 100) : 0;
+      root.style.left = '0'; root.style.right = '0'; root.style.width = 'auto'; root.style.height = ph + 'px';
+      if (pos === 'top') { root.style.top = dh + 'px'; root.style.bottom = 'auto'; } else { root.style.bottom = dh + 'px'; root.style.top = 'auto'; }
+      if (pill) pill.classList.remove('show');
+    } else if (root) root.classList.remove('bar');
+    try { const pad = (dock.offsetHeight || 0) + ph + 6; document.body.style.paddingTop = pos === 'top' ? pad + 'px' : ''; document.body.style.paddingBottom = pos === 'bottom' ? pad + 'px' : ''; } catch (e) {}
+  }
+  function renderDock() { if (!dock) return; dock.innerHTML = dockHTML(); applyTheme(); placeDock(); try { paintUpd(); } catch (e) {} }
+  function shiftDays(n) {                                        // Time Details: previous / next / today keeping the URL format
+    const u = new URL(location.href), q = u.searchParams, keys = ['startTime', 'endTime', 'startDateDay', 'startDateIntraday', 'endDateIntraday', 'startDate', 'endDate'];
+    const first = keys.map(k => q.get(k)).find(Boolean); if (!first) return toast('⛔ ' + t('no_data'));
+    const m0 = /(\d{4})[-\/](\d{2})[-\/](\d{2})/.exec(first); if (!m0) return;
+    let d = n; if (n === 0) { const a = new Date(+m0[1], +m0[2] - 1, +m0[3]), b = sod(new Date()); d = Math.round((b - a) / 864e5); if (d === 0) return toast(t('td_today')); }
+    keys.forEach(k => { const v = q.get(k); if (!v) return; q.set(k, v.replace(/(\d{4})([-\/])(\d{2})\2(\d{2})/, (m, y, sp, mo, da) => { const x = new Date(+y, +mo - 1, +da + d); return x.getFullYear() + sp + String(x.getMonth() + 1).padStart(2, '0') + sp + String(x.getDate()).padStart(2, '0'); })); });
+    location.href = u.toString();
+  }
+  function setupDock() {
+    if (IS_FULL || CFG.dock.on === false || document.getElementById('tcc-dock')) return;
+    dock = document.createElement('div'); dock.id = 'tcc-dock'; document.body.appendChild(dock);
+    STATE.dkOnly = false; STATE.dkQ = '';
+    dock.addEventListener('click', e => {
+      const b = e.target.closest('[data-dk]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+      const a = b.getAttribute('data-dk'), v = b.getAttribute('data-v');
+      if (a === 'node') { if (v !== PAGE.wh) switchNode(v); return; }
+      if (a === 'updInstall') { if (STATE.upd) window.open(STATE.upd.url, '_blank'); return; }
+      if (a === 'shift') { const s = dockShifts().find(x => x[0] === v); if (s) applyIntraday(s[3]); return; }
+      if (a === 'pos') { CFG.dock.posBy = Object.assign({}, CFG.dock.posBy, { [PAGE.type]: v }); saveCfg(); renderDock(); if (root) applyGeom(); return; }
+      if (a === 'drop') { if (!ensurePanel()) return toast(t('dk_no_panel')); UI.min = !UI.min; saveUI(); applyGeom(); if (!UI.min) render(); renderDock(); return; }
+      if (a === 'barH') { const L = [45, 62, 80]; CFG.barH = L[(L.indexOf(+CFG.barH) + 1) % L.length] || 62; saveCfg(); layoutBar(); return; }
+      if (a === 'tdWho') { tdWhoClick(); return; }
+      if (a === 'tdReview') { STATE.rvOpen = !STATE.rvOpen; renderDock(); return; }
+      if (a === 'tdTot') { tdTotClick(); return; }
+      if (a === 'size') { CFG.dock.scale = clamp(Math.round(((+CFG.dock.scale || 1.1) + (+v) * 0.1) * 10) / 10, 0.8, 1.8); saveCfg(); placeDock(); return; }
+      if (a === 't12') { const on = v === '12'; if (on === !!CFG.time12) return; CFG.time12 = on; saveCfg(); if (on) time12Run(); else time12Undo(); renderDock(); if (root) render(); toast(on ? '12h' : '24h'); return; }
+      if (a === 'min') { UI.dkMin = !UI.dkMin; saveUI(); renderDock(); return; }
+      if (a === 'open') { if (!ensurePanel()) return toast(t('dk_no_panel')); UI.min = false; saveUI(); applyGeom(); render(); return; }
+      if (a === 'rvg') { if (!ensurePanel()) return; UI.min = false; UI.tab = 'rates'; UI.ratesSub = 'goal'; saveUI(); applyGeom(); render(); return; }
+      if (a === 'tot') { if (!ensurePanel()) return; UI.min = false; saveUI(); applyGeom(); STATE.pop = 'tot'; renderPop(curShift()); return; }
+      if (a === 'day') { shiftDays(+v); return; }
+      if (a === 'tdHide') { CFG.td.hideOn = CFG.td.hideOn === false; saveCfg(); tdHideRows(); renderDock(); return; }
+      if (a === 'tdTog') { CFG.td[v] = CFG.td[v] === false; saveCfg(); renderDock(); if (CFG.td[v]) { STATE.tdInfo = 0; tdRun(v); } else { document.querySelectorAll('.tcc-ei').forEach(x => x.remove()); STATE.tdInfo = 0; } return; }
+      if (a === 'cfgLoad') { const r = parsePPRConfig(document); if (!r.n) return toast('⛔ ' + t('cfg_none') + (r.heads[0] ? ' — ' + r.heads[0] : ''));
+        const o = { ts: Date.now(), data: r }; MEM['pprcfg_' + PAGE.wh] = o; store.set('c_pprcfg_' + PAGE.wh, o); DATA.cfgT = DATA.cfgT || {}; DATA.cfgT[PAGE.wh] = r;
+        SRC['pprcfg_' + PAGE.wh] = { label: 'FCLM pprConfig (target rates) ' + PAGE.wh, url: location.href, ok: true, ts: Date.now(), ms: 0, err: '' }; store.set('src', SRC);
+        toast('✔ ' + r.n + ' ' + t('rvg_targets') + ' · ' + PAGE.wh); if (root) render(); return; }
+    });
+    dock.addEventListener('change', e => { const el = e.target; if (el.getAttribute('data-dki') === 'hideMin') { CFG.td.hideMin = Math.max(0, parseInt(el.value, 10) || 0); saveCfg(); tdHideRows(); } });
+    dock.addEventListener('keydown', e => { const el = e.target; if (e.key === 'Enter' && el.getAttribute('data-dki') === 'hideMin') { e.preventDefault(); el.blur(); } });
+    dock.addEventListener('mousedown', e => {                    // drag the handle → floating, anywhere on the screen
+      if (e.button !== 0 || !e.target.closest('.dkh')) return;
+      const r = dock.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top; let moved = false;
+      const mv = ev => { if (!moved && Math.abs(ev.clientX - e.clientX) + Math.abs(ev.clientY - e.clientY) < 5) return;
+        if (!moved) { moved = true; if (dkPos() !== 'float') { CFG.dock.posBy = Object.assign({}, CFG.dock.posBy, { [PAGE.type]: 'float' }); saveCfg(); UI.dkx = r.left; UI.dky = r.top; renderDock(); } }
+        UI.dkx = clamp(ev.clientX - ox, 0, window.innerWidth - 120); UI.dky = clamp(ev.clientY - oy, 0, window.innerHeight - 40); dock.style.left = UI.dkx + 'px'; dock.style.top = UI.dky + 'px'; };
+      const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); if (moved) saveUI(); };
+      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); e.preventDefault();
+    });
+    window.addEventListener('resize', () => { if (dkPos() !== 'inline') placeDock(); if (root) applyGeom(); });
+    // Path review popover closes when you click anywhere outside the toolbar
+    document.addEventListener('mousedown', e => { if (STATE.rvOpen && !(e.target.closest && e.target.closest('#tcc-dock'))) { STATE.rvOpen = false; renderDock(); } }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && STATE.rvOpen) { STATE.rvOpen = false; renderDock(); } });
+    // profile clicks inside the FCLM table (opens the dashboard only when needed)
+    document.addEventListener('click', e => {
+      const pr = e.target.closest && e.target.closest('.tcc-rowp'); if (pr) { e.preventDefault(); e.stopPropagation(); if (!ensurePanel()) return; UI.min = false; saveUI(); applyGeom(); ACT.emp(pr.getAttribute('data-id')); }
+    }, true);
+    const go = () => { STATE.dkInfo = pageTableApply(); renderDock(); };
+    go(); setTimeout(go, 1500); setTimeout(go, 4000);
+    if (PAGE.type === 'ppr') document.addEventListener('change', e => { if (e.target && e.target.type === 'checkbox' && !e.target.closest('#tcc-root,#tcc-dock')) setTimeout(pprHighlight, 300); }, true);
+  }
+
+  /* ---------- v1.17 page tools for Time Details / employee pages (merged scripts) ----------
+   * FCLM Employee Time Details - Hide Rows 1.7 (henakamu) · Who edited? 4.0 (aljrmi) · FCLM Process Path Review 2.2 (lsangvan)
+   * FCLM Job Level 1.0 (scdavids) · Tot Batch Submission Tool 1.5.1 (delmkies / Datonat / Daniel) */
+  const tdDur = s => { const m = /(\d+):(\d{2})/.exec(String(s || '')); return m ? +m[1] + +m[2] / 60 : 0; };
+  const fmtMin = m => { m = Math.round(m || 0); const h = Math.floor(m / 60); return h ? h + 'h ' + (m % 60) + 'm' : (m % 60) + 'm'; };
+  function tdHideRows() {
+    const on = CFG.td.hideOn !== false, lim = +CFG.td.hideMin || 0; let n = 0;
+    document.querySelectorAll('table.ganttChart tr.direct').forEach(tr => { const v = parseInt((tr.querySelector('td:nth-child(4)') || {}).textContent, 10); const hide = on && !isNaN(v) && v < lim; tr.style.display = hide ? 'none' : ''; if (hide) n++; });
+    STATE.tdHidden = n; return n;
+  }
+  function tdEmpId() { const q = new URLSearchParams(location.search); const v = q.get('employeeId'); if (v) return v; for (const dd of document.querySelectorAll('.employeeInfo dd')) { const x = clean(dd.textContent); if (/^\d{6,}$/.test(x)) return x; } return ''; }
+  function tdLogin() { for (const dd of document.querySelectorAll('.employeeInfo dd,.empDetailCard dd')) { const x = clean([...dd.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join('')); if (x && /^[a-z][a-z0-9]{1,15}$/i.test(x) && !/^\d+$/.test(x)) return x; } return ''; }
+  function infoList() { return document.querySelector('.employeeInfo dl,.empDetailCard dl,.list-side-by-side'); }
+  function addInfo(label, val, after) {
+    const dl = infoList(); if (!dl) return; if ([...dl.querySelectorAll('dt')].some(d => clean(d.textContent) === label)) return;
+    const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = label; dd.innerHTML = val; dt.className = dd.className = 'tcc-ei';
+    const ref = after && [...dl.querySelectorAll('dt')].find(d => new RegExp(after, 'i').test(d.textContent)); const at = ref && ref.nextElementSibling;
+    if (at) { at.after(dt); dt.after(dd); } else { dl.appendChild(dt); dl.appendChild(dd); }
+  }
+  async function tdInfo() {
+    if (STATE.tdInfo) return; STATE.tdInfo = 1;
+    const lg = tdLogin(), id = tdEmpId(), wh = PAGE.wh || CFG.site;
+    const last = [...document.querySelectorAll('tr.clock-seg,tr[class*="clock"]')].pop();
+    if (last) { const inn = last.classList.contains('on-clock') || last.classList.contains('ClockPaid'); addInfo(t('ei_clock'), `<b style="color:${inn ? '#22c55e' : '#ef4444'}">${inn ? t('ei_in') : t('ei_out')}</b>`, 'Shift'); }
+    if (lg) http('https://phonetool.amazon.com/users/' + encodeURIComponent(lg) + '.json', { forceGM: true }).then(r => { const j = JSON.parse(r.text); const lv = j.job_level > 1 ? j.job_level : /--/.test((document.querySelector('.empDetailCard .agency') || {}).textContent || '') ? 1 : 99; addInfo(t('ei_level'), esc(lv), 'Shift'); }).catch(() => {});
+    if (lg) http('https://ekarulf.corp.amazon.com/cors/job-history/?login=' + encodeURIComponent(lg), { forceGM: true, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }).then(r => {
+      const jh = JSON.parse(r.text); if (!jh || !jh.length) return; const first = jh.map(j => new Date(j.start_date)).filter(d => !isNaN(d)).sort((a, b) => a - b)[0]; if (!first) return;
+      const days = Math.floor((Date.now() - first) / 864e5), y = Math.floor(days / 365), mo = Math.floor((days % 365) / 30), d = days % 365 % 30;
+      addInfo(t('ei_tenure'), [y ? y + ' ' + t('ei_y') : '', mo ? mo + ' ' + t('ei_m') : '', (!y && d) ? d + ' ' + t('ei_d') : ''].filter(Boolean).join(', ') || '0', 'Shift'); }).catch(() => {});
+    if (id && wh) { const td = ymd(new Date()).replace(/\//g, '-');
+      http(`https://sspot.iad.corp.amazon.com/api/sites/${wh}/associate-profiles?startDateTime=${td}T00%3A00%3A00&endDateTime=${td}T00%3A01%3A00&employeeIds=${id}`, { forceGM: true }).then(r => {
+        const a = (((JSON.parse(r.text) || {})[id] || [])[0] || {}).associate; if (!a) throw 0;
+        addInfo(t('ei_home'), esc(a.homeWorkGroup || 'N/A'), 'Shift'); addInfo(t('ei_cross'), esc(Array.isArray(a.crossTrainedWorkGroups) ? a.crossTrainedWorkGroups.join(', ') : (a.crossTrainedWorkGroups || '—')), t('ei_home'));
+      }).catch(() => addInfo('SSpot', `<a href="https://midway-auth.amazon.com/login#midway" target="_blank" rel="noopener">${t('ei_midway')}</a>`, 'Shift')); }
+  }
+  function reviewHTML() {
+    if (!document.querySelector('table.ganttChart')) return `<div class="rvh">📊 ${t('td_review')}</div><div class="rvr">${t('td_wait')}</div>`;
+    let tot = 0, on = 0, off = 0, totk = 0, act = 0, idle = 0; const paths = {};
+    document.querySelectorAll('tr.clock-seg').forEach(tr => { const m = tdDur((tr.querySelector('td.rightAlign') || {}).textContent); tot += m; if (tr.classList.contains('on-clock') || tr.classList.contains('paid')) on += m; else if (tr.classList.contains('off-clock') || tr.classList.contains('un-paid')) off += m; });
+    document.querySelectorAll('tr.function-seg').forEach(tr => {
+      const ti = clean((tr.querySelector('td') || {}).textContent), m = tdDur((tr.querySelector('td.rightAlign') || {}).textContent); if (!ti || !m) return;
+      if (tr.classList.contains('timeOffTask') || /time off task/i.test(ti)) totk += m; else if (tr.classList.contains('indirect')) idle += m; else if (ti.includes('♦')) { const ps = ti.split('♦'); const pth = clean(ps[1] || ps[0]); paths[pth] = (paths[pth] || 0) + m; act += m; }
+    });
+    const K = (l, v, c) => `<div class="rvk"><div class="rvl">${l}</div><div class="rvv" ${c ? `style="color:${c}"` : ''}>${fmtMin(v)}</div></div>`;
+    const P = Object.entries(paths).sort((x, y) => y[1] - x[1]);
+    return `<div class="rvh">📊 ${t('td_review')} <span class="rvs">${esc(PAGE.wh)} · ${esc(tdLogin() || tdEmpId())} · ${t('td_close_h')}</span></div>
+      <div class="rvg">${K(t('rv_total'), tot)}${K(t('rv_on'), on, '#16a34a')}${K(t('rv_off'), off)}${K(t('rv_tot'), totk, totk > 0 ? '#dc2626' : '')}${K(t('rv_active'), act, 'var(--tcc-ob,#1F6FFF)')}${K(t('rv_idle'), idle, '#d97706')}</div>
+      <div class="rvp"><b>${t('rv_paths')}</b>${P.length ? P.map(([k, v]) => { const pc = act > 0 ? v / act * 100 : 0; return `<div class="rvr"><span>${esc(k)}</span><span class="rvbar"><i style="width:${pc.toFixed(1)}%"></i></span><span>${fmtMin(v)}</span><b>${pc.toFixed(1)}%</b></div>`; }).join('') : `<div class="rvr">${t('rv_none')}</div>`}</div>`;
+  }
+  // Who edited? — returns number of edited segments matched (or null if nothing to do)
+  async function tdWho() {
+    const table = document.querySelector('table.ganttChart'); if (!table) return { err: t('td_wait') };
+    if (table.classList.contains('tcc-we-done')) return { n: STATE.weN || 0 };
+    const rows = [...table.querySelectorAll('tbody tr.function-seg.edited')]; if (!rows.length) { STATE.weN = 0; return { n: 0, none: true }; }
+    const id = tdEmpId(); let wh = PAGE.wh;
+    if (!wh) { const dd = [...document.querySelectorAll('.employeeInfo dd')].map(d => clean(d.textContent)).find(x => /^[A-Z]{3,4}\d\s/.test(x)); wh = dd ? dd.split(' ')[0] : CFG.site; }
+    if (!id) return { err: 'Employee ID ?' };
+    const q = new URLSearchParams(location.search), isPPA = /ppaTimeDetails/.test(location.pathname);
+    const th = (table.querySelector('thead tr:first-child th') || {}).textContent || '', ds = th.match(/\d{4}\/\d{2}\/\d{2}/g) || [];
+    const add1 = s => { const [y, m, d] = s.split('/').map(Number); return ymd(new Date(y, m - 1, d + 1)); };
+    const sd0 = q.get('startDateDay') || q.get('startDateIntraday') || ds[0] || ((/(\d{4})-(\d{2})-(\d{2})/.exec(q.get('startTime') || '') || []).slice(1).join('/'));
+    let url;
+    if (isPPA) { if (!sd0) return { err: t('no_data') }; url = `${location.origin}/reports/audit/ppaTimeOnTask?reportFormat=HTML&warehouseId=${wh}&startDateDay=${encodeURIComponent(sd0)}&maxIntradayDays=7&spanType=Intraday&startDateIntraday=${encodeURIComponent(sd0)}&startHourIntraday=0&startMinuteIntraday=0&endDateIntraday=${encodeURIComponent(add1(sd0))}&endHourIntraday=0&endMinuteIntraday=0&employeeId=${id}`; }
+    else { const s1 = ds[0] || sd0, s2 = ds.length > 1 ? ds[ds.length - 1] : (s1 ? add1(s1) : ''); if (!s1) return { err: t('no_data') }; url = `${location.origin}/reports/audit/timeOnTask?reportFormat=HTML&warehouseId=${wh}&startDate=${encodeURIComponent(s1)}&endDate=${encodeURIComponent(s2)}&employeeId=${id}`; }
+    const audit = [];
+    const doc = parseHTML((await http(url)).text), at = doc.getElementById('auditDetails');
+    const trs = at ? [...at.querySelectorAll('tr')] : [...doc.querySelectorAll('table tr')].filter(r => { const x = r.querySelector('td a'); return x && /employeeId=/.test(x.getAttribute('href') || ''); });
+    const nt = s => clean(s).replace(/\s+[A-Z]{2,4}$/, '');
+    trs.forEach(r => { const c = r.querySelectorAll('td'); if (c.length < 9) return; const x = c[0].querySelector('a'); const eid = x ? ((/employeeId=(\d+)/.exec(x.getAttribute('href') || '') || [])[1] || clean(x.textContent)) : clean(c[0].textContent); if (eid !== id) return;
+      audit.push({ s: nt(c[3].textContent), e: nt(c[4].textContent), prev: clean(c[5].textContent), by: clean((c[7].querySelector('a') || c[7]).textContent), at: nt(c[8].textContent) }); });
+    const yr = (/(\d{4})\//.exec(th) || [])[1] || String(new Date().getFullYear());
+    const np = s => { const m = /(\d{2})\/(\d{2})-(\d{2}:\d{2}:\d{2})/.exec(s || ''); return m ? `${yr}/${m[1]}/${m[2]} ${m[3]}` : clean(s); };
+    const fb = x => /^\[(100|0)\]$/.test(clean(x)) ? 'BB / TOT' : (clean(x) || 'Original');
+    const hr = [...table.querySelectorAll('thead tr')].find(r => r.querySelector('th[scope="col"]')) || table.querySelector('thead tr:last-child');
+    if (hr) [t('we_by'), t('we_prev'), t('we_time')].forEach(h => { const x = document.createElement('th'); x.scope = 'col'; x.textContent = h; x.className = 'tcc-we'; hr.appendChild(x); });
+    const f1 = table.querySelector('thead tr:first-child th[colspan]'); if (f1) f1.setAttribute('colspan', String((parseInt(f1.getAttribute('colspan'), 10) || 5) + 3));
+    let n = 0;
+    table.querySelectorAll('tbody tr').forEach(r => {
+      const cells = [0, 1, 2].map(() => { const d = document.createElement('td'); d.className = 'tcc-we'; return d; });
+      if (r.classList.contains('function-seg') && r.classList.contains('edited')) {
+        const td = r.querySelectorAll('td'), st = np(td[1] && td[1].textContent), en = np(td[2] && td[2].textContent);
+        let M = audit.filter(z => z.s === st); if (!M.length) M = audit.filter(z => z.e === en);
+        M.sort((x, y) => x.at < y.at ? 1 : -1);
+        if (M.length) { n++; cells[0].innerHTML = `<b>${esc(M[0].by)}</b>`; cells[1].textContent = fb(M[M.length - 1].prev); cells[2].textContent = M[0].at + (M.length > 1 ? ' (+' + (M.length - 1) + ')' : ''); cells[2].title = M.map(z => z.at + ' — ' + z.by + ' (' + fb(z.prev) + ')').join('\n'); r.classList.add('tcc-edited'); }
+        else cells[0].textContent = '?';
+      }
+      cells.forEach(c => r.appendChild(c));
+    });
+    table.classList.add('tcc-we-done', 'tcc-we-on'); STATE.weN = n; return { n, rows: rows.length };
+  }
+  async function tdWhoClick() {
+    const table = document.querySelector('table.ganttChart');
+    if (table && table.classList.contains('tcc-we-done')) { table.classList.toggle('tcc-we-on'); renderDock(); return; }
+    if (STATE.weBusy) return; STATE.weBusy = 1; toast('✍ ' + t('td_who') + '…');
+    try { const r = await tdWho(); if (r.err) toast('⛔ ' + r.err); else if (r.none) toast(t('we_none')); else toast('✔ ' + t('td_who') + ': ' + r.n + ' / ' + r.rows); }
+    catch (e) { toast('⛔ ' + t('td_who') + ': ' + e.message); console.warn('[TLC1 CC] who edited', e); }
+    STATE.weBusy = 0; renderDock();
+  }
+  // TOT batch — runs the original "Tot Batch Submission Tool 1.5.1" (bundled below, Vue 2 from @require)
+  function tdTotBatch() {
+    const el = document.getElementById('tot-root'); if (el) return { ok: true };
+    if (!document.getElementById('newLaborProcessId')) return { err: t('tot_need') };
+    if (!document.getElementById('content-panel')) return { err: t('tot_need') };
+    const W = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+    const V = typeof Vue !== 'undefined' ? Vue : W.Vue;            // eslint-disable-line no-undef
+    if (!V) return { err: 'Vue library not loaded' };
+    try { __tccTotBatchRun(W, V); } catch (e) { console.warn('[TOT batch]', e); return { err: e.message }; }  // eslint-disable-line no-undef
+    return document.getElementById('tot-root') ? { ok: true } : { err: t('tot_none') };
+  }
+  function tdTotClick() {
+    let el = document.getElementById('tot-root');
+    if (el) { const show = el.style.display === 'none'; el.style.display = show ? '' : 'none'; if (show) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); renderDock(); return; }
+    const r = tdTotBatch(); if (r.err) { toast('⛔ ' + t('td_tot') + ': ' + r.err); return; }
+    el = document.getElementById('tot-root'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); renderDock();
+  }
+  function tdRun(k) {
+    try {
+      if (!k || k === 'hide') tdHideRows();
+      if ((!k || k === 'info') && CFG.td.info !== false && (document.querySelector('.employeeInfo,.empDetailCard'))) tdInfo();
+      if ((!k || k === 'who') && CFG.td.who !== false && PAGE.type === 'td' && document.querySelector('table.ganttChart') && !STATE.weAuto) { STATE.weAuto = 1; tdWho().then(() => renderDock()).catch(e => console.warn('[TLC1 CC] who edited', e)); }
+      if ((!k || k === 'totBatch') && CFG.td.totBatch !== false && PAGE.type === 'td' && document.querySelector('table.ganttChart') && !STATE.totAuto) { STATE.totAuto = 1; const r = tdTotBatch(); if (r.err) console.warn('[TLC1 CC] TOT batch:', r.err); renderDock(); }
+    } catch (e) { console.warn('[TLC1 CC] time details tools', e); }
+  }
+  // wait for the FCLM time table (it can load after the page), then run the tools
+  function tdWhenReady() {
+    let n = 0; const go = () => { n++; const ready = !!document.querySelector('table.ganttChart'); if (ready || n > 40) { tdRun(); renderDock(); } else setTimeout(go, 400); };
+    go();
+  }
+
+  function pageToolsCSS() {
+    if (document.getElementById('tcc-dock-css')) return;
+    const s = document.createElement('style'); s.id = 'tcc-dock-css';
+    s.textContent = `#tcc-dock{z-index:2147482990;display:flex;flex-direction:column;gap:.35em;padding:.45em .6em .55em;border-radius:12px;box-sizing:border-box;
+ background:#1b202b;color:#e6ebf3;border:1px solid #2a3242;box-shadow:0 8px 26px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.02);font:600 12.5px/1.25 "Amazon Ember","Segoe UI",Roboto,Arial,sans-serif;text-align:left}
+#tcc-dock.dk-inline{position:relative;margin:.55em 0 .7em;width:100%;max-width:100%}
+#tcc-dock.dk-float{position:fixed;width:max-content;max-width:calc(100vw - 16px)}
+#tcc-dock.dk-top{position:fixed;top:0;left:0;right:0;border-radius:0 0 12px 12px}
+#tcc-dock.dk-bottom{position:fixed;bottom:0;left:0;right:0;border-radius:12px 12px 0 0}
+#tcc-dock.dk-top,#tcc-dock.dk-bottom{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:.4em;padding:.35em .6em;overflow-x:auto;overflow-y:visible;white-space:nowrap;scrollbar-width:thin}
+#tcc-dock.dk-top .dkt,#tcc-dock.dk-top .dkr,#tcc-dock.dk-bottom .dkt,#tcc-dock.dk-bottom .dkr{display:contents}
+#tcc-dock.dk-top .dksp,#tcc-dock.dk-bottom .dksp{display:none}#tcc-dock.dk-top .dkctl,#tcc-dock.dk-bottom .dkctl{order:99;margin-left:auto;padding-left:.5em}
+#tcc-dock.dk-top .dkg,#tcc-dock.dk-bottom .dkg{flex-wrap:nowrap;flex:0 0 auto}#tcc-dock.dk-top .dkkp,#tcc-dock.dk-bottom .dkkp{flex:0 0 auto}
+#tcc-dock.dk-top button,#tcc-dock.dk-bottom button{padding:.32em .65em;min-height:2.05em}#tcc-dock.dk-top .dkh,#tcc-dock.dk-bottom .dkh{flex:0 0 auto}
+#tcc-dock .dknow{color:#22c55e;font-size:.8em;margin-left:.15em}#tcc-dock button.on .dknow{color:#065f46}
+#tcc-dock::before{content:'';position:absolute;left:10px;right:10px;top:0;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--tcc-ib,#F26B00) 0 49%,var(--tcc-ob,#1F6FFF) 51% 100%);opacity:1}
+#tcc-dock .dkt,#tcc-dock .dkr{display:flex;flex-wrap:wrap;align-items:center;gap:.4em}#tcc-dock .dksp{flex:1}
+#tcc-dock .dkh{cursor:grab;padding:0 .3em;white-space:nowrap;user-select:none;color:#5aa0ff;text-transform:uppercase;letter-spacing:.04em}#tcc-dock .dkh b{color:#fff}
+#tcc-dock .dkg{display:inline-flex;flex-wrap:wrap;gap:.3em;align-items:center;padding-left:.5em;border-left:1px solid rgba(127,127,127,.3)}#tcc-dock .dk0{border-left:0;padding-left:0}
+#tcc-dock .dkctl{display:inline-flex;gap:.2em;align-items:center}
+#tcc-dock button,#tcc-dock input{font:inherit;font-weight:700;color:inherit;background:#171d29;border:2px solid #2f394b;border-radius:9px;padding:.42em .85em;margin:0;cursor:pointer;line-height:1.2;min-height:2.25em;height:auto;box-shadow:none;transition:background .08s,border-color .08s}
+#tcc-dock button.sm{padding:.25em .55em;min-height:1.9em;font-size:.92em}
+#tcc-dock input{cursor:text;font-weight:600;min-height:2.25em;padding:.3em .45em}#tcc-dock button:hover{background:#222a39;border-color:#3b475c}
+#tcc-dock button.on,#tcc-dock button.on:hover{background:#ff9f0a;border-color:#ff9f0a;color:#111;box-shadow:none}
+#tcc-dock button:active{background:#ffb340!important;border-color:#ffb340!important;color:#111!important}
+#tcc-dock .seg{display:inline-flex}#tcc-dock .seg button{border-radius:0;margin-left:-2px}#tcc-dock .seg button:first-child{border-radius:9px 0 0 9px;margin-left:0}#tcc-dock .seg button:last-child{border-radius:0 9px 9px 0}
+#tcc-dock.th-light{background:#ffffff;color:#0f172a;border-color:rgba(15,23,42,.16);box-shadow:0 8px 24px rgba(15,23,42,.16)}#tcc-dock.th-light .dkh b{color:#0f172a}#tcc-dock.th-light .dkh{color:#2563eb}
+#tcc-dock.th-light button,#tcc-dock.th-light input{background:#f1f5f9;border-color:#cbd5e1}#tcc-dock.th-light button:hover{background:#e2e8f0}
+#tcc-dock.th-light button.on,#tcc-dock.th-light button.on:hover{background:#0f172a;border-color:#0f172a;color:#fff;box-shadow:none}
+.tcc-rowp{cursor:pointer;margin-right:.3em;font-size:.95em}
+td.tcc-hl-g{background:#dcfce7!important;color:#14532d!important}td.tcc-hl-y{background:#fef3c7!important;color:#713f12!important}td.tcc-hl-r{background:#fee2e2!important;color:#7f1d1d!important}
+td.tcc-pc-g{background:#16a34a!important;color:#fff!important;font-weight:800}td.tcc-pc-y{background:#ca8a04!important;color:#fff!important;font-weight:800}td.tcc-pc-r{background:#dc2626!important;color:#fff!important;font-weight:800}
+table.ganttChart:not(.tcc-we-on) .tcc-we{display:none}
+#tcc-dock .dkpop{position:absolute;top:calc(100% + 6px);left:0;width:min(860px,96vw);max-height:70vh;overflow:auto;z-index:2147482991;background:#11161f;color:#e6ebf3;border:1px solid #2a3242;border-left:5px solid var(--tcc-ob,#1F6FFF);border-radius:12px;padding:.8em 1em;box-shadow:0 18px 40px rgba(0,0,0,.45);font-weight:500}
+#tcc-dock.dk-bottom .dkpop{top:auto;bottom:calc(100% + 6px)}
+#tcc-dock.th-light .dkpop{background:#fff;color:#0f172a;border-color:#cbd5e1}
+#tcc-dock .dkkp{display:inline-flex;gap:.3em;margin-left:.4em}#tcc-dock .dkk{display:inline-flex;align-items:baseline;gap:.35em;padding:.25em .6em;border-radius:8px;background:#171d29;border:2px solid #2f394b;font-family:Consolas,"Cascadia Mono",monospace}
+#tcc-dock .dkk i{font-style:normal;font-weight:800;color:#8a95a8}#tcc-dock .dkk.kib{border-color:var(--tcc-ib,#F26B00)}#tcc-dock .dkk.kib i{color:var(--tcc-ib,#F26B00)}#tcc-dock .dkk.kob{border-color:var(--tcc-ob,#1F6FFF)}#tcc-dock .dkk.kob i{color:var(--tcc-ob,#1F6FFF)}
+#tcc-dock .k-g{color:#22c55e}#tcc-dock .k-y{color:#eab308}#tcc-dock .k-r{color:#ef4444}#tcc-dock.th-light .dkk{background:#f1f5f9;border-color:#cbd5e1}#tcc-dock.th-light .k-g{color:#15803d}#tcc-dock.th-light .k-y{color:#a16207}#tcc-dock.th-light .k-r{color:#b91c1c}
+#tcc-dock button.drop{background:var(--tcc-ob,#1F6FFF);border-color:var(--tcc-ob,#1F6FFF);color:#fff;margin-left:.4em}#tcc-dock button.drop.on{background:#ff9f0a;border-color:#ff9f0a;color:#111}
+td.tcc-rg{background:rgba(50,215,75,.28)!important;font-weight:700}td.tcc-ry{background:rgba(255,214,10,.32)!important;font-weight:700}td.tcc-rr{background:rgba(255,69,58,.30)!important;font-weight:700}
+.tcc-pagecard{margin:.6em 0;padding:.75em .9em;border-radius:12px;background:#11161f;color:#e6ebf3;border:1px solid #283143;border-left:5px solid var(--tcc-ob,#1F6FFF);box-shadow:none;font:13px/1.35 "Amazon Ember","Segoe UI",Roboto,Arial,sans-serif}
+.tcc-pagecard .rvh{color:#5aa0ff;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5em}.tcc-pagecard .rvs{color:#8a95a8;font-weight:600;text-transform:none;margin-left:.5em}
+.tcc-pagecard .rvg{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:.45em}.tcc-pagecard .rvk{background:#171d29;border:1px solid #283143;border-radius:9px;padding:.45em .6em}
+.tcc-pagecard .rvl{font-size:.78em;color:#8a95a8;text-transform:uppercase;font-weight:700}.tcc-pagecard .rvv{font:700 1.15em Consolas,"Cascadia Mono",monospace}
+.tcc-pagecard .rvp{margin-top:.6em}.tcc-pagecard .rvr{display:grid;grid-template-columns:minmax(10em,2fr) 3fr 6em 4.5em;gap:.6em;align-items:center;padding:.28em 0;border-bottom:1px solid #1f2736;font-variant-numeric:tabular-nums}
+.tcc-pagecard .rvbar{height:.45em;background:#1f2736;border-radius:4px;overflow:hidden}.tcc-pagecard .rvbar i{display:block;height:100%;background:var(--tcc-ob,#1F6FFF)}
+th.tcc-we,td.tcc-we{font-size:11px;padding:2px 5px;white-space:nowrap}tr.tcc-edited td.tcc-we{background:rgba(255,159,10,.14)}
+dt.tcc-ei{color:#2563eb}
+.badgePhoto,.empDetailCard img.photo{border-radius:50%!important;box-shadow:0 0 0 3px var(--tcc-ob,#1F6FFF)!important;transition:transform .2s}.badgePhoto:hover,.empDetailCard img.photo:hover{transform:scale(1.6);position:relative;z-index:5}`;
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  /* =====================================================================
+   * 14. SETTINGS TAB
+   * ===================================================================== */
+  const rangesTxt = arr => (arr || []).map(b => b.join('-')).join(', ');
+  const parseRanges = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean).map(x => x.split('-').map(y => y.trim())).filter(p => p.length === 2 && /^\d{1,2}:\d{2}$/.test(p[0]) && /^\d{1,2}:\d{2}$/.test(p[1]));
+  RENDER.settings = function () {
+    const n = (path, v, step) => `<input type="number" ${step ? 'step="' + step + '"' : ''} data-cfg="${path}" value="${esc(v)}" class="tg">`;
+    const ta = (path, arr) => `<textarea data-cfg="${path}" data-type="lines" rows="5">${esc((arr || []).join('\n'))}</textarea>`;
+    let o = `<fieldset><legend>${t('sec_general')}</legend>
+      <label>${t('language')} <select data-cfg="lang"><option value="en"${CFG.lang === 'en' ? ' selected' : ''}>English</option><option value="es"${CFG.lang === 'es' ? ' selected' : ''}>Español</option></select></label>
+      <label>${t('site')} <input data-cfg="site" value="${esc(CFG.site)}" style="width:6em"></label>
+      <label>${t('refresh_every')} ${n('refreshMin', CFG.refreshMin)}</label>
+      <label>${t('thresholds')}: <span class="c-g">${t('green')}</span> ${n('green', CFG.green)} <span class="c-y">${t('yellow')}</span> ${n('yellow', CFG.yellow)} <span class="c-r">&lt; ${t('yellow')}</span></label>
+      <label>${t('zoom')} ${n('zoom', CFG.zoom, '0.1')}</label>
+      <label><input type="checkbox" data-cfg="autoFit"${CFG.autoFit ? ' checked' : ''}> ${t('auto_fit')}</label>
+      <label>🎨 ${t('theme')} <select data-cfg="theme">${[['vantage', t('theme_vantage')], ['dark', t('theme_dark')], ['light', t('theme_light')], ['auto', t('theme_auto')], ['shift', t('theme_shift')]].map(([v, l]) => `<option value="${v}"${(CFG.theme || 'vantage') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label><input type="checkbox" data-cfg="glass"${CFG.glass !== false ? ' checked' : ''}> ✨ ${t('glass_on')}</label>
+      <button data-act="viewsReset">↺ ${t('views_reset')}</button>
+      <label>🔲 ${t('mini_style')} <select data-cfg="miniStyle"><option value="square"${(CFG.miniStyle || 'square') === 'square' ? ' selected' : ''}>${t('mini_square')}</option><option value="bar"${CFG.miniStyle === 'bar' ? ' selected' : ''}>${t('mini_bar')}</option></select></label>
+      <label><input type="checkbox" data-cfg="dock.on"${CFG.dock.on !== false ? ' checked' : ''}> 🧰 ${t('dk_set_on')}</label>
+      <label><input type="checkbox" data-cfg="dock.colors"${CFG.dock.colors !== false ? ' checked' : ''}> 🎨 ${t('dk_set_colors')}</label>
+      <label><input type="checkbox" data-cfg="dock.autoGo"${CFG.dock.autoGo !== false ? ' checked' : ''}> ▶ ${t('dk_set_autogo')}</label>
+      <label><input type="checkbox" data-cfg="time12"${CFG.time12 ? ' checked' : ''}> 🕐 ${t('dk_t12')}</label>
+      <label>📺 ${t('tv_sec')} ${n('tvSec', CFG.tvSec)}</label>
+      <label>🌐 ${t('tr_test')} <button data-act="trTest">${t('tr_test')}</button></label>
+      <div class="hint">📺 ${t('tv_screens')}: ${t('tv_order_hint')}</div><div style="max-width:40em">${tvEditor()}</div>
+      <label>🔢 ${t('pid_title')} <textarea data-cfg="pids" data-type="json" rows="3">${esc(JSON.stringify(CFG.pids || {}, null, 1))}</textarea></label>
+      <div class="hint" style="margin-top:.6em">⬆ ${t('upd_title')} — v${VERSION}</div>
+      <label>${t('upd_url')} <input data-cfg="update.url" value="${esc((CFG.update || {}).url || '')}" placeholder="${esc(updateURL() || 'https://…/TLC1_QYY7_Command_Center.user.js')}" style="flex:1;min-width:24em"></label>
+      <div class="chips"><button data-act="updCheck">⟳ ${t('upd_check')}</button><span class="hint" style="margin:0">${t('upd_hint')}</span></div>
+      <div class="hint" style="margin-top:.6em">🧭 ${t('panel_pages')}</div><div class="chips">${PANEL_PAGES.map(k => `<label class="chk"><input type="checkbox" data-pp="${k}"${(CFG.panelPages || ['ppr']).includes(k) ? ' checked' : ''}> ${esc(PAGE_NAME[k])}</label>`).join('')}</div>
+      <label>🧰 ${t('dk_pos')} <select data-cfg="dock.pos">${['inline', 'float', 'top', 'bottom'].map(v => `<option value="${v}"${dkPos() === v ? ' selected' : ''}>${t('dk_pos_' + v)}</option>`).join('')}</select></label>
+      <label>🎯 ${t('hl_mode')} <select data-cfg="dock.hl">${['goal', 'tiers', 'off'].map(v => `<option value="${v}"${(CFG.dock.hl || 'goal') === v ? ' selected' : ''}>${t('hl_' + v)}</option>`).join('')}</select></label>
+      <label>↕ ${t('dk_barh')} <input type="number" min="30" max="90" data-cfg="barH" value="${esc(CFG.barH || 62)}" class="tg"> %</label>
+      <label>${t('dk_scale')} <input type="number" step="0.1" min="0.8" max="1.8" data-cfg="dock.scale" value="${esc(CFG.dock.scale || 1.1)}" class="tg"></label>
+      <div class="hint" style="margin-top:.6em">🕘 ${t('td_tools')}</div><div class="chips">${[['who', '✍ ' + t('td_who') + ' (' + t('auto') + ')'], ['info', '🪪 ' + t('td_info')], ['totBatch', '⚡ ' + t('td_tot') + ' (' + t('auto') + ')'], ['hideOn', '🙈 ' + t('td_hide')]].map(([k, l]) => `<label class="chk"><input type="checkbox" data-cfg="td.${k}"${CFG.td[k] !== false ? ' checked' : ''}> ${l}</label>`).join('')}<label>${t('td_hide')} <input type="number" data-cfg="td.hideMin" value="${esc(CFG.td.hideMin)}" class="tg"> min</label></div></fieldset>
+      <fieldset><legend>${t('shifts')}</legend><div class="hint">${t('format_hint')}</div><div class="grid2">` +
+      ['day', 'night'].map(k => { const s = CFG.shifts[k]; return `<div class="card"><h3>${t(k)}</h3>
+        <label>${t('start')} <input data-cfg="shifts.${k}.start" value="${esc(s.start)}" style="width:5em"> ${t('end')} <input data-cfg="shifts.${k}.end" value="${esc(s.end)}" style="width:5em"></label>
+        <label>${t('breaks')} <input data-cfg="shifts.${k}.breaks" data-type="ranges" value="${esc(rangesTxt(s.breaks))}" style="flex:1"></label>
+        <label>${t('blocks')} <input data-cfg="shifts.${k}.blocks" data-type="ranges" value="${esc(rangesTxt(s.blocks))}" style="flex:1"></label></div>`; }).join('') + `</div></fieldset>
+      <fieldset><legend>${t('sec_ranges')}</legend><label>${t('min_hours')} ${n('topMinHours', CFG.topMinHours, '0.05')}</label><div class="hint">${t('lines_per')}</div><div class="grid2">` +
+      CFG.nodes.map(wh => `<div class="card"><h3>🏆 ${t('top_lists')} · ${wh}</h3><div class="grid2"><div><span class="tag ib">IB</span>${ta('top.' + wh + '.ib', (CFG.top[wh] || {}).ib)}</div><div><span class="tag ob">OB</span>${ta('top.' + wh + '.ob', (CFG.top[wh] || {}).ob)}</div></div></div>
+        <div class="card"><h3>📈 ${t('tab_rates')} · ${wh}</h3><div class="grid2"><div><span class="tag ib">IB</span>${ta('rates.' + wh + '.ib', (CFG.rates[wh] || {}).ib)}</div><div><span class="tag ob">OB</span>${ta('rates.' + wh + '.ob', (CFG.rates[wh] || {}).ob)}</div></div></div>`).join('') +
+      `</div><div class="card"><h3>${t('jph_plans')}</h3>` + CFG.jph.map((j, i) => `<label><span style="min-width:16em">${j.wh} · ${esc(dn(j.name))} (${j.label})</span> ${n('jph.' + i + '.plan', j.plan)}</label>`).join('') + `</div></fieldset>
+      <fieldset><legend>${t('sec_other')}</legend><div class="grid2"><div class="card"><h3>${t('cpt_cfg')}</h3>
+        <label><input type="checkbox" data-cfg="cpt.on"${CFG.cpt.on ? ' checked' : ''}> ${t('cpt_on')}</label><label><input type="checkbox" data-cfg="cpt.csx"${CFG.cpt.csx ? ' checked' : ''}> ${t('csx_on')}</label>
+        <label>⏳ ${t('ready_min')} ${n('cpt.readyMin', CFG.cpt.readyMin)}</label><label>SSD <input data-cfg="cpt.ssd" data-type="list" value="${esc((CFG.cpt.ssd || []).join(','))}" style="width:12em"></label><label><input type="checkbox" data-cfg="cpt.audit"${CFG.cpt.audit !== false ? ' checked' : ''}> 🔎 ${t('aud_title')}</label>
+        <label>${t('cpt_window')} ${n('cpt.windowH', CFG.cpt.windowH)}</label><label>${t('csx_per_pit')} ${n('cpt.csxPerPit', CFG.cpt.csxPerPit)}</label>
+        <label>${t('units_pallet')} ${n('cpt.unitsPerPallet', CFG.cpt.unitsPerPallet)}</label><label>${t('buffer_h')} ${n('cpt.bufferH', CFG.cpt.bufferH, '0.1')}</label>
+        <label>${t('cd_thresholds')}</label><label>${n('cpt.green', CFG.cpt.green)} ${n('cpt.yellow', CFG.cpt.yellow)} ${n('cpt.orange', CFG.cpt.orange)}</label></div>
+        <div class="card"><h3>${t('tab_att')} · ${t('ob_stages')}</h3><label>${t('roster_letters')} <input data-cfg="roster.letters" data-type="list" value="${esc(CFG.roster.letters.join(','))}" style="width:10em"></label>
+        <label>${t('late_tol')} ${n('roster.lateTol', CFG.roster.lateTol)}</label><label><input type="checkbox" data-cfg="stg.on"${CFG.stg.on ? ' checked' : ''}> ${t('stg_on')}</label>
+        <label>STG TLC1 <input data-cfg="stg.TLC1" data-type="list" value="${esc(CFG.stg.TLC1.join(','))}" style="flex:1"></label><label>STG QYY7 <input data-cfg="stg.QYY7" data-type="list" value="${esc(CFG.stg.QYY7.join(','))}" style="flex:1"></label></div></div></fieldset>
+      <fieldset><legend>🔗 ${t('links_tpl')}</legend><div class="hint">${t('links_tpl_hint')}</div>
+        <label>🕒 ${t('tc_link')} <input data-cfg="links.timecard" value="${esc((CFG.links || {}).timecard || '')}" placeholder="https://atoz.amazon.work/timecard/...{id}..." style="flex:1"></label>
+        <label>📘 ADAPT <input data-cfg="links.adapt" value="${esc((CFG.links || {}).adapt || '')}" placeholder="https://...adapt.../{login}" style="flex:1"></label>
+        <label>👔 ${t('atoz_mgr')} <input data-cfg="links.atozMgr" value="${esc((CFG.links || {}).atozMgr || '')}" placeholder="https://atoz.amazon.work/profile" style="flex:1"></label>
+        <label>🅰️ ${t('atoz_tpl')} <input data-cfg="links.atoz" value="${esc((CFG.links || {}).atoz || '')}" placeholder="https://atoz.amazon.work/...{login}..." style="flex:1"></label></fieldset>
+      <fieldset><legend>💬 Slack</legend><div class="hint">${t('slack_cfg_hint')}</div>
+        <label>${t('slack_chan')} <input data-cfg="slack.channel" value="${esc((CFG.slack || {}).channel || '')}" placeholder="https://amzn-ops.slack.com/archives/C0XXXXXXX" style="flex:1"></label>
+        <label>${t('slack_name')} <input data-cfg="slack.name" value="${esc((CFG.slack || {}).name || '')}" placeholder="#my-notes-tlc1" style="width:14em"></label>
+        <label><input type="checkbox" data-cfg="slack.useApp"${(CFG.slack || {}).useApp ? ' checked' : ''}> ${t('slack_use_app')}</label>
+        <label>${t('slack_wh')} <input data-cfg="slack.webhook" value="${esc((CFG.slack || {}).webhook || '')}" placeholder="https://hooks.slack.com/..." style="flex:1"></label></fieldset>
+      ${colorSettingsHTML()}
+      <details class="danger"><summary>⛔ ${t('wp_map')} — <b>${t('dz_short')}</b></summary>
+        <div class="dz"><div class="dzh">🛑 STOP — ${t('dz_title')}</div><div class="dzt">${t('dz_text')}</div>
+        <label class="dzok"><input type="checkbox" data-inp="mapUnlock"> ${t('dz_ok')}</label>
+        <textarea data-cfg="planMap" data-type="json" data-guard="planMap" rows="8" readonly>${esc(JSON.stringify(CFG.planMap, null, 1))}</textarea>
+        <div class="chips" style="margin-top:.4em"><button data-act="mapReset">↺ ${t('dz_reset')}</button></div></div></details>
+      <div class="chips"><button data-act="saveSettings" class="on">💾 ${t('save_settings')}</button><button data-act="exportCfg">⬇ ${t('export_cfg')}</button><button data-act="resetSettings">↺ ${t('reset')}</button></div>
+      <fieldset><legend>${t('import_cfg')}</legend><textarea id="tcc-import" placeholder="{ ... }"></textarea><button data-act="importCfg">⬆ ${t('import_cfg')}</button></fieldset>
+      <div class="hint" style="text-align:center">${esc(CFG.nodes.join(' / '))} ${t('title')} v${VERSION} · ${t('created_by')} <b>${AUTHOR}</b></div>`;
+    return o;
+  };
+  function setPath(obj, path, val) { const p = path.split('.'); let o = obj; for (let i = 0; i < p.length - 1; i++) { const k = /^\d+$/.test(p[i]) ? +p[i] : p[i]; if (o[k] == null) o[k] = {}; o = o[k]; } o[p[p.length - 1]] = val; }
+  function saveSettings() {
+    { const pp = [...root.querySelectorAll('[data-pp]')]; if (pp.length) CFG.panelPages = pp.filter(x => x.checked).map(x => x.getAttribute('data-pp')); }
+    root.querySelectorAll('[data-cfg]').forEach(el => {
+      const path = el.getAttribute('data-cfg'), ty = el.getAttribute('data-type'); let v;
+      if (el.type === 'checkbox') v = el.checked;
+      else if (el.type === 'number') { v = parseFloat(el.value); if (isNaN(v)) return; }
+      else if (ty === 'ranges') { v = parseRanges(el.value); }
+      else if (ty === 'lines') v = el.value.split('\n').map(x => x.trim()).filter(Boolean);
+      else if (ty === 'json') {
+        if (el.readOnly) return;                                   // locked = not touched
+        try { v = JSON.parse(el.value); } catch (e) { toast('⛔ JSON: ' + e.message); return; }
+        if (el.getAttribute('data-guard') === 'planMap') {
+          const bad = !isObj(v) || !Object.keys(v).length || Object.keys(v).some(k => !isObj(v[k]) || typeof v[k].sec !== 'string' || !Array.isArray(v[k].vol));
+          if (bad) { toast('⛔ ' + t('dz_bad')); return; }
+        }
+      }
+      else if (ty === 'list') v = el.value.split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+      else v = el.value.trim();
+      if (path === 'site') v = String(v).toUpperCase();
+      setPath(CFG, path, v);
+    });
+    CFG.refreshMin = clamp(CFG.refreshMin, 1, 60); CFG.tvSec = clamp(CFG.tvSec || 20, 5, 300); CFG.zoom = clamp(CFG.zoom, 0.5, 2.5);
+    if (CFG.yellow > CFG.green) { const x = CFG.yellow; CFG.yellow = CFG.green; CFG.green = x; }
+    if (!CFG.nodes.includes(CFG.site)) CFG.nodes = [CFG.site].concat(CFG.nodes.filter(n => n !== CFG.site));
+    afterCfg(); toast(t('settings_saved'));
+  }
+  function afterCfg() { saveCfg(); Object.keys(MEM).forEach(k => delete MEM[k]); DATA.ppr = {}; DATA.fr = {}; DATA.top = {}; applyGeom(); buildHead(); render(); STATE.next = Date.now(); }
+
+  /* =====================================================================
+   * 15. ACTIONS + EXPORTS
+   * ===================================================================== */
+  function attFiltered() {
+    const m = attModel(curShift()); const words = norm(UI.attQ).split(/[\s,;]+/).filter(Boolean);
+    let list = m.list.filter(x => (UI.attDept === 'all' || x.dept === UI.attDept) && (UI.attStatus === 'all' || (UI.attStatus === 'late' ? x.isLate : UI.attStatus === 'new' ? x.isNew : /^t[123]$/.test(UI.attStatus) ? (tenB(x) === UI.attStatus && !!(x.firstIn || x.st === 'in')) : UI.attStatus === 'clocked' ? !!(x.firstIn || x.st === 'in') : UI.attStatus === 'expected' ? !x.other : x.st === UI.attStatus)));
+    { const as = attStartEff(curShift(), m.list); if (as && as !== 'all') list = list.filter(x => shStart(x) === as); }
+    if (UI.attMgr) list = list.filter(x => (mgrKey(fmtName(x.e.mgr || '').trim()) || '—') === UI.attMgr);
+    if (words.length) list = list.filter(x => { const hay = [x.e.name, x.e.login, x.e.id, x.e.badge].map(norm).join(' '); return words.every(w => hay.includes(w)); });
+    return list;
+  }
+  function eosSnap() { const sh = curShift(), idx = store.get('eos_index', []), key = UI.eosKey && idx.includes(UI.eosKey) ? UI.eosKey : sh.key; return store.get('eos_' + key, null); }
+  function slackText(s, lang) {
+    const L = k => (T[lang] && T[lang][k]) || T.en[k] || k;
+    const tg = s.plan.filter(r => r.target), met = tg.filter(r => r.actual >= r.target).length, a = s.att || {}, hc = s.hc || {};
+    const out = [`*${CFG.site} — ${L('summary')}*`, `*${L('shift')}:* ${s.type === 'day' ? L('day') : L('night')} ${s.date}`, ''];
+    out.push(`*${L('tab_plan')}* (${L('met_count').replace('{a}', met).replace('{b}', tg.length)})`);
+    tg.forEach(r => out.push(`• ${r.label} (${r.wh}): ${fmt(r.actual)} / ${fmt(r.target)} — ${fmtPct(r.pct)} — ${r.actual >= r.target ? L('met') : L('not_met')}`));
+    out.push('', `*${L('attendance')}*`, `• ${L('clocked_in')}: ${fmt(a.clocked)} (IB ${fmt(a.ib)} / OB ${fmt(a.ob)})`, `• ${L('hc_plan')}: IB ${hc.ib || '—'} / OB ${hc.ob || '—'}`, `• ${L('late')}: ${fmt(a.late)} · ${L('no_checkin')}: ${fmt(a.none)}`);
+    Object.keys(s.rates || {}).forEach(wh => {
+      const r = s.rates[wh]; out.push('', `*${L('rates')} ${wh}*`);
+      if (r.prod && r.prod.DA) out.push(`• ${L('ob')} (DA): ${fmtPct(r.prod.DA.pct)}`);
+      if (r.prod && r.prod.THROUGHPUT) out.push(`• ${L('throughput')}: ${fmtPct(r.prod.THROUGHPUT.pct)}`);
+      ['ib', 'ob'].forEach(d => r[d].filter(x => x.plan).forEach(x => out.push(`• ${new RegExp('^' + d + '\\b', 'i').test(x.name) ? '' : d.toUpperCase() + ' '}${x.name}: ${fmtPct(x.pct)} (${L('rate')} ${fmt(x.rate, 1)} / ${L('plan')} ${fmt(x.plan, 1)})`)));
+    });
+    const blocks = Object.keys(s.top || {});
+    if (blocks.length) {
+      out.push('', `*${L('top3')}*`);
+      blocks.forEach(bl => { out.push(`_${bl}_`); s.top[bl].filter(p => p.list.length).forEach(p => out.push(`• ${p.name}: ` + p.list.map((e, i) => `${i + 1}) ${fmtName(e.name) || e.id} (${e.login || e.id}) ${fmt(e.rate, 1)} ${p.metric}`).join(' · '))); });
+    }
+    if (s.notes) out.push('', `*${L('notes')}:*`, s.notes);
+    return out.join('\n');
+  }
+  function eosCSV(s) {
+    const L = [['Section', 'Node', 'Item', 'Target/Plan', 'Actual/Rate', '%', 'Status']];
+    s.plan.forEach(r => L.push(['Plan', r.wh, r.label, r.target, r.actual, r.pct != null ? r.pct.toFixed(1) : '', r.target ? (r.actual >= r.target ? 'Met' : 'Not met') : '']));
+    const a = s.att || {}; L.push(['Attendance', CFG.site, 'Clocked in', '', a.clocked, '', ''], ['Attendance', CFG.site, 'IB', s.hc && s.hc.ib, a.ib, '', ''], ['Attendance', CFG.site, 'OB', s.hc && s.hc.ob, a.ob, '', ''], ['Attendance', CFG.site, 'Late', '', a.late, '', ''], ['Attendance', CFG.site, 'No check-in', '', a.none, '', '']);
+    Object.keys(s.rates || {}).forEach(wh => ['ib', 'ob'].forEach(d => s.rates[wh][d].forEach(x => L.push(['Rates ' + d.toUpperCase(), wh, x.name, x.plan, x.rate, x.pct != null ? Number(x.pct).toFixed(1) : '', '']))));
+    Object.keys(s.top || {}).forEach(bl => s.top[bl].forEach(p => p.list.forEach((e, i) => L.push(['Top ' + bl, CFG.site, p.name + ' #' + (i + 1), e.login || e.id, e.rate != null ? e.rate.toFixed(1) : '', e.pct != null ? e.pct.toFixed(1) : '', fmtName(e.name)]))));
+    return L.map(r => r.map(csvq).join(',')).join('\r\n');
+  }
+  const ACT = {
+    tab: v => goTab(v),
+    cptRulesT: () => { UI.cptRules = !UI.cptRules; saveUI(); },
+    chgOpen: v => { STATE.chgId = v; STATE.chgProc = ''; STATE.pop = 'chg'; renderPop(curShift()); },
+    chgGo: v => { const r = rosterIdx().get(STATE.chgId) || {}, lg = r.login || STATE.chgId, wh = PAGE.wh || CFG.site;
+      copyText(lg + (STATE.chgProc ? ' → ' + dn(STATE.chgProc) : ''), t('chg_copied'));
+      window.open(v === 'kiosk' ? 'https://fcmenu-iad-regionalized.corp.amazon.com/' + wh + '/laborTrackingKiosk' : FCLM + '/laborTransfer/schedule?&warehouseId=' + wh, '_blank', 'noopener'); },
+    miniStyle: v => { CFG.miniStyle = v; saveCfg(); updateHead(); },
+    colPreset: v => { const c = Object.assign({}, CFG.colors || {}, { preset: v }); if (COLOR_PRESETS[v]) { c.ib = COLOR_PRESETS[v][0]; c.ob = COLOR_PRESETS[v][1]; } CFG.colors = c; saveCfg(); colRefresh(); toast(t('col_' + v)); },
+    colPick: v => { const [d, hex] = String(v).split('|'); const cur = ibobColors(), c = { preset: 'custom', ib: cur.ib, ob: cur.ob }; c[d] = hex; CFG.colors = c; saveCfg(); colRefresh(); },
+    colSwap: () => { const cur = ibobColors(); CFG.colors = { preset: 'custom', ib: cur.ob, ob: cur.ib }; saveCfg(); colRefresh(); },
+    mapReset: () => { if (!window.confirm(t('dz_reset') + '?')) return; CFG.planMap = JSON.parse(JSON.stringify(DEFAULTS.planMap)); saveCfg(); render(); toast(t('saved')); },
+    theme: () => { if (isLight()) CFG.theme = CFG.lastDark || 'vantage'; else { CFG.lastDark = CFG.theme || 'vantage'; CFG.theme = 'light'; } saveCfg(); buildHead(); toast(isLight() ? t('theme_light') : t('theme_' + (CFG.theme === 'dark' ? 'dark' : 'vantage'))); },
+    ratesSub: v => { UI.ratesSub = v; saveUI(); render(); },
+    plansSub: v => { UI.plansSub = v; saveUI(); render(); },
+    simple: () => { UI.simple = !UI.simple; saveUI(); buildHead(); render(); toast(UI.simple ? t('simple_mode') : t('full_mode')); },
+    refresh: () => refreshAll(true, false),
+    retest: () => refreshAll(true, true),
+    lang: () => { CFG.lang = CFG.lang === 'en' ? 'es' : 'en'; saveCfg(); buildHead(); render(); },
+    zoom: v => { CFG.zoom = Math.round(clamp(CFG.zoom + 0.1 * (+v), 0.5, 2.5) * 10) / 10; saveCfg(); applyZoom(); },
+    openTab: () => window.open(FCLM + '/' + FULL_HASH, '_blank'),
+    openWin: () => window.open(FCLM + '/' + FULL_HASH, 'tlc1_command_center', 'popup=yes,width=' + Math.max(900, screen.availWidth - 40) + ',height=' + Math.max(600, screen.availHeight - 80) + ',left=10,top=10'),
+    max: () => { UI.max = !UI.max; saveUI(); applyGeom(); buildHead(); },
+    min: () => { UI.min = true; saveUI(); applyGeom(); updateHead(); if (dock) renderDock(); },
+    ratesAll: () => { UI.ratesAll = !UI.ratesAll; saveUI(); render(); },
+    topNode: v => { UI.topNode = v; saveUI(); render(); },
+    topBlock: v => { UI.topBlock = v === 'all' ? 'all' : +v; saveUI(); render(); },
+    topN: v => { UI.topN = +v; saveUI(); render(); },
+    topDir: v => { UI.topDir = v; saveUI(); render(); },
+    topDiag: () => { UI.topDiag = !UI.topDiag; render(); },
+    attDept: v => { UI.attDept = v; UI.attMax = 240; saveUI(); render(); },
+    attView: v => { UI.attView = v; if (v === 'mgr') UI.attMgr = ''; saveUI(); render(); },
+    attMgr: v => { UI.attMgr = v; UI.attStatus = 'all'; UI.attView = 'grid'; UI.attMax = 240; saveUI(); render(); },
+    attMgrNone: v => { UI.attMgr = v; UI.attStatus = 'none'; UI.attView = 'grid'; UI.attMax = 240; saveUI(); render(); },
+    attMgrClear: () => { UI.attMgr = ''; saveUI(); render(); },
+    mgrSort: v => { UI.mgrSort = v; saveUI(); render(); },
+    mgrCopy: () => copyText(mgrText(curShift()), t('copied')),
+    pop: v => { STATE.pop = v; renderPop(curShift()); },
+    emp: v => { if (!v) return; STATE.empId = v; STATE.empZoom = false; STATE.pop = 'emp'; renderPop(curShift()); },
+    mgrPro: v => { if (!v || v === '—') return; STATE.mgrKey = v; STATE.pop = 'mgr'; renderPop(curShift()); },
+    tcGo: v => { copyText(v, t('tc_copied')); window.open(ATOZ_HOME, '_blank', 'noopener'); },
+    engAdd: v => { const id = STATE.empId; if (!id) return; const el = root.querySelector('#tcc-engnote'), l = engGet(id); l.push({ ts: Date.now(), type: v, note: el ? el.value.trim() : '', by: CFG.me || '', sh: curShift().key }); engSet(id, l); toast(t('saved')); renderPop(curShift()); },
+    engDel: v => { const id = STATE.empId; if (!id) return; const l = engGet(id); l.splice(+v, 1); engSet(id, l); renderPop(curShift()); },
+    empZoom: () => { STATE.empZoom = !STATE.empZoom; renderPop(curShift()); },
+    cpLogin: v => copyText(v, t('copied') + ': ' + v),
+    cpText: v => copyText(v, t('copied')),
+    atozGo: v => { copyText(v, t('atoz_copied')); window.open(ATOZ_HOME, '_blank', 'noopener'); },
+    empTeam: v => { STATE.pop = null; renderPop(curShift()); UI.tab = 'att'; UI.attView = 'mgr'; UI.attMgr = ''; UI.mgrOpen = v; saveUI(); render(); },
+    mgrToggle: v => { UI.mgrOpen = UI.mgrOpen === v ? '' : v; saveUI(); render(); },
+    mgrCopyLogins: v => { const ls = attModel(curShift()).list.filter(x => (mgrKey(fmtName(x.e.mgr || '').trim()) || '—') === v).map(x => x.e.login).filter(Boolean); if (!ls.length) return toast(t('no_data')); copyText([...new Set(ls)].join('\n'), ls.length + ' logins — ' + t('copied')); },
+    eosSub: v => { UI.eosSub = v; saveUI(); render(); },
+    trTest: () => trTest(),
+    slackApp: () => { const l = slackLinks(); if (l) { window.location.href = l.app; } else toast(t('slack_nochan')); },
+    eosSend: async () => { toast(t('pl_working')); const rv = await reviewAllFull(curShift()); STATE.review = rv; if (Object.keys(rv).length) { STATE.pop = 'eosReview'; renderPop(curShift()); } else eosSendNow(); },
+    eosReviewOpen: async () => { toast(t('pl_working')); const rv = await reviewAllFull(curShift()); STATE.review = rv; if (!Object.keys(rv).length) return toast(t('pl_all_ok')); STATE.pop = 'eosReview'; renderPop(curShift()); },
+    eosApplyAllSend: () => { const sh = curShift(), r = getEosR(sh), rv = STATE.review || {}; Object.keys(rv).forEach(id => { r[id] = rv[id].text; }); setEosR(sh, r); STATE.sug = {}; render(); eosSendNow(); },
+    eosSendAsIs: () => eosSendNow(),
+    eosPolish: async v => { const r = getEosR(curShift()); if (!nlines(r[v]).length) return toast(t('pl_empty')); toast(t('pl_working')); const s = await polishTextV2(r[v]); STATE.sug = STATE.sug || {}; STATE.sug[v] = s; render(); },
+    eosSugOk: v => { const sh = curShift(), r = getEosR(sh), s = (STATE.sug || {})[v]; if (!s) return; r[v] = s.text; setEosR(sh, r); delete STATE.sug[v]; toast(t('saved')); render(); },
+    eosSugNo: v => { if (STATE.sug) delete STATE.sug[v]; render(); },
+    eosQuick: () => copyText(quickPrompt(curShift()), t('pl_quick_copied')),
+    trkToggle: () => { UI.trkOpen = !UI.trkOpen; saveUI(); },
+    eosTrkParse: () => { const el = root.querySelector('#tcc-trkpaste'), list = parseTrucks(el ? el.value : ''); if (!list.length) return toast(t('trk_none')); const r = addTrucks(curShift(), list); toast(t('trk_added', { n: r.added, d: r.dup })); render(); },
+    eosTrkIdx: async () => {
+      toast(t('loading'));
+      try { const r = await http(IDX_URL, { forceGM: true, timeout: 25000 }); const doc = parseHTML(r.text || ''); const txt = (doc.body ? doc.body.innerText || doc.body.textContent : '') + '\n' + [...doc.querySelectorAll('script')].map(s => s.textContent).join('\n');
+        const list = parseTrucks(txt); SRC.idx = { label: 'IDX day schedule (loaded trucks)', url: IDX_URL, ok: r.status < 400, ts: Date.now(), ms: 0, err: list.length ? '' : t('trk_idx_none') }; store.set('src', SRC);
+        if (!list.length) return toast(t('trk_idx_none')); const a = addTrucks(curShift(), list); toast(t('trk_added', { n: a.added, d: a.dup })); render();
+      } catch (e) { toast(t('trk_idx_none') + ' (' + e.message + ')'); }
+    },
+    imgPick: () => { const f = root.querySelector('#tcc-eosimg'); if (f) f.click(); },
+    imgDel: v => { const sh = curShift(), imgs = getImgs(sh); imgs.splice(+v, 1); setImgs(sh, imgs); render(); },
+    eosImgCopy: async v => { try { const it = sendImages(curShift())[+v]; await copyBlob(await it.get()); toast(t('img_copied')); } catch (e) { toast(t('copy_img_fail')); } },
+    eosImgDl: async () => { const sh = curShift(), imgs = sendImages(sh); for (let i = 0; i < imgs.length; i++) { try { await dlBlob(await imgs[i].get(), `EOS_${sh.key}_${i + 1}_${imgs[i].name.replace(/[^\w-]+/g, '_')}.png`); } catch (e) {} } },
+    slackOpen: () => { if (!slackOpen()) toast(t('slack_nochan')); },
+    eosWebhook: () => { if (!window.confirm(t('slack_wh_confirm'))) return; webhookPost(eosText(curShift()).text).then(() => toast(t('slack_wh_ok')), e => toast('Webhook: ' + e.message)); },
+    eosCopy: () => { const r = eosText(curShift()); copyText(r.text, t('eos_copied') + (r.warn.length ? ' · ⚠ ' + r.warn.length : '')); },
+    eosTxt: () => { const sh = curShift(); download(`EOS_${CFG.nodes.join('_')}_${sh.key}.txt`, eosText(sh).text, 'text/plain;charset=utf-8'); },
+    eosReset: () => { if (!window.confirm(t('eos_reset') + '?')) return; store.del('eosr_' + curShift().key); render(); },
+    linksPop: () => { STATE.pop = 'links'; renderPop(curShift()); },
+    weekSub: v => { UI.weekSub = v; saveUI(); render(); },
+    ratesView: v => { UI.ratesView = v; saveUI(); render(); },
+    ratesScroll: () => { UI.ratesScroll = !UI.ratesScroll; saveUI(); render(); },
+    ratesPNG: () => { const sh = curShift(); ratesPNG(sh).toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `rates_${CFG.nodes.join('_')}_${sh.key}_${hm(new Date()).replace(':', '')}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, 'image/png'); },
+    ratesCopy: () => {
+      const CI = (W && W.ClipboardItem) || window.ClipboardItem;
+      if (!CI || !navigator.clipboard || !navigator.clipboard.write) return toast(t('copy_img_fail'));
+      const cv = ratesPNG(curShift());
+      navigator.clipboard.write([new CI({ 'image/png': new Promise(res => cv.toBlob(res, 'image/png')) })]).then(() => toast(t('img_copied')), () => toast(t('copy_img_fail')));
+    },
+    tvOpen: () => { STATE.tv = true; STATE.tvT = Date.now(); STATE.pop = null; renderPop(curShift()); if (UI.min) { UI.min = false; saveUI(); applyGeom(); } renderTV(); },
+    tvCfg: () => { STATE.tvCfg = !STATE.tvCfg; STATE.tvT = Date.now(); renderTV(); },
+    tvTog: v => { const { on } = tvOrder(), i = on.indexOf(v); if (i >= 0) { if (on.length <= 1) return toast(t('tv_min1')); on.splice(i, 1); } else on.push(v); CFG.tvSlides = on; saveCfg(); STATE.tvI = 0; STATE.tv ? renderTV() : render(); },
+    tvUp: v => { const { on } = tvOrder(), i = on.indexOf(v); if (i > 0) { [on[i - 1], on[i]] = [on[i], on[i - 1]]; CFG.tvSlides = on; saveCfg(); } STATE.tv ? renderTV() : render(); },
+    tvDown: v => { const { on } = tvOrder(), i = on.indexOf(v); if (i >= 0 && i < on.length - 1) { [on[i + 1], on[i]] = [on[i], on[i + 1]]; CFG.tvSlides = on; saveCfg(); } STATE.tv ? renderTV() : render(); },
+    tvExit: () => { STATE.tvCfg = false; STATE.tv = false; if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); renderTV(); },
+    tvNext: () => { STATE.tvI = (STATE.tvI || 0) + 1; STATE.tvT = Date.now(); renderTV(); },
+    tvPrev: () => { STATE.tvI = (STATE.tvI || 0) - 1; STATE.tvT = Date.now(); renderTV(); },
+    tvGo: v => { STATE.tvI = +v; STATE.tvT = Date.now(); renderTV(); },
+    tvPause: () => { STATE.tvPause = !STATE.tvPause; STATE.tvT = Date.now(); renderTV(); },
+    tvFull: () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (root.requestFullscreen) root.requestFullscreen().catch(() => toast('Full screen not allowed')); },
+    tvWin: () => window.open(FCLM + '/' + TV_HASH, 'tlc1_command_center_tv', 'popup=yes,width=' + Math.max(900, screen.availWidth - 40) + ',height=' + Math.max(600, screen.availHeight - 80) + ',left=10,top=10'),
+    popClose: () => { STATE.pop = null; renderPop(curShift()); },
+    attStart: v => { UI.attStart = v; UI.attMax = 240; saveUI(); render(); },
+    updInstall: () => { if (STATE.upd) { window.open(STATE.upd.url, '_blank'); toast(t('upd_click')); } },
+    updCheck: () => checkUpdate(true),
+    pidRetry: v => { const sh = curShift(); toast(t('refreshing')); Object.keys(MEM).filter(k => /^(top[34]_|proclist_)/.test(k)).forEach(k => delete MEM[k]); (async () => { try { DATA.procList = DATA.procList || {}; DATA.procList[v] = await loadProcList(v, true); } catch (e) {} await loadTopAll(v, sh, true); render(); })(); },
+    viewsReset: () => { Object.assign(UI, VIEW_DEFAULTS); saveUI(); toast('↺ ' + t('views_reset')); render(); },
+    planReset: () => { const sh = curShift(), p = getPlan(sh); p.targets = {}; p.hc = { ib: '', ob: '' }; setPlan(sh, p); toast(t('saved')); render(); },
+    attMore: () => { UI.attMax = 100000; render(); },
+    topView: v => { UI.topView = v; saveUI(); render(); },
+    topAll: () => { UI.topAll = !UI.topAll; saveUI(); render(); const sh = curShift(); loadTopAll(CFG.site, sh, false).then(() => loadNow(CFG.site, sh, false)).then(d => { DATA.now[CFG.site] = d; renderSoft(); }).catch(() => {}); },
+    flowIB: v => { UI.flowIB = v; saveUI(); render(); },
+    flowOB: v => { UI.flowOB = v; saveUI(); render(); },
+    pickShift: v => { const [ty, d] = String(v).split('|'); const a = autoShift(); if (ty === a.type && d === iso(a.date)) STATE.shiftSel = null; else STATE.shiftSel = { type: ty, date: d }; onShiftChange(); },
+    wpWeek: v => { UI.wpSel = v; UI.wpErr = ''; saveUI(); render(); },
+    attStatus: v => { UI.attStatus = UI.attStatus === v && v !== 'all' ? 'all' : v; UI.attMax = 240; saveUI(); render(); },
+    copyLogins: () => { const ls = [...new Set(attFiltered().map(x => x.e.login).filter(Boolean))]; if (!ls.length) return toast(t('no_data')); copyText(ls.join('\n'), ls.length + ' logins — ' + t('copied')); },
+    attCSV: () => {
+      const L = [['Employee ID', 'Login', 'Name', 'Dept', 'Manager', 'Shift', 'First in', 'Last punch', 'Status', 'Late min', 'Current process']];
+      attFiltered().forEach(x => L.push([x.e.id, x.e.login, x.e.name, x.dept, x.e.mgr, x.e.shift, x.firstIn ? hm(new Date(x.firstIn)) : '', x.last ? hm(new Date(x.last)) : '', stLabel[x.st](), x.late == null ? '' : x.late, x.proc ? x.proc.proc : '']));
+      download(`attendance_${CFG.site}_${curShift().key}.csv`, L.map(r => r.map(csvq).join(',')).join('\r\n'));
+    },
+    planAdd: () => {
+      const wh = root.querySelector('#tcc-addwh').value, name = root.querySelector('#tcc-addname').value.trim(), tg = root.querySelector('#tcc-addtg').value;
+      if (!name) return; const sh = curShift(), p = getPlan(sh); p.custom.push({ wh, name, target: tg }); setPlan(sh, p); render();
+    },
+    planDel: v => { const sh = curShift(), p = getPlan(sh); p.custom.splice(+v, 1); setPlan(sh, p); render(); },
+    copySlack: v => { const s = eosSnap(); if (!s) return toast(t('no_data')); copyText(slackText(s, v), t('copied')); },
+    eosCSV: () => { const s = eosSnap(); if (!s) return toast(t('no_data')); download(`end_of_shift_${CFG.site}_${s.key}.csv`, eosCSV(s)); },
+    checkLinks: () => checkLinks(curShift()),
+    stg: () => loadSTG(true).then(d => { DATA.stg = d; render(); }).catch(() => render()),
+    stgCopy: () => { const s = DATA.stg; if (!s) return; copyText(Object.keys(s).map(d => `STG-${d}: TLC1 ${s[d].TLC1 == null ? '—' : s[d].TLC1} | QYY7 ${s[d].QYY7 == null ? '—' : s[d].QYY7}`).join('\n'), t('copied')); },
+    wpPick: () => { const f = root.querySelector('#tcc-wpfile'); if (f) f.click(); },
+    wpDelete: v => { if (!window.confirm(t('wp_delete') + '?')) return; wpDelete(v); UI.wpSel = ''; render(); },
+    wpExport: () => { const idx = wpIndex(); const id = UI.wpSel && idx.some(x => x.id === UI.wpSel) ? UI.wpSel : (idx[0] && idx[0].id); const pl = id && wpLoad(id); if (pl) download((pl.week || 'plan') + '.json', JSON.stringify(pl), 'application/json'); },
+    saveSettings: () => saveSettings(),
+    resetSettings: () => { if (!window.confirm(t('reset') + '?')) return; const lang = CFG.lang; CFG = JSON.parse(JSON.stringify(DEFAULTS)); CFG.lang = lang; afterCfg(); },
+    exportCfg: () => download('tlc1-command-center-settings.json', JSON.stringify(CFG, null, 2), 'application/json'),
+    importCfg: () => { try { CFG = deepMerge(JSON.parse(JSON.stringify(DEFAULTS)), JSON.parse(root.querySelector('#tcc-import').value)); afterCfg(); toast(t('settings_saved')); } catch (e) { toast('JSON: ' + e.message); } },
+  };
+  let qT = null;
+  const rerenderIfIdle = () => setTimeout(() => { const a = document.activeElement; if (!(a && root.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) render(); }, 60);
+  function onShiftChange() {
+    DATA.ppr = {}; DATA.fr = {}; DATA.top = {}; DATA.now = {}; DATA.hr = {}; DATA.att = null; UI.eosKey = '';
+    try { warmStart(); } catch (e) {}          // show whatever is already saved for that shift right away
+    buildHead(); render(); STATE.next = Date.now() + CFG.refreshMin * 60000;
+    refreshAll(false, false);                    // start loading at once (no wait)
+  }
+  function onInput(e) {
+    const el = e.target, k = el.getAttribute && el.getAttribute('data-inp'); if (!k) return;
+    const sh = curShift();
+    if (k === 'totQ') { if (e.type !== 'input') return; STATE.totQ = el.value; clearTimeout(STATE.totT); STATE.totT = setTimeout(() => { const pos = el.selectionStart; renderPop(curShift()); const n2 = root.querySelector('[data-inp="totQ"]'); if (n2) { n2.focus(); try { n2.setSelectionRange(pos, pos); } catch (x) {} } }, 250); return; }
+    if (k === 'chgProc') { if (e.type === 'change') STATE.chgProc = el.value; return; }
+    if (k === 'pid') { if (e.type !== 'change') return; const v = (/\d{6,}/.exec(el.value) || [])[0]; if (!v) { toast('⛔ processId?'); return; } const wh = el.getAttribute('data-wh'), n = el.getAttribute('data-n');
+      CFG.pids = CFG.pids || {}; CFG.pids[wh] = Object.assign({}, CFG.pids[wh], { [n]: v }); saveCfg(); toast('✔ ' + dn(n) + ' = ' + v); return; }
+    if (k === 'mapUnlock') { if (e.type === 'change') { const ta = el.closest('.dz') && el.closest('.dz').querySelector('textarea'); if (ta) { ta.readOnly = !el.checked; ta.classList.toggle('unl', el.checked); } } return; }
+    if (k === 'colIB' || k === 'colOB') { if (e.type !== 'change' && e.type !== 'input') return; const c = Object.assign({}, CFG.colors || {}); const cur = ibobColors();
+      c.ib = k === 'colIB' ? el.value : cur.ib; c.ob = k === 'colOB' ? el.value : cur.ob; c.preset = 'custom'; CFG.colors = c; saveCfg(); applyTheme();
+      if (e.type === 'change') { root.querySelectorAll('.csw').forEach(b => b.classList.remove('on')); if (STATE.pop === 'colors') renderPop(curShift()); else render(); } return; }
+    if (k === 'eossug') { if (STATE.sug && STATE.sug[el.getAttribute('data-id')]) STATE.sug[el.getAttribute('data-id')].text = el.value; return; }
+    if (k === 'eosr' || k === 'eoswip' || k === 'eosinc') {
+      if (k === 'eosinc' ? e.type !== 'change' : e.type !== 'input') return;
+      const r = getEosR(sh), id = el.getAttribute('data-id');
+      if (k === 'eosr') r[id] = el.value; else if (k === 'eoswip') r.wip[id] = el.value; else r.inc[id] = el.checked;
+      setEosR(sh, r); clearTimeout(STATE.eosT); STATE.eosT = setTimeout(eosPreviewUpdate, 150); return;
+    }
+    if (k === 'flowProc') { if (e.type === 'change') { UI.flowProc = el.value; saveUI(); render(); } return; }
+    if (k === 'wpSel') { if (e.type === 'change') { UI.wpSel = el.value; UI.wpErr = ''; saveUI(); render(); } return; }
+    if (k === 'attQ') {
+      if (e.type !== 'input') return;
+      UI.attQ = el.value; clearTimeout(qT);
+      qT = setTimeout(() => { const pos = el.selectionStart; render(); const nEl = root.querySelector('[data-inp="attQ"]'); if (nEl) { nEl.focus(); try { nEl.setSelectionRange(pos, pos); } catch (_) {} } }, 300);
+      return;
+    }
+    if (e.type !== 'change') return;
+    if (k === 'shiftType') {
+      const v = el.value;
+      if (v === 'auto') STATE.shiftSel = null;
+      else if (v === 'prev') { const p = prevShiftOf(autoShift()); STATE.shiftSel = { type: p.type, date: iso(p.date) }; }
+      else STATE.shiftSel = { type: v, date: iso(sh.date) };
+      return onShiftChange();
+    }
+    if (k === 'shiftDate') { if (STATE.shiftSel && el.value) { STATE.shiftSel.date = el.value; onShiftChange(); } return; }
+    const p = getPlan(sh);
+    if (k === 'planT') { const id = el.getAttribute('data-id'), w = wpFlow(wpFor(sh), id); if (el.value === '' || (w && w.vol != null && num(el.value) === Math.round(w.vol))) delete p.targets[id]; else p.targets[id] = el.value; }
+    else if (k === 'planC') { const i = +el.getAttribute('data-id'); if (p.custom[i]) p.custom[i].target = el.value; }
+    else if (k === 'planHC') { const d = el.getAttribute('data-id'), hp = hcPlan(sh), w = d === 'ib' ? hp.ibWp : hp.obWp; p.hc[d] = (w != null && num(el.value) === Math.round(w)) ? '' : el.value; }
+    else if (k === 'planNotes') p.notes = el.value;
+    else if (k === 'eosKey') { UI.eosKey = el.value === sh.key ? '' : el.value; render(); return; }
+    else return;
+    setPlan(sh, p); toast(t('saved')); rerenderIfIdle();
+  }
+  function bindEvents() {
+    root.addEventListener('click', e => {
+      if (e.target.classList && e.target.classList.contains('tcc-modal')) { STATE.pop = null; renderPop(curShift()); return; }
+      const el = e.target.closest('[data-act]'); if (!el || !root.contains(el)) return;
+      if (el.getAttribute('data-act') === 'pop' && e.target.closest('select,input,textarea,a,button')) return;
+      const fn = ACT[el.getAttribute('data-act')]; if (fn) { e.preventDefault(); if (el.tagName === 'BUTTON') { el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 180); } fn(el.getAttribute('data-v'), el); }
+    });
+    root.addEventListener('change', e => { if (e.target && e.target.id === 'tcc-eosimg') { eosAddImages(e.target.files); e.target.value = ''; return; } if (e.target && e.target.id === 'tcc-wpfile') { UI.wpErr = ''; wpUpload(e.target.files && e.target.files[0]); e.target.value = ''; return; } onInput(e); });
+    ['dragover', 'dragenter'].forEach(ev => root.addEventListener(ev, e => { const d = e.target.closest && e.target.closest('[data-drop]'); if (!d) return; e.preventDefault(); d.classList.add('over'); }));
+    root.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('[data-drop]'); if (d) d.classList.remove('over'); });
+    root.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('[data-drop]'); if (!d) return; e.preventDefault(); d.classList.remove('over'); if (d.getAttribute('data-drop') === 'img') { eosAddImages(e.dataTransfer.files); return; } UI.wpErr = ''; wpUpload(e.dataTransfer.files && e.dataTransfer.files[0]); });
+    root.addEventListener('paste', e => { if (UI.tab !== 'eos' || (UI.eosSub || 'report') !== 'report') return; const fs = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => /^image\//.test(f.type)); if (fs.length) { e.preventDefault(); eosAddImages(fs); } });
+    root.addEventListener('input', onInput);
+    root.addEventListener('error', e => {  // badge photo failed -> initials
+      const el = e.target;
+      if (el && el.tagName === 'IMG' && el.classList.contains('av')) { const lg = el.getAttribute('data-lg'); if (lg && !el.getAttribute('data-tried')) { el.setAttribute('data-tried', '1'); el.src = PHOTO2(lg); return; }
+        const s = document.createElement('span'); s.className = 'avi' + (el.getAttribute('data-sz') ? ' ' + el.getAttribute('data-sz') : '') + (el.getAttribute('data-v') ? ' clk' : ''); if (el.getAttribute('data-v')) { s.setAttribute('data-act', el.getAttribute('data-act') || 'emp'); s.setAttribute('data-v', el.getAttribute('data-v')); } s.textContent = el.getAttribute('data-ini') || '?'; el.replaceWith(s); }
+    }, true);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && STATE.pop) { STATE.pop = null; renderPop(curShift()); return; }
+      if (STATE.tv && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { if (e.key === 'ArrowRight') ACT.tvNext(); else if (e.key === 'ArrowLeft') ACT.tvPrev(); else if (e.key === ' ') { e.preventDefault(); ACT.tvPause(); } else if (e.key === 'Escape' && !document.fullscreenElement) ACT.tvExit(); }
+    });
+    document.addEventListener('fullscreenchange', () => setTimeout(() => { applyZoom(); if (STATE.tv) renderTV(); }, 150));
+    enableDrag();
+  }
+
+  /* =====================================================================
+   * 16. REFRESH LOOP + START
+   * ===================================================================== */
+  async function refreshAll(force, forceRoster) {
+    const sh = curShift(), site = CFG.site;
+    if (STATE.busy && STATE.busyKey === sh.key) return;          // same shift already loading
+    const gen = STATE.gen = (STATE.gen || 0) + 1, ok = () => gen === STATE.gen;   // a newer refresh (date change) cancels this one
+    STATE.busy = true; STATE.busyKey = sh.key; updateStatus();
+    const rs = () => { if (ok()) renderSoft(); };
+    try {
+      STATE.stage = 'FCLM';
+      // everything starts at the same time; each part shows on screen as soon as it arrives
+      const pPPR = Promise.all(CFG.nodes.map(wh => loadPPR(wh, sh, force).then(d => { if (ok()) DATA.ppr[wh] = d; rs(); }).catch(e => console.warn('[TLC1 CC] PPR', wh, e))));
+      const pRest = Promise.all([
+        loadFRAll(sh, force, ok).then(rs).catch(() => {}),
+        loadRoster(site, !!forceRoster).then(d => { if (ok()) DATA.roster = d; rs(); }).catch(() => {}),
+        loadAttendance(site, sh, force).then(d => { if (ok()) DATA.att = d; rs(); }).catch(() => {}),
+        CFG.stg.on ? loadSTG(force).then(d => { if (ok()) DATA.stg = d; rs(); }).catch(() => {}) : null,
+        CFG.cpt.on ? loadCPT(force, wantCsx()).then(d => { if (ok()) DATA.cpt = d; rs(); }).catch(() => {}) : null,
+        CFG.cpt.on && site !== 'QYY7' ? loadRoster('QYY7', false).then(d => { if (ok()) DATA.rosterQ = d; }).catch(() => {}) : null,
+        Promise.all(CFG.nodes.map(wh => loadCfgTargets(wh, !!forceRoster).then(d => { DATA.cfgT[wh] = d; rs(); }).catch(() => {}))),
+      ]);
+      const pTop = pPPR.then(() => ok() ? loadTopAll(site, sh, force, ok) : null).then(rs).catch(() => {});
+      await Promise.all([pPPR, pRest, pTop]);
+      if (!ok()) return;
+      STATE.stage = t('tab_top') + ' · ' + t('tab_flow');
+      STATE.lazyBusy = false; await loadLazy(force).catch(() => {});
+      if (ok()) snapshot(sh);
+    } catch (e) { console.error('[TLC1 CC] refresh', e); }
+    finally {
+      if (ok()) { STATE.busy = false; STATE.busyKey = ''; STATE.stage = ''; STATE.last = Date.now(); store.set('last', STATE.last);
+        STATE.next = Date.now() + CFG.refreshMin * 60000; renderSoft(); }
+    }
+  }
+  let lastKey = '';
+  function tick() {
+    if (!root) return;
+    const k = curShift().key; if (lastKey && k !== lastKey) { buildHead(); render(); } lastKey = k;
+    updateStatus();
+    root.querySelectorAll('[data-cd]').forEach(el => { const ms = +el.getAttribute('data-cd') - Date.now(); el.textContent = countdown(ms); });
+    root.querySelectorAll('[data-clock]').forEach(el => { el.textContent = hms(new Date()); });
+    if (pill) pill.querySelectorAll('[data-cdp]').forEach(el => { el.textContent = countdown(+el.getAttribute('data-cdp') - Date.now()).slice(0, 5); });
+    if (STATE.tv && !STATE.tvPause && !STATE.tvCfg && Date.now() - (STATE.tvT || 0) >= Math.max(5, CFG.tvSec) * 1000) { STATE.tvI = (STATE.tvI || 0) + 1; STATE.tvT = Date.now(); renderTV(); }
+    if (!STATE.busy && Date.now() >= STATE.next) refreshAll(false, false);
+  }
+  function start() {
+    if (!document.body) { setTimeout(start, 150); return; }
+    if (document.getElementById('tcc-root')) return;
+    // TOT site: only the 12-hour time option
+    if (/^tot\.aft\.amazon\.dev$/i.test(HOST)) {
+      if (CFG.time12) { time12Run(); document.addEventListener('click', () => setTimeout(time12Run, 300)); setInterval(time12Run, 5000); }
+      return;
+    }
+    try { pageToolsCSS(); setupDock(); if (CFG.time12 && !IS_FULL) { time12Run(); setTimeout(time12Run, 2000); } } catch (e) { console.warn('[TLC1 CC] page tools', e); }
+    if (!IS_FULL && /fclm-portal/i.test(HOST)) { tdWhenReady(); setTimeout(() => tdRun('hide'), 1500); }
+    setTimeout(() => { try { checkUpdate(false); } catch (e) {} }, 4000); setInterval(() => { try { checkUpdate(false); } catch (e) {} }, 36e5);
+    if (!IS_FULL && /fclm-portal/i.test(HOST) && !panelHere()) return;
+    // Rodeo: no dashboard on top of the page. Other FCLM pages only get their own page tools (v1.17)
+    if (!IS_FULL && /^rodeo/i.test(HOST)) return;
+    bootPanel();
+  }
+  /* ---------- v1.23 UPDATE CHECK — "Update available" button for everyone using the script ----------
+   * Where it looks: Settings → Update link, or (automatic) the link the script was installed from (Tampermonkey remembers it).
+   * It reads only the "@version" line of the hosted file. Clicking the button opens the file → Tampermonkey shows its Update screen. */
+  const verCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; };
+  const UPDATE_HOME = 'https://raw.githubusercontent.com/kwekutakyi/tlc1-command-center/main/TLC1_QYY7_Command_Center.user.js';
+  function updateURL() {
+    const u = String(((CFG.update || {}).url) || '').trim(); if (u) return u;
+    try { if (typeof GM_info !== 'undefined' && GM_info.script && (GM_info.script.downloadURL || GM_info.script.updateURL)) return GM_info.script.downloadURL || GM_info.script.updateURL; } catch (e) {}  // eslint-disable-line no-undef
+    return UPDATE_HOME;
+  }
+  function checkUpdate(manual) {
+    const url = updateURL();
+    if (!url) { if (manual) toast('⛔ ' + t('upd_nourl')); return; }
+    const last = store.get('updChk', { ts: 0 });
+    if (!manual && Date.now() - (last.ts || 0) < (Math.max(1, +(CFG.update || {}).every || 6)) * 36e5) { STATE.upd = last.v && verCmp(last.v, VERSION) > 0 ? { v: last.v, url } : null; paintUpd(); return; }
+    GM_xmlhttpRequest({ method: 'GET', url: url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now(), timeout: 15000, headers: { 'Cache-Control': 'no-cache' },
+      onload: r => { const m = /@version\s+([\d.]+)/.exec(r.responseText || ''); if (!m) { if (manual) toast('⛔ ' + t('upd_bad')); return; }
+        store.set('updChk', { ts: Date.now(), v: m[1] }); STATE.upd = verCmp(m[1], VERSION) > 0 ? { v: m[1], url } : null; paintUpd();
+        if (manual) toast(STATE.upd ? '⬆ ' + t('upd_avail') + ' v' + m[1] : '✔ ' + t('upd_latest') + ' (v' + VERSION + ')'); },
+      onerror: () => { if (manual) toast('⛔ ' + t('upd_err')); }, ontimeout: () => { if (manual) toast('⛔ ' + t('upd_err')); } });
+  }
+  function paintUpd() {
+    const html = STATE.upd ? `<button data-act="updInstall" class="updbtn" title="${esc(t('upd_click'))}">⬆ ${t('upd_avail')} v${esc(STATE.upd.v)}</button>` : '';
+    const el = root && root.querySelector('#tcc-updb'); if (el) el.innerHTML = html;
+    const d = typeof dock !== 'undefined' && dock && dock.querySelector('.dkupd'); if (d) d.innerHTML = html.replace('data-act="updInstall"', 'data-dk="updInstall"');
+  }
+  function bootPanel() {
+    if (root) return;
+    if (IS_FULL) document.title = CFG.nodes.join(' / ') + ' ' + t('title') + (IS_TV ? ' · TV' : '');
+    injectCSS();
+    root = document.createElement('div'); root.id = 'tcc-root';
+    root.innerHTML = '<div class="tcc-head"></div><div class="tcc-tabs"></div><div class="tcc-body"></div><div class="tcc-modal"></div><div class="tcc-tv"></div>';
+    pill = document.createElement('div'); pill.id = 'tcc-pill'; pill.title = t('restore');
+    document.body.appendChild(root); document.body.appendChild(pill);
+    body = root.querySelector('.tcc-body');
+    try { warmStart(); } catch (e) { console.warn('[TLC1 CC] warm start', e); }
+    applyGeom(); bindEvents(); buildHead(); render();
+    const lc = store.get('cleanup', 0); if (Date.now() - lc > 864e5) { cleanupCache(); store.set('cleanup', Date.now()); }
+    try { window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (CFG.theme === 'auto') buildHead(); }); } catch (e) {}
+    STATE.next = Date.now();
+    if (IS_TV) { STATE.tv = true; STATE.tvT = Date.now(); renderTV(); }
+    setInterval(tick, 1000);
+    if (IS_FULL) window.addEventListener('hashchange', () => { if (location.hash !== FULL_HASH && location.hash !== TV_HASH) location.reload(); });
+    if (dock) { applyTheme(); renderDock(); applyGeom(); }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+/* =====================================================================
+ * Bundled: "Tot Batch Submission Tool" v1.5.1 — David Elmkies (delmkies), refactor by Datonat, fixes by Daniel.
+ * Kept as-is (non-strict code). Started by the Command Center only on FCLM Time Details pages.
+ * ===================================================================== */
+/* eslint-disable */
+function __tccTotBatchRun(W, Vue) {
+  var command = W.command, jediClient = W.jediClient;
+  const break1 = "22:00-22:30";
+  const break2 = "02:00-02:30";
+  const break3 = "04:30-04:45";
+  const breaksEnabled = true;
+
+  window.globalThat = {};
+
+  /* ═══ [#7] SOUND ═══ */
+  var audioCtx = null;
+  function playSound(type) {
+      try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.connect(gain); gain.connect(audioCtx.destination); gain.gain.value = 0.15;
+          if (type === 'success') { osc.frequency.value = 880; osc.type = 'sine'; osc.start(); osc.stop(audioCtx.currentTime + 0.2); }
+          else { osc.frequency.value = 440; osc.type = 'square'; osc.start(); gain.gain.setValueAtTime(0.15, audioCtx.currentTime + 0.12); gain.gain.setValueAtTime(0, audioCtx.currentTime + 0.15); gain.gain.setValueAtTime(0.15, audioCtx.currentTime + 0.2); osc.stop(audioCtx.currentTime + 0.35); }
+      } catch(e) {}
+  }
+
+  /* ═══ [#5] EMPLOYEE MEMORY ═══ */
+  var MEMORY_KEY = 'totEmployeeMemory';
+  function getEmployeeMemory(empId) { try { var all = JSON.parse(localStorage.getItem(MEMORY_KEY) || '{}'); return all[empId] || null; } catch(e) { return null; } }
+  function saveEmployeeMemory(empId, processId, functionId, processLabel, functionLabel) {
+      try {
+          var all = JSON.parse(localStorage.getItem(MEMORY_KEY) || '{}');
+          all[empId] = { process: processId, function: functionId, processLabel: processLabel, functionLabel: functionLabel, ts: Date.now() };
+          var keys = Object.keys(all);
+          if (keys.length > 200) { keys.sort(function(a, b) { return all[a].ts - all[b].ts; }); for (var i = 0; i < keys.length - 200; i++) delete all[keys[i]]; }
+          localStorage.setItem(MEMORY_KEY, JSON.stringify(all));
+      } catch(e) {}
+  }
+
+  function sublist(code, cb) {
+      var warehouseId = command.warehouseId;
+      jediClient.getAllNonDirectLaborFunctionsForLaborProcessId({ ServiceName: 'FCLMJobEntryDomainInformationService', data: { warehouseId: warehouseId, processId: code }, Method: 'GetAllNonDirectLaborFunctionsForLaborProcessId', success: cb });
+  }
+
+  function submitTot(tots) {
+      var newProcess = window.vueInstance.selectedLaborProcess;
+      var newFunction = window.vueInstance.selectedLaborFunction;
+      var empId = document.getElementById("employeeId").value;
+      var whId = document.getElementById("warehouseId").value;
+      var startDate = document.getElementById("startDate").value;
+      var startHour = document.getElementById("startHour").value;
+      var startMinute = document.getElementById("startMinute").value;
+      var endDate = document.getElementById("endDate").value;
+      var endHour = document.getElementById("endHour").value;
+      var endMinute = document.getElementById("endMinute").value;
+      var isPPA = window.location.pathname.includes("ppa");
+      var formUrl = isPPA ? "/ajax//employee/updatePPATimeSegment" : undefined;
+
+      var sendIndex = 0;
+      var total = tots.length;
+
+      function sendNext() {
+          if (sendIndex >= total) {
+              window.vueInstance.isSending = false;
+              var failCount = window.vueInstance.failedBars.length;
+              var okCount = total - failCount;
+              var batchMinutes = 0;
+              tots.forEach(function(t) { var idx = t[t.length - 1]; if (window.vueInstance.submittedlist.indexOf(idx) > -1) batchMinutes += window.vueInstance.getDuration(t[1], t[3]); });
+              window.vueInstance.lastBatchMinutes = Math.round(batchMinutes);
+              if (failCount === 0) {
+                  window.vueInstance.message = '\u2705 Batch complete: ' + total + '/' + total + ' sent (' + Math.round(batchMinutes) + 'm coded)';
+                  if (!window.vueInstance.soundMuted) playSound('success');
+              } else {
+                  window.vueInstance.message = '\u26a0\ufe0f Done: ' + okCount + ' sent, ' + failCount + ' failed';
+                  if (!window.vueInstance.soundMuted) playSound('error');
+              }
+              if (okCount > 0) {
+                  var procLabel = '', funcLabel = '';
+                  try { procLabel = window.vueInstance.processOptions.filter(x => x.value == newProcess)[0].label; } catch(e) {}
+                  try { if (isPPA) funcLabel = newFunction; else funcLabel = window.vueInstance.functionOptions.filter(x => x.laborFunctionId == Number(newFunction))[0].laborFunctionName; } catch(e) {}
+                  saveEmployeeMemory(empId, newProcess, newFunction, procLabel, funcLabel);
+              }
+              return;
+          }
+          var tot = tots[sendIndex];
+          window.vueInstance.message = '\u23f3 Sending ' + (sendIndex + 1) + '/' + total + '...';
+          var enc = encodeURIComponent;
+          var line = "startDate=" + enc(startDate) + "&startHour=" + enc(startHour) + "&startMinute=" + enc(startMinute) + "&endDate=" + enc(endDate) + "&endHour=" + enc(endHour) + "&endMinute=" + enc(endMinute) + "&employeeId=" + enc(empId) + "&warehouseId=" + enc(whId) + "&laborFuncStartTime=" + enc(tot[1]) + "&laborFuncEndTime=" + enc(tot[3]) + "&newLaborProcessId=" + enc(newProcess) + "&newLaborFunctionId=" + enc(newFunction);
+          var urlVal = formUrl;
+          if (isPPA) { line = line.replace("warehouseId", "oldWarehouseId"); var loc = line.search("&newLaborProcessId"); line = line.slice(0, loc) + "&warehouseId=" + enc(whId) + line.slice(loc); loc = line.search("&newLaborFunctionId"); line = line.slice(0, loc) + "&newJobRole=" + newFunction.replaceAll(" ", "+"); line += "&previousLaborProcess=" + enc(tot[4]) + "&previousJobRole=" + enc(tot[5]); }
+          var ajaxOpts = { type: 'POST', data: line, timeout: 15000,
+              success: function(response) { window.vueInstance.processResponse(response, tot[tot.length - 1], newProcess, newFunction); sendIndex++; setTimeout(sendNext, 150); },
+              error: function(xhr, status, err) { window.vueInstance.failedBars.push(tot[tot.length - 1]); window.vueInstance.addDebug('AJAX_ERROR', { barIndex: tot[tot.length - 1], status: status, httpStatus: xhr ? xhr.status : 'N/A' }); sendIndex++; setTimeout(sendNext, 150); }
+          };
+          if (urlVal !== undefined) ajaxOpts.url = urlVal;
+          $.ajax(ajaxOpts);
+      }
+      sendNext();
+  }
+
+  window.globalThat.sublist = sublist;
+  window.globalThat.submitTot = submitTot;
+
+  (function() {
+      'use strict';
+
+      var editables = document.getElementsByClassName('editable');
+      var i, editablesArray = [];
+      for (i = 0; i < editables.length; i++) {
+          if (!editables[i].className.includes("example") && editables[i].parentNode.hasAttribute("onclick") && editables[i].parentNode.attributes.onclick.nodeValue.startsWith("firePopup")) editablesArray.push(editables[i]);
+      }
+      var parseFire = function(args) { return eval(args.replace('firePopup(', '[').replace(');', ']').replace('\t', '').replace('\n', '')); };
+      var totParams = editablesArray.map(ed => parseFire(ed.parentNode.attributes.onclick.nodeValue));
+      window.globalThat.totParams = totParams;
+      var totFlags = totParams.map(function(params) { return (params[4] || '').toLowerCase().trim() === 'time off task'; });
+      var currentShift = (function() { var h = new Date().getHours(); return (h >= 7 && h < 19) ? 'day' : 'night'; })();
+      var empId = document.getElementById("employeeId") ? document.getElementById("employeeId").value : '';
+      var empMemory = getEmployeeMemory(empId);
+
+      var styleEl = document.createElement('style');
+      styleEl.textContent = [
+          '.tot-root{font-family:"Amazon Ember",Arial,Helvetica,sans-serif;max-width:820px;margin:16px auto;background:#fff;border:1px solid #d5d5d5;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);overflow:hidden}',
+          '.tot-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#232f3e;color:#fff;font-size:14px;font-weight:600}',
+          '.tot-hdr-left{display:flex;align-items:center;gap:8px}',
+          '.tot-hdr-right{display:flex;align-items:center;gap:8px}',
+          '.tot-hdr-btn{background:none;border:1px solid rgba(255,255,255,.3);color:rgba(255,255,255,.6);padding:2px 8px;border-radius:4px;cursor:pointer;font-size:11px;transition:all .15s}',
+          '.tot-hdr-btn:hover{border-color:#fff;color:#fff}',
+          '.tot-hdr-btn-active{border-color:#ff5722;color:#ff5722}',
+          '.tot-hdr-btn-muted{border-color:#f44336;color:#f44336;text-decoration:line-through}',
+          '.tot-shift-badge{font-size:11px;padding:2px 10px;border-radius:12px;font-weight:400}',
+          '.tot-shift-night{background:#8e44ad;color:#fff}',
+          '.tot-shift-day{background:#f39c12;color:#232f3e}',
+          '.tot-tot-bar{padding:8px 16px;border-bottom:1px solid #e0e0e0}',
+          '.tot-tot-bar-label{font-size:11px;font-weight:600;color:#555;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}',
+          '.tot-tot-bar-track{height:10px;background:#e8e8e8;border-radius:5px;overflow:hidden;display:flex}',
+          '.tot-tot-bar-coded{background:linear-gradient(90deg,#27ae60,#2ecc71);height:100%;transition:width .5s}',
+          '.tot-tot-bar-tot{background:linear-gradient(90deg,#ff9800,#ffb74d);height:100%;transition:width .5s}',
+          '.tot-tot-eos{font-size:12px;font-weight:700;color:#27ae60;padding:8px 16px;border-bottom:1px solid #e0e0e0;display:flex;align-items:center;gap:6px}',
+          '.tot-memory{padding:6px 16px;background:#e3f2fd;border-bottom:1px solid #bbdefb;font-size:11px;color:#1565c0;display:flex;align-items:center;justify-content:space-between}',
+          '.tot-memory-btn{background:#1976d2;color:#fff;border:none;padding:3px 10px;border-radius:3px;cursor:pointer;font-size:10px;font-weight:600;margin-left:8px}',
+          '.tot-memory-btn:hover{background:#1565c0}',
+          '.tot-memory-dismiss{background:none;border:none;color:#90a4ae;cursor:pointer;font-size:14px;padding:0 4px}',
+          '.tot-eos-summary{padding:8px 16px;background:#e8f5e9;border-top:1px solid #c8e6c9;font-size:12px;color:#2e7d32;display:flex;align-items:center;gap:8px}',
+          '.tot-eos-summary-clean{background:#e8f5e9;color:#1b5e20;font-weight:700}',
+          '.tot-tbl-wrap{max-height:340px;overflow-y:auto}',
+          '.tot-tbl{width:100%;border-collapse:collapse;font-size:12px}',
+          '.tot-tbl th{background:#f7f7f7;padding:6px 10px;text-align:left;font-weight:600;color:#555;border-bottom:2px solid #e0e0e0;font-size:11px;text-transform:uppercase;letter-spacing:.3px;position:sticky;top:0;z-index:1}',
+          '.tot-tbl td{padding:5px 10px;border-bottom:1px solid #f0f0f0;color:#333;vertical-align:middle}',
+          '.tot-tbl tr.tot-row:hover{background:#f5f8ff}',
+          '.tot-row-selected{background:#e8f4fd !important}',
+          '.tot-row-submitted{background:#e8fde8 !important}',
+          '.tot-row-submitted td{color:#27ae60}',
+          '.tot-row-failed{background:#fde8e8 !important}',
+          '.tot-row-failed td{color:#c0392b}',
+          '.tot-row-tot{background:#fff3e0 !important;border-left:3px solid #ff9800}',
+          '.tot-row-tot:hover{background:#ffe0b2 !important}',
+          '.tot-row-tot td{color:#1a1a1a}',
+          '.tot-row-tot td:first-child{padding-left:7px}',
+          '.tot-tot-badge{display:inline-block;font-size:10px;padding:1px 6px;background:#ff9800;color:#fff;border-radius:4px;font-weight:700;letter-spacing:.3px}',
+          '.tot-cb{width:15px;height:15px;cursor:pointer;accent-color:#0073bb}',
+          '.tot-break{display:inline-block;font-size:10px;padding:1px 6px;background:#fff3cd;color:#856404;border-radius:4px;font-weight:600}',
+          '.tot-dur{font-weight:600;color:#0073bb}',
+          '.tot-summary{padding:8px 16px;background:#f7f7f7;font-size:12px;color:#555;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e0e0e0;border-bottom:1px solid #e0e0e0}',
+          '.tot-summary-hl{font-weight:600;color:#232f3e}',
+          '.tot-controls{padding:12px 16px}',
+          '.tot-sel-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}',
+          '.tot-label{font-size:11px;font-weight:600;color:#555;min-width:68px;text-transform:uppercase}',
+          '.tot-select{flex:1;padding:6px 10px;border:1px solid #d5d5d5;border-radius:4px;font-size:12px;font-family:inherit;background:#fff;color:#333}',
+          '.tot-select:focus{border-color:#0073bb;outline:none;box-shadow:0 0 0 2px rgba(0,115,187,.15)}',
+          '.tot-btn-row{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}',
+          '.tot-btn{padding:6px 14px;border:1px solid #d5d5d5;border-radius:4px;font-size:12px;font-family:inherit;cursor:pointer;font-weight:500;background:#fff;color:#333;transition:all .15s}',
+          '.tot-btn:hover{background:#f0f0f0;border-color:#bbb}',
+          '.tot-btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}',
+          '.tot-btn-primary{background:#0073bb;color:#fff;border-color:#0073bb;font-weight:600}',
+          '.tot-btn-primary:hover{background:#005d99}',
+          '.tot-btn-orange{border-color:#ff9800;color:#e65100;font-weight:600}',
+          '.tot-btn-orange:hover{background:#fff3e0}',
+          '.tot-spacer{flex:1}',
+          '.tot-status{padding:10px 16px;border-top:1px solid #e0e0e0}',
+          '.tot-msg{font-size:12px;margin-bottom:6px;font-weight:500}',
+          '.tot-msg-ok{color:#27ae60}',
+          '.tot-msg-err{color:#e74c3c}',
+          '.tot-msg-info{color:#0073bb}',
+          '.tot-progress-wrap{height:6px;background:#e0e0e0;border-radius:3px;overflow:hidden}',
+          '.tot-progress-fill{height:100%;background:linear-gradient(90deg,#0073bb,#00a8e8);border-radius:3px;transition:width .3s}',
+          '.tot-footer{padding:6px 16px;font-size:10px;color:#999;text-align:right;border-top:1px solid #f0f0f0}',
+          /* Shortcuts hint */
+          '.tot-shortcuts{padding:4px 16px;font-size:10px;color:#888;border-top:1px solid #f0f0f0;display:flex;gap:12px;flex-wrap:wrap}',
+          '.tot-kbd{display:inline-block;background:#f0f0f0;border:1px solid #ccc;border-radius:3px;padding:0 4px;font-family:monospace;font-size:9px;color:#555;box-shadow:0 1px 0 #aaa;margin:0 1px}',
+          /* Debug */
+          '.tot-debug-panel{border-top:2px solid #ff5722;background:#fff8f0;max-height:280px;overflow-y:auto}',
+          '.tot-debug-hdr{display:flex;align-items:center;justify-content:space-between;padding:6px 16px;background:#ff5722;color:#fff;font-size:11px;font-weight:600;cursor:pointer}',
+          '.tot-debug-body{padding:8px 16px;font-family:monospace;font-size:10px;color:#333;white-space:pre-wrap;word-break:break-all}',
+          '.tot-debug-entry{border-bottom:1px dashed #ffccbc;padding:6px 0}',
+          '.tot-debug-tag{display:inline-block;padding:1px 6px;border-radius:3px;font-weight:700;font-size:9px;margin-right:6px}',
+          '.tot-debug-tag-ok{background:#4caf50;color:#fff}',
+          '.tot-debug-tag-fail{background:#f44336;color:#fff}',
+          '.tot-debug-tag-info{background:#2196f3;color:#fff}',
+          '.tot-debug-tag-warn{background:#ff9800;color:#fff}',
+          '.tot-debug-dim{color:#999}'
+      ].join('\n');
+      document.head.appendChild(styleEl);
+
+      var contentPanel = document.getElementById('content-panel');
+      var root = document.createElement('div');
+      root.id = 'tot-root';
+      contentPanel.append(root);
+
+      window.vueInstance = new Vue({
+          data: {
+              totParams: totParams.map(params => params.concat(false)),
+              totFlags: totFlags,
+              processOptions: [...document.getElementById('newLaborProcessId')].map((option) => { return { value: option.value, label: option.text }; }),
+              sublist: sublist, submitTot: submitTot,
+              selectedLaborProcess: -1,
+              functionOptions: [{ laborFunctionId: -1, laborFunctionName: 'Choose Function' }],
+              selectedLaborFunction: -1,
+              message: "", message2: "",
+              submittedlist: [], failedBars: [],
+              now: Date.now(),
+              lastCodedProcess: "", lastCodedFunction: "", loadLastCoded: false,
+              isSending: false,
+              currentShift: currentShift,
+              debugLogs: [], debugOpen: false, debugVisible: false,
+              lastBatchMinutes: 0,
+              empMemory: empMemory, memoryDismissed: false, memoryApplied: false,
+              soundMuted: localStorage.getItem('totSoundMuted') === 'true',
+              showShortcuts: false
+          },
+          watch: {
+              selectedLaborProcess: function() { this.newSubList; },
+              totParams: { handler: function() { this.updateTotalDuration; }, deep: true }
+          },
+          created: function() {
+              var savedProcess = window.localStorage.getItem("totProcess");
+              if (savedProcess != null) this.selectedLaborProcess = savedProcess;
+              var total = 0;
+              this.totParams.forEach(bar => (total += this.getDuration(bar[1], bar[3])));
+              var title = document.getElementsByClassName("title")[0];
+              if (title) title.innerText = title.innerText + " (" + Math.round(total) + "m)";
+              this.addDebug('INIT', { totalBars: totParams.length, totBars: totFlags.filter(f => f).length, memory: empMemory ? empMemory.processLabel + ' > ' + empMemory.functionLabel : 'none' });
+          },
+          mounted: function() {
+              /* ═══ KEYBOARD SHORTCUTS ═══ */
+              var vm = this;
+              document.addEventListener('keydown', function(e) {
+                  /* Don't capture if typing in an input/select/textarea */
+                  var tag = (e.target.tagName || '').toLowerCase();
+                  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+                  /* Ctrl+Enter → Submit selected */
+                  if (e.ctrlKey && e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      vm.fireTots();
+                      return;
+                  }
+                  /* Ctrl+Shift+Enter → Select ToT + Submit (combo) */
+                  if (e.ctrlKey && e.shiftKey && e.key === 'Enter') {
+                      e.preventDefault();
+                      vm.selectTotBars();
+                      vm.$nextTick(function() { vm.fireTots(); });
+                      return;
+                  }
+                  /* Ctrl+T → Select ToT bars */
+                  if (e.ctrlKey && e.key.toLowerCase() === 't' && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      vm.selectTotBars();
+                      return;
+                  }
+                  /* Ctrl+A → Select All (override browser select-all only inside our tool) */
+                  if (e.ctrlKey && e.key.toLowerCase() === 'a' && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      vm.selectAllBars();
+                      return;
+                  }
+                  /* Ctrl+D → Deselect all */
+                  if (e.ctrlKey && e.key.toLowerCase() === 'd' && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      vm.deselectAllBars();
+                      return;
+                  }
+                  /* Ctrl+M → Apply memory */
+                  if (e.ctrlKey && e.key.toLowerCase() === 'm' && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      if (vm.showMemory) vm.applyMemory();
+                      return;
+                  }
+              });
+          },
+          computed: {
+              newSubList() {
+                  if (window.location.pathname.includes("ppaTimeDetails")) {
+                      var selectedLabel = this.processOptions.filter(x => x.value == this.selectedLaborProcess)[0].label;
+                      var funclist = processes[selectedLabel].attributes.job_role.sort();
+                      this.functionOptions = [this.functionOptions[0]];
+                      funclist.forEach(x => this.functionOptions.push({ laborFunctionId: x, laborFunctionName: x }));
+                      if (this.loadLastCoded) { this.selectedLaborFunction = this.functionOptions.find(obj => obj.laborFunctionName === this.lastCodedFunction).laborFunctionId.toString(); this.loadLastCoded = false; }
+                      var savedFunction = window.localStorage.getItem("totFunction");
+                      if (savedFunction != null) this.selectedLaborFunction = savedFunction;
+                  } else {
+                      this.seekFunctions(false);
+                      return sublist(this.selectedLaborProcess, (result) => { this.functionOptions = result.laborFunctions.sort((a, b) => (a.laborFunctionName > b.laborFunctionName) ? 1 : -1); this.seekFunctions(true); });
+                  }
+                  return 0;
+              },
+              updateTotalDuration() { var t = 0; this.totParams.filter(p => p[p.length - 1] == true).forEach(bar => (t += this.getDuration(bar[1], bar[3]))); this.message2 = t > 0 ? (Math.round(t * 10) / 10) + " minutes selected" : ""; },
+              selectedCount() { return this.totParams.filter(p => p[p.length - 1] === true).length; },
+              selectedDuration() { var t = 0; this.totParams.filter(p => p[p.length - 1] === true).forEach(bar => (t += this.getDuration(bar[1], bar[3]))); return Math.round(t); },
+              allBarDuration() { var t = 0; this.totParams.forEach(bar => (t += this.getDuration(bar[1], bar[3]))); return Math.round(t); },
+              progressPercent() { if (!this.isSending) return 0; var done = this.submittedlist.length + this.failedBars.length; var total = this.totParams.filter(p => p[p.length - 1] === true).length; return total > 0 ? Math.round(done / total * 100) : 0; },
+              totCount() { var c = 0; for (var i = 0; i < this.totFlags.length; i++) { if (this.totFlags[i] && this.submittedlist.indexOf(i) === -1) c++; } return c; },
+              totMinutes() { var m = 0; for (var i = 0; i < this.totFlags.length; i++) { if (this.totFlags[i] && this.submittedlist.indexOf(i) === -1) m += this.getDuration(this.totParams[i][1], this.totParams[i][3]); } return Math.round(m); },
+              codedMinutes() { return this.allBarDuration - this.totMinutes; },
+              totPercent() { return this.allBarDuration > 0 ? Math.round(this.totMinutes / this.allBarDuration * 100) : 0; },
+              codedPercent() { return this.allBarDuration > 0 ? Math.round(this.codedMinutes / this.allBarDuration * 100) : 0; },
+              isTotClean() { return this.totMinutes === 0; },
+              memoryTimeAgo() { if (!this.empMemory) return ''; var d = Date.now() - this.empMemory.ts; var m = Math.floor(d / 60000); if (m < 60) return m + 'm ago'; var h = Math.floor(m / 60); if (h < 24) return h + 'h ago'; return Math.floor(h / 24) + 'd ago'; },
+              showMemory() { return this.empMemory && !this.memoryDismissed && !this.memoryApplied; },
+              shiftLabel() { return this.currentShift === 'night' ? '\uD83C\uDF19 Night' : '\u2600\uFE0F Day'; },
+              shiftClass() { return this.currentShift === 'night' ? 'tot-shift-night' : 'tot-shift-day'; }
+          },
+          methods: {
+              addDebug(tag, data) { var ts = new Date().toLocaleTimeString('es-MX', { hour12: false }); this.debugLogs.push({ time: ts, tag: tag, data: typeof data === 'string' ? data : JSON.stringify(data, null, 1) }); if (this.debugLogs.length > 50) this.debugLogs.splice(0, this.debugLogs.length - 50); },
+              clearDebug() { this.debugLogs = []; },
+              debugTagClass(tag) { if (tag === 'OK' || tag === 'MATCH') return 'tot-debug-tag-ok'; if (tag === 'FAIL' || tag === 'AJAX_ERROR' || tag === 'MISMATCH') return 'tot-debug-tag-fail'; if (tag === 'WARN' || tag === 'ERROR_HTML') return 'tot-debug-tag-warn'; return 'tot-debug-tag-info'; },
+              copyDebug() { navigator.clipboard.writeText(this.debugLogs.map(d => '[' + d.time + '] ' + d.tag + ': ' + d.data).join('\n')).then(() => { this.message = "Debug copied!"; }); },
+              toggleDebug() { this.debugVisible = !this.debugVisible; if (this.debugVisible) this.debugOpen = true; },
+              toggleSound() { this.soundMuted = !this.soundMuted; localStorage.setItem('totSoundMuted', this.soundMuted); },
+              toggleShortcuts() { this.showShortcuts = !this.showShortcuts; },
+
+              applyMemory() {
+                  if (!this.empMemory) return;
+                  this.loadLastCoded = false;
+                  this.selectedLaborProcess = this.empMemory.process;
+                  this._pendingMemoryFunc = this.empMemory.function;
+                  this.memoryApplied = true;
+                  this.addDebug('MEMORY', 'Applied: ' + this.empMemory.processLabel + ' > ' + this.empMemory.functionLabel);
+              },
+
+              fireTots() {
+                  if (this.isSending) return;
+                  window.localStorage.setItem("totProcess", this.selectedLaborProcess);
+                  window.localStorage.setItem("totFunction", this.selectedLaborFunction);
+                  var totSend = []; this.totParams.forEach(function(tot) { totSend.push([...tot]); });
+                  for (var i = 0; i < totSend.length; i++) totSend[i].push(i);
+                  var filtered = totSend.filter(p => p[p.length - 2] == true);
+                  if (filtered.length === 0) { this.message = "No bars selected!"; return; }
+                  this.addDebug('SUBMIT', { process: this.selectedLaborProcess, function: this.selectedLaborFunction, bars: filtered.length });
+                  if (this.selectedLaborProcess > 0 && (this.selectedLaborFunction.length == 0 || this.selectedLaborFunction > 0 || (window.location.pathname.includes("ppa") && this.selectedLaborFunction.length > 0))) {
+                      this.isSending = true; this.failedBars = []; this.message = "\u23f3 Starting batch...";
+                      this.submitTot(filtered);
+                      this.logUsage(document.getElementById("warehouseId").value, filtered.length);
+                  } else { this.message = "\u26a0\ufe0f Selecciona Process y Function antes de enviar"; }
+              },
+
+              loadLastCodedBar() {
+                  var lcp = "", lcf = "", found = false;
+                  for (var j = editablesArray.length - 1; j >= 0; j--) { if (editablesArray[j].parentElement.parentElement.className == "function-seg edited") { lcp = totParams[j][4]; lcf = totParams[j][5]; found = true; break; } }
+                  if (found) {
+                      this.lastCodedProcess = lcp; this.lastCodedFunction = lcf;
+                      var code = this.processOptions.find(obj => obj.label === lcp).value;
+                      if (code == this.selectedLaborProcess && this.functionOptions.some(f => f.laborFunctionName === lcf)) this.selectedLaborFunction = this.functionOptions.find(obj => obj.laborFunctionName === this.lastCodedFunction).laborFunctionId.toString();
+                      else { this.loadLastCoded = true; this.selectedLaborProcess = code; }
+                  } else { this.message2 = "No previously edited bar found."; }
+              },
+
+              processResponse(response, totIndex, procId, funcId) {
+                  this.message = "";
+                  if (window.location.pathname.includes("ppa")) {
+                      var toLocalTime = function(ts) { const d = new Date(ts); const o = d.getTimezoneOffset(); const ld = new Date(d.getTime()-(o*60000)); const h = Math.abs(Math.floor(o/60)).toString().padStart(2,'0'); const m = Math.abs(o%60).toString().padStart(2,'0'); const ms = ld.getMilliseconds().toString().padStart(3,'0'); return ld.toISOString().slice(0,-5)+'.'+ms+((o<0?'+':'-')+h+m); };
+                      if (response && response.errors == null && toLocalTime(response.laborFuncStartTime) == totParams[totIndex][1] && toLocalTime(response.laborFuncEndTime) == totParams[totIndex][3]) {
+                          var proc = this.processOptions.filter(x => x.value == procId)[0].label;
+                          this.totParams[totIndex][4] = proc; this.totParams[totIndex][5] = funcId;
+                          this.submittedlist.push(totIndex); this.$set(this.totFlags, totIndex, false); this.$forceUpdate();
+                          this.addDebug('OK', 'PPA bar ' + totIndex); this.message = "Submission Successful!"; this.message2 = "";
+                      } else {
+                          var es = response && response.errors ? response.errors.toString() : "Unknown";
+                          this.failedBars.push(totIndex); this.addDebug('FAIL', 'PPA: ' + es); this.message = "Error bar " + totIndex + ": " + es;
+                      }
+                  } else {
+                      if (typeof response !== 'string' && response && typeof response === 'object' && response.errors == null) {
+                          var p2 = this.processOptions.filter(x => x.value == procId)[0].label;
+                          this.totParams[totIndex][4] = p2; this.totParams[totIndex][5] = funcId;
+                          this.submittedlist.push(totIndex); this.$set(this.totFlags, totIndex, false); this.$forceUpdate(); this.message = "Submission Successful!"; return;
+                      }
+                      var doc = (new DOMParser()).parseFromString(response, 'text/html');
+                      var edits = doc.getElementsByClassName('editable'); var editArr = [];
+                      for (var n = 0; n < edits.length; n++) { if (!edits[n].className.includes("example") && edits[n].parentNode.hasAttribute("onclick") && edits[n].parentNode.attributes.onclick.nodeValue.startsWith("firePopup")) editArr.push(edits[n]); }
+                      var respParams = editArr.map(ed => parseFire(ed.parentNode.attributes.onclick.nodeValue));
+                      var expected = totParams[totIndex]; var matchFound = false;
+                      for (var r = 0; r < respParams.length; r++) { if (respParams[r].length === expected.length && respParams[r].every((el, idx) => el === expected[idx])) { matchFound = true; break; } }
+                      if (matchFound) {
+                          var proc = this.processOptions.filter(x => x.value == procId)[0].label;
+                          var func = this.functionOptions.filter(x => x.laborFunctionId == Number(funcId))[0].laborFunctionName;
+                          this.totParams[totIndex][4] = proc; this.totParams[totIndex][5] = func;
+                          this.submittedlist.push(totIndex); this.$set(this.totFlags, totIndex, false); this.$forceUpdate();
+                          this.addDebug('OK', 'Bar ' + totIndex + ' \u2192 ' + proc + ' > ' + func);
+                          this.message = "Submission Successful!"; this.message2 = "";
+                      } else {
+                          var errStr = "No matching bar";
+                          if (typeof response === 'string' && response.indexOf("<div class=\" error-message message\">") > -1) { try { errStr = response.split("<div class=\" error-message message\">")[1].split("</div>")[0].trim().split(" ").slice(1).join(" "); } catch(e) {} }
+                          this.failedBars.push(totIndex); this.addDebug('FAIL', 'Bar ' + totIndex + ': ' + errStr);
+                          this.message = "Error bar " + totIndex + ": " + errStr; console.log('[ToT] Response:', response);
+                      }
+                  }
+              },
+
+              seekFunctions(isDone) {
+                  if (!isDone) { this.functionOptions = [{ laborFunctionId: -1, laborFunctionName: '-= Getting Functions =-' }]; this.message = "Getting Functions..."; }
+                  else {
+                      this.message = ""; this.message2 = "";
+                      var sf = null;
+                      if (!this.loadLastCoded) { if (this._pendingMemoryFunc) { sf = this._pendingMemoryFunc; this._pendingMemoryFunc = null; } else if (this.selectedLaborProcess == window.localStorage.getItem("totProcess")) sf = window.localStorage.getItem("totFunction"); }
+                      else { sf = this.functionOptions.find(obj => obj.laborFunctionName === this.lastCodedFunction).laborFunctionId.toString(); }
+                      if (sf != null) this.selectedLaborFunction = sf;
+                      this.loadLastCoded = false;
+                  }
+              },
+              getDuration(date1, date2) { date1 = new Date(date1); date2 = date2.length > 0 ? new Date(date2) : this.now; return Math.abs((date2 - date1) / 60000); },
+              breakIntersection(totStart, totEnd) {
+                  if (!breaksEnabled) return "";
+                  var breaks = [break1.split('-'), break2.split('-'), break3.split('-')];
+                  totStart = new Date(totStart); totEnd = totEnd.length > 0 ? new Date(totEnd) : new Date();
+                  var toMin = function(d) { return d.getHours() * 60 + d.getMinutes(); };
+                  var barS = toMin(totStart); var barE = toMin(totEnd); if (barE <= barS) barE += 1440;
+                  for (var b = 0; b < breaks.length; b++) { var bp = breaks[b]; var bs = bp[0].split(':').map(Number); var be = bp[1].split(':').map(Number); var brkS = bs[0]*60+bs[1]; var brkE = be[0]*60+be[1]; if (brkE <= brkS) brkE += 1440; var brkDur = brkE - brkS; for (var o = 0; o < 2; o++) { var aS = brkS+o*1440; var oS = Math.max(barS, aS); var oE = Math.min(barE, aS+brkDur); if (oE > oS && (oE-oS) >= (brkDur-5)) return "Break " + bp[0]; } }
+                  return "";
+              },
+              fmtTime(dateStr) { if (!dateStr || dateStr.length === 0) return '(now)'; try { var d = new Date(dateStr); return (d.getMonth()+1).toString().padStart(2,'0')+'/'+d.getDate().toString().padStart(2,'0')+' '+d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0'); } catch(e) { return dateStr.substring(0,16); } },
+              rowClass(idx) {
+                  var cls = ['tot-row'];
+                  if (this.submittedlist.indexOf(idx) > -1) cls.push('tot-row-submitted');
+                  else if (this.failedBars.indexOf(idx) > -1) cls.push('tot-row-failed');
+                  else { if (this.totFlags[idx]) cls.push('tot-row-tot'); if (this.totParams[idx][this.totParams[idx].length-1]===true) cls.push('tot-row-selected'); }
+                  return cls.join(' ');
+              },
+              selectAllBars() { for (var s=0;s<this.totParams.length;s++) { if (this.submittedlist.indexOf(s)===-1) this.$set(this.totParams[s],this.totParams[s].length-1,true); } },
+              deselectAllBars() { for (var d=0;d<this.totParams.length;d++) this.$set(this.totParams[d],this.totParams[d].length-1,false); },
+              selectTotBars() { for (var u=0;u<this.totParams.length;u++) { if (this.totFlags[u]&&this.submittedlist.indexOf(u)===-1) this.$set(this.totParams[u],this.totParams[u].length-1,true); } },
+              allTotDuration() { var t=0; this.totParams.forEach(bar=>(t+=this.getDuration(bar[1],bar[3]))); return t>0?" "+(Math.round(t*10)/10)+"m in "+this.totParams.length+" bars":" No editable time."; },
+              logUsage(warehouseId, segmentCount) { fetch('https://hooks.slack.com/triggers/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', { method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({warehouseId:warehouseId,barsCoded:segmentCount.toString()}) }); }
+          },
+          template: `
+  <div class="tot-root">
+    <div class="tot-hdr">
+      <div class="tot-hdr-left">\u{1F527} ToT Batch v1.5.1{{ allTotDuration() }}</div>
+      <div class="tot-hdr-right">
+        <button :class="['tot-hdr-btn', showShortcuts ? 'tot-hdr-btn-active' : '']" @click="toggleShortcuts()" title="Keyboard shortcuts">\u2328</button>
+        <button :class="['tot-hdr-btn', soundMuted ? 'tot-hdr-btn-muted' : '']" @click="toggleSound()" :title="soundMuted ? 'Sound OFF' : 'Sound ON'">{{ soundMuted ? '\u{1F507}' : '\u{1F50A}' }}</button>
+        <button :class="['tot-hdr-btn', debugVisible ? 'tot-hdr-btn-active' : '']" @click="toggleDebug()" title="Debug">\u{1F41B}</button>
+        <span :class="['tot-shift-badge', shiftClass]">{{ shiftLabel }}</span>
+      </div>
+    </div>
+
+    <!-- KEYBOARD SHORTCUTS HELP -->
+    <div v-if="showShortcuts" class="tot-shortcuts">
+      <span><span class="tot-kbd">Ctrl</span>+<span class="tot-kbd">Enter</span> Submit</span>
+      <span><span class="tot-kbd">Ctrl</span>+<span class="tot-kbd">Shift</span>+<span class="tot-kbd">Enter</span> ToT+Submit</span>
+      <span><span class="tot-kbd">Ctrl</span>+<span class="tot-kbd">T</span> Select ToT</span>
+      <span><span class="tot-kbd">Ctrl</span>+<span class="tot-kbd">A</span> Select All</span>
+      <span><span class="tot-kbd">Ctrl</span>+<span class="tot-kbd">D</span> Deselect</span>
+      <span><span class="tot-kbd">Ctrl</span>+<span class="tot-kbd">M</span> Apply Memory</span>
+    </div>
+
+    <!-- MEMORY BANNER -->
+    <div v-if="showMemory" class="tot-memory">
+      <span>\u{1F4A1} Last: <strong>{{ empMemory.processLabel }} &gt; {{ empMemory.functionLabel }}</strong> <span style="opacity:.6">({{ memoryTimeAgo }})</span></span>
+      <span>
+        <button class="tot-memory-btn" @click="applyMemory()">\u2714 Apply <span class="tot-kbd" style="background:#1565c0;border-color:#0d47a1;color:#fff;box-shadow:none">Ctrl+M</span></button>
+        <button class="tot-memory-dismiss" @click="memoryDismissed = true" title="Dismiss">\u2715</button>
+      </span>
+    </div>
+
+    <!-- TOT PROGRESS BAR -->
+    <div v-if="totParams.length > 0 && !isTotClean" class="tot-tot-bar">
+      <div class="tot-tot-bar-label">
+        <span>ToT: <strong style="color:#e65100">{{ totMinutes }}m</strong> / {{ allBarDuration }}m ({{ totPercent }}%)</span>
+        <span>Coded: <strong style="color:#27ae60">{{ codedMinutes }}m</strong> ({{ codedPercent }}%)</span>
+      </div>
+      <div class="tot-tot-bar-track">
+        <div class="tot-tot-bar-coded" :style="{ width: codedPercent + '%' }"></div>
+        <div class="tot-tot-bar-tot" :style="{ width: totPercent + '%' }"></div>
+      </div>
+    </div>
+    <div v-if="totParams.length > 0 && isTotClean" class="tot-tot-eos">
+      \u{1F3AF} 0 ToT \u2014 Ready for EOS
+    </div>
+
+    <!-- TABLE -->
+    <div v-if="totParams.length > 0" class="tot-tbl-wrap">
+      <table class="tot-tbl">
+        <thead><tr><th style="width:30px">\u2610</th><th>Start</th><th>End</th><th>Dur.</th><th>Note</th><th>Process</th><th>Function</th></tr></thead>
+        <tbody>
+          <tr v-for="(tot, idx) in totParams" :key="idx" :class="rowClass(idx)">
+            <td><input type="checkbox" class="tot-cb" v-model="totParams[idx][totParams[idx].length - 1]" :disabled="submittedlist.indexOf(idx) > -1 || isSending"></td>
+            <td>{{ fmtTime(tot[0].length > 0 ? tot[0] : tot[1]) }}</td>
+            <td>{{ fmtTime(tot[2].length > 0 ? tot[2] : tot[3]) }}</td>
+            <td><span class="tot-dur">{{ Math.round(getDuration(tot[1], tot[3])) }}m</span></td>
+            <td>
+              <span v-if="breakIntersection(tot[1], tot[3])" class="tot-break">{{ breakIntersection(tot[1], tot[3]) }}</span>
+              <span v-if="totFlags[idx] && submittedlist.indexOf(idx) === -1" class="tot-tot-badge">ToT</span>
+            </td>
+            <td>{{ tot[4] || "-" }}</td>
+            <td>{{ tot[5] || "-" }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tot-summary">
+      <span><span class="tot-summary-hl">{{ selectedCount }}</span> selected \u00b7 <span class="tot-summary-hl">{{ selectedDuration }}m</span></span>
+      <span>{{ totParams.length }} bars \u00b7 {{ allBarDuration }}m total</span>
+    </div>
+
+    <div class="tot-controls">
+      <div class="tot-sel-row">
+        <span class="tot-label">Process</span>
+        <select class="tot-select" v-model="selectedLaborProcess" :disabled="isSending">
+          <option v-for="process in processOptions" :value="process.value">{{ process.label }}</option>
+        </select>
+      </div>
+      <div class="tot-sel-row">
+        <span class="tot-label">Function</span>
+        <select class="tot-select" v-model="selectedLaborFunction" :disabled="isSending">
+          <option v-for="func in functionOptions" :value="func.laborFunctionId">{{ func.laborFunctionName }}</option>
+        </select>
+      </div>
+      <div class="tot-btn-row">
+        <button type="button" class="tot-btn" @click="selectAllBars()" :disabled="isSending">Select All</button>
+        <button type="button" class="tot-btn tot-btn-orange" @click="selectTotBars()" :disabled="isSending || totCount === 0">\u{1F536} Select ToT ({{ totCount }})</button>
+        <button type="button" class="tot-btn" @click="deselectAllBars()" :disabled="isSending">Deselect</button>
+        <button type="button" class="tot-btn" @click="loadLastCodedBar()" :disabled="isSending">Prev. Task</button>
+        <span class="tot-spacer"></span>
+        <button type="button" class="tot-btn tot-btn-primary" @click="fireTots()" :disabled="isSending || selectedCount === 0">
+          {{ isSending ? "\u23f3 Sending..." : "\u2714 Submit (" + selectedCount + ")" }}
+        </button>
+      </div>
+    </div>
+
+    <div v-if="message || isSending" class="tot-status">
+      <div :class="['tot-msg', message.includes('complete') || message.includes('Successful') ? 'tot-msg-ok' : message.includes('error') || message.includes('Error') || message.includes('failed') || message.includes('Selecciona') ? 'tot-msg-err' : 'tot-msg-info']">{{ message }}</div>
+      <div v-if="isSending" class="tot-progress-wrap"><div class="tot-progress-fill" :style="{ width: progressPercent + '%' }"></div></div>
+    </div>
+
+    <!-- EOS SUMMARY -->
+    <div v-if="message && (message.includes('complete') || message.includes('Done'))" :class="['tot-eos-summary', isTotClean ? 'tot-eos-summary-clean' : '']">
+      <span v-if="isTotClean">\u{1F3AF} \u00a10 ToT! Listo para EOS \u2014 {{ codedMinutes }}m coded ({{ codedPercent }}%)</span>
+      <span v-else>\u{1F4CA} Coded: {{ lastBatchMinutes }}m this batch \u00b7 ToT restante: {{ totMinutes }}m \u00b7 Turno {{ codedPercent }}% cubierto</span>
+    </div>
+
+    <div v-if="message2" style="padding:4px 16px;font-size:11px;color:#555">{{ message2 }}</div>
+
+    <!-- DEBUG -->
+    <div v-if="debugVisible && debugLogs.length > 0" class="tot-debug-panel">
+      <div class="tot-debug-hdr" @click="debugOpen = !debugOpen">
+        <span>\u{1F41B} Debug ({{ debugLogs.length }})</span>
+        <span>
+          <button @click.stop="copyDebug()" style="background:none;border:1px solid #fff;color:#fff;padding:2px 8px;border-radius:3px;cursor:pointer;font-size:10px;margin-right:6px">\u{1F4CB}</button>
+          <button @click.stop="clearDebug()" style="background:none;border:1px solid #fff;color:#fff;padding:2px 8px;border-radius:3px;cursor:pointer;font-size:10px">\u{1F5D1}</button>
+          {{ debugOpen ? '\u25B2' : '\u25BC' }}
+        </span>
+      </div>
+      <div v-if="debugOpen" class="tot-debug-body">
+        <div v-for="(log, li) in debugLogs" :key="li" class="tot-debug-entry">
+          <span class="tot-debug-dim">{{ log.time }}</span> <span :class="['tot-debug-tag', debugTagClass(log.tag)]">{{ log.tag }}</span> {{ log.data }}
+        </div>
+      </div>
+    </div>
+
+    <div class="tot-footer">v1.5.1 \u00b7 Original by delmkies \u00b7 Features by Daniel</div>
+  </div>`
+      }).$mount(root);
+  })();
+}
+/* eslint-enable */
