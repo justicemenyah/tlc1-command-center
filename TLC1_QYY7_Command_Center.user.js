@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.36.0
+// @version      1.37.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/justicemenyah/tlc1-command-center
@@ -77,7 +77,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.36.0';
+  const VERSION = '1.37.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -404,7 +404,7 @@
       td_showing: 'Day shown on this page', td_yday: 'yesterday', tot_old: 'another TOT coding script is still on — turn it off in Tampermonkey (this one is built in)', close: 'Close',
       toth_h: 'Show / hide the list of associates on this page (does not open the dashboard)', toth_hint: '🕘 = open the associate’s Time Details (there you use ⚡ TOT Quick Code) · 📋 = copy login · ↪ = copy login + open Labor Transfer', toth_td: 'Open this associate’s Time Details (new tab)', copied: 'Copied',
       cpt_prog_t: 'Pick progress by CPT (QYY7)', to_pick: 'To pick', left_s: 'left', ob_t: 'Outbound by destination', ob_chart: 'Picked → Palletized → Loaded by destination', ob_waiting: 'Waiting to palletize', ob_staged: 'Palletized (staged)', ob_next: 'Next CPT', ob_hint: 'From Rodeo (QYY7). PickingPicked = picked but not palletized yet — must be 0 after each CPT. Pallets are an estimate (units ÷ units per pallet).', ob_upp: 'Set “units per pallet” in Settings → CPT to see pallet estimates.',
-      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', qc_now: 'now', qc_left: 'TOT left', qc_coded: 'Coded now', qc_selected: 'Selected', qc_bars: 'bars', qc_clean: 'Clean time', qc_sel_tot: 'Select TOT', qc_sel_all: 'Select all', qc_clear: 'Clear', qc_only_tot: 'Only TOT', qc_reload: 'Refresh page', qc_reload_h: 'Reload FCLM to see the saved codes on the time table', qc_empty: 'No bars to show', qc_proc: 'Process', qc_func: 'Function', qc_pick_proc: 'Choose process…', qc_pick_func: 'Choose function…', qc_loading: 'Loading functions…', qc_prev: 'Last used', qc_prev_h: 'Use the process and function of the last bar coded on this page', qc_noprev: 'No coded bar found on this page', qc_submit: 'Code', qc_sending: 'Saving', qc_hint: 'Pick bars, choose process + function, then Code (Ctrl+Enter).', qc_none_sel: 'Select at least one bar', qc_pick: 'Choose process and function first', qc_nojq: 'FCLM page not ready — refresh', qc_ok_n: 'saved', qc_bad_n: 'failed (hover ✖ for reason)', qc_done: 'saved', qc_unknown: 'Unknown error', qc_nomatch: 'FCLM did not confirm — refresh and check', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
+      dk_pos: 'Toolbar position', dk_pos_inline: 'Under the date form (moves with the page)', dk_pos_float: 'Floating — drag anywhere', dk_pos_top: 'Fixed top bar', dk_pos_bottom: 'Fixed bottom bar', dk_scale: 'Toolbar size', dk_bigger: 'Bigger', dk_smaller: 'Smaller', dk_open_dash: 'Dashboard', panel_pages: 'Show the full dashboard on these FCLM pages (other pages only show their own tools):', td_tools: 'Time Details page tools', td_prev: 'Day', td_next: 'Day', td_today: 'Today', td_hide: 'Hide rows under', td_hide_h: 'Hide direct-time rows shorter than N minutes (editable rows stay)', td_who: 'Who edited', td_review: 'Path review', td_info: 'Job level / tenure', qc_now: 'now', qc_left: 'TOT left', qc_coded: 'Coded now', qc_selected: 'Selected', qc_bars: 'bars', qc_clean: 'Clean time', qc_sel_tot: 'Select TOT', qc_sel_all: 'Select all', qc_clear: 'Clear', qc_only_tot: 'Only TOT', qc_reload: 'Refresh page', qc_reload_h: 'Reload FCLM to see the saved codes on the time table', qc_empty: 'No bars to show', qc_proc: 'Process', qc_func: 'Function', qc_pick_proc: 'Choose process…', qc_pick_func: 'Choose function…', qc_loading: 'Loading functions…', qc_prev: 'Last used', qc_prev_h: 'Use the process and function of the last bar coded on this page', qc_noprev: 'No coded bar found on this page', qc_submit: 'Code', qc_sending: 'Saving', qc_hint: 'Pick bars, choose process + function, then Code (Ctrl+Enter).', qc_none_sel: 'Select at least one bar', qc_pick: 'Choose process and function first', qc_nojq: 'FCLM page not ready — refresh', qc_ok_n: 'saved', qc_bad_n: 'failed (hover ✖ for reason)', qc_done: 'saved', qc_unknown: 'Unknown error', qc_nomatch: 'FCLM did not confirm — refresh and check', sh_prev: 'Previous shift', sh_next: 'Next shift', sh_date: 'Go to a date (keeps Day/Night)', sh_now: 'Now', sh_now_h: 'Back to the current shift', sh_future: 'not started', sh_prev_days: 'Earlier shifts', sh_next_days: 'Later shifts', sh_on_page: 'This shift is on the FCLM page', sh_click_h: 'click = dashboard changes at once · Shift+click = also reload the FCLM page', sh_load_page: 'Load in page', sh_load_page_h: 'Also show this shift in the FCLM table below (reloads the page)', td_tot: 'TOT Quick Code', td_reload: 'Reload the page to remove it', rv_total: 'Total time', rv_on: 'On clock / paid', rv_off: 'Off clock / unpaid', rv_tot: 'Time off task', rv_active: 'Active (direct)', rv_idle: 'Indirect', rv_paths: 'Time by process path', rv_none: 'No paths found', we_by: 'Edited by', we_prev: 'Previous', we_time: 'Edit time', ei_level: 'Job Level', ei_mgr: 'Manager', ei_tenure: 'Tenure', ei_clock: 'Clock Status', ei_in: 'Clocked in', ei_out: 'Clocked out', ei_home: 'Home Work Group', ei_cross: 'Cross-trained', ei_midway: 'Open Midway to load', ei_y: 'years', ei_m: 'months', ei_d: 'days',
       dk_title: 'Page tools', dk_drag: 'Drag to move', dk_switch: 'Switch to', dk_day_y: 'Day yesterday', dk_night_y: 'Night yesterday', dk_day_t: 'Day today', dk_night_t: 'Night today', dk_now: 'now',
       dk_only: 'Show only starred rows', dk_filter: 'Filter rows', dk_clear: 'Remove all stars on this page', dk_star: 'Star this row (saved)', dk_cfg_load: 'Load these targets into the dashboard', dk_tot: 'TOT Helper',
       dk_t12: 'Show times in 12-hour format (AM/PM) on FCLM and TOT pages', dk_t12_off: '12-hour time off — reloading the page', dk_open: 'Open dashboard', dk_no_panel: 'Dashboard panel is off in Settings', dk_filled: 'Intraday filled — press Submit', dk_loading: 'Loading…',
@@ -562,7 +562,7 @@
       td_showing: 'Día que muestra esta página', td_yday: 'ayer', tot_old: 'otro script de TOT sigue activo — apágalo en Tampermonkey (este ya viene incluido)', close: 'Cerrar',
       toth_h: 'Mostrar / ocultar la lista de asociados de esta página (no abre el dashboard)', toth_hint: '🕘 = abrir Time Details del asociado (ahí usas ⚡ TOT Código Rápido) · 📋 = copiar login · ↪ = copiar login + abrir Labor Transfer', toth_td: 'Abrir Time Details de este asociado (pestaña nueva)', copied: 'Copiado',
       cpt_prog_t: 'Avance de pick por CPT (QYY7)', to_pick: 'Por pickear', left_s: 'faltan', ob_t: 'Outbound por destino', ob_chart: 'Pickeado → Paletizado → Cargado por destino', ob_waiting: 'Por paletizar', ob_staged: 'Paletizado (staging)', ob_next: 'Siguiente CPT', ob_hint: 'Datos de Rodeo (QYY7). PickingPicked = pickeado pero aún no paletizado — debe quedar en 0 después de cada CPT. Los pallets son estimado (unidades ÷ unidades por pallet).', ob_upp: 'Pon “unidades por pallet” en Configuración → CPT para ver el estimado de pallets.',
-      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', qc_now: 'ahora', qc_left: 'TOT pendiente', qc_coded: 'Codificado', qc_selected: 'Seleccionado', qc_bars: 'barras', qc_clean: 'Tiempo limpio', qc_sel_tot: 'Seleccionar TOT', qc_sel_all: 'Seleccionar todo', qc_clear: 'Limpiar', qc_only_tot: 'Solo TOT', qc_reload: 'Recargar página', qc_reload_h: 'Recarga FCLM para ver los códigos guardados en la tabla', qc_empty: 'No hay barras', qc_proc: 'Proceso', qc_func: 'Función', qc_pick_proc: 'Elige proceso…', qc_pick_func: 'Elige función…', qc_loading: 'Cargando funciones…', qc_prev: 'Último usado', qc_prev_h: 'Usa el proceso y función de la última barra codificada en esta página', qc_noprev: 'No hay barra codificada en esta página', qc_submit: 'Codificar', qc_sending: 'Guardando', qc_hint: 'Elige barras, proceso + función y luego Codificar (Ctrl+Enter).', qc_none_sel: 'Selecciona al menos una barra', qc_pick: 'Elige proceso y función primero', qc_nojq: 'La página de FCLM no está lista — recarga', qc_ok_n: 'guardadas', qc_bad_n: 'fallaron (pasa el mouse sobre ✖)', qc_done: 'guardado', qc_unknown: 'Error desconocido', qc_nomatch: 'FCLM no confirmó — recarga y revisa', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
+      dk_pos: 'Posición de la barra', dk_pos_inline: 'Debajo del formulario de fecha (se mueve con la página)', dk_pos_float: 'Flotante — arrastrar a cualquier lugar', dk_pos_top: 'Barra fija arriba', dk_pos_bottom: 'Barra fija abajo', dk_scale: 'Tamaño de la barra', dk_bigger: 'Más grande', dk_smaller: 'Más chica', dk_open_dash: 'Dashboard', panel_pages: 'Mostrar el dashboard completo en estas páginas de FCLM (las demás solo muestran sus herramientas):', td_tools: 'Herramientas de Time Details', td_prev: 'Día', td_next: 'Día', td_today: 'Hoy', td_hide: 'Ocultar filas menores a', td_hide_h: 'Oculta filas de tiempo directo menores a N minutos (las editables se quedan)', td_who: 'Quién editó', td_review: 'Resumen de paths', td_info: 'Nivel / antigüedad', qc_now: 'ahora', qc_left: 'TOT pendiente', qc_coded: 'Codificado', qc_selected: 'Seleccionado', qc_bars: 'barras', qc_clean: 'Tiempo limpio', qc_sel_tot: 'Seleccionar TOT', qc_sel_all: 'Seleccionar todo', qc_clear: 'Limpiar', qc_only_tot: 'Solo TOT', qc_reload: 'Recargar página', qc_reload_h: 'Recarga FCLM para ver los códigos guardados en la tabla', qc_empty: 'No hay barras', qc_proc: 'Proceso', qc_func: 'Función', qc_pick_proc: 'Elige proceso…', qc_pick_func: 'Elige función…', qc_loading: 'Cargando funciones…', qc_prev: 'Último usado', qc_prev_h: 'Usa el proceso y función de la última barra codificada en esta página', qc_noprev: 'No hay barra codificada en esta página', qc_submit: 'Codificar', qc_sending: 'Guardando', qc_hint: 'Elige barras, proceso + función y luego Codificar (Ctrl+Enter).', qc_none_sel: 'Selecciona al menos una barra', qc_pick: 'Elige proceso y función primero', qc_nojq: 'La página de FCLM no está lista — recarga', qc_ok_n: 'guardadas', qc_bad_n: 'fallaron (pasa el mouse sobre ✖)', qc_done: 'guardado', qc_unknown: 'Error desconocido', qc_nomatch: 'FCLM no confirmó — recarga y revisa', sh_prev: 'Turno anterior', sh_next: 'Turno siguiente', sh_date: 'Ir a una fecha (mantiene Día/Noche)', sh_now: 'Ahora', sh_now_h: 'Volver al turno actual', sh_future: 'sin iniciar', sh_prev_days: 'Turnos anteriores', sh_next_days: 'Turnos siguientes', sh_on_page: 'Este turno está en la página de FCLM', sh_click_h: 'clic = el dashboard cambia al instante · Shift+clic = también recarga FCLM', sh_load_page: 'Cargar en página', sh_load_page_h: 'Mostrar también este turno en la tabla de FCLM (recarga la página)', td_tot: 'TOT Código Rápido', td_reload: 'Recarga la página para quitarlo', rv_total: 'Tiempo total', rv_on: 'En reloj / pagado', rv_off: 'Fuera de reloj / no pagado', rv_tot: 'Time off task', rv_active: 'Activo (directo)', rv_idle: 'Indirecto', rv_paths: 'Tiempo por process path', rv_none: 'Sin paths', we_by: 'Editado por', we_prev: 'Anterior', we_time: 'Hora de edición', ei_level: 'Nivel', ei_mgr: 'Manager', ei_tenure: 'Antigüedad', ei_clock: 'Estatus de reloj', ei_in: 'Checó entrada', ei_out: 'Checó salida', ei_home: 'Grupo base', ei_cross: 'Entrenado en', ei_midway: 'Abrir Midway para cargar', ei_y: 'años', ei_m: 'meses', ei_d: 'días',
       dk_title: 'Herramientas de página', dk_drag: 'Arrastra para mover', dk_switch: 'Cambiar a', dk_day_y: 'Día ayer', dk_night_y: 'Noche ayer', dk_day_t: 'Día hoy', dk_night_t: 'Noche hoy', dk_now: 'ahora',
       dk_only: 'Ver solo filas con estrella', dk_filter: 'Filtrar filas', dk_clear: 'Quitar todas las estrellas de esta página', dk_star: 'Marcar esta fila (se guarda)', dk_cfg_load: 'Cargar estas metas al dashboard', dk_tot: 'Ayuda TOT',
       dk_t12: 'Ver horas en formato 12 h (AM/PM) en FCLM y TOT', dk_t12_off: 'Formato 12 h apagado — recargando la página', dk_open: 'Abrir dashboard', dk_no_panel: 'El panel está apagado en Configuración', dk_filled: 'Intraday llenado — da clic en Submit', dk_loading: 'Cargando…',
@@ -639,6 +639,13 @@
     return shiftAt('day', sod(now));
   }
   function prevShiftOf(sh) { return sh.type === 'day' ? shiftAt('night', addDays(sh.date, -1)) : shiftAt('day', sh.date); }
+  function nextShiftOf(sh) { return sh.type === 'day' ? shiftAt('night', sh.date) : shiftAt('day', addDays(sh.date, 1)); }
+  // v1.37: list of shifts for the picker — next week down to two weeks back (newest first)
+  function shiftList(back, ahead) {
+    const now = autoShift(); let f = now; for (let k = 0; k < (ahead == null ? 4 : ahead); k++) f = nextShiftOf(f);
+    const out = []; let s = f; for (let k = 0; k < (ahead == null ? 4 : ahead) + 1 + (back == null ? 27 : back); k++) { out.push(s); s = prevShiftOf(s); }
+    return out;
+  }
   const shiftLabel = sh => (sh.type === 'day' ? t('day') : t('night')) + ' · ' + iso(sh.date) + ' · ' + hm(sh.start) + '–' + hm(sh.end);
   function workHours(sh, a, b) {
     const s = Math.max(+a, +sh.start), e = Math.min(+b, +sh.end); if (e <= s) return 0;
@@ -715,7 +722,7 @@
   function markFinal(key) { const c = MEM[key]; if (c) { c.final = true; store.set('c_' + key, c); } }
   function cleanupCache() {  // drop cached data older than 3 days
     const lim = Date.now() - 3 * 864e5;
-    store.keys().forEach(k => { if (k.indexOf('eosimg_') === 0) { const v = store.get(k, null); if (!v || v.ts < Date.now() - 7 * 864e5) store.del(k); return; } if (k.indexOf('c_') === 0) { const v = store.get(k, null); if (!v || v.ts < lim) store.del(k); } });
+    store.keys().forEach(k => { if (k.indexOf('eosimg_') === 0) { const v = store.get(k, null); if (!v || v.ts < Date.now() - 7 * 864e5) store.del(k); return; } if (k.indexOf('c_') === 0) { const v = store.get(k, null); if (!v || v.ts < (v.final ? Date.now() - 10 * 864e5 : lim)) store.del(k); } });
   }
   const maxAge = () => Math.max(1, CFG.refreshMin) * 60000 * 0.9;
 
@@ -1694,6 +1701,7 @@
 .tcc-shift{display:flex;gap:.35em;align-items:center;cursor:default;flex:none}
 .tcc-hk{display:flex;gap:.35em;flex-wrap:nowrap;overflow:hidden;min-width:0;flex:1 1 auto}.tcc-sp{flex:0 0 0}
 .tcc-act{display:flex;gap:.25em;align-items:center;cursor:default;flex:none}#tcc-root .tcc-head button,#tcc-root .tcc-head select,#tcc-root .tcc-head input{padding:.25em .45em}
+#tcc-root .tcc-shift input[type=date]{width:8.6em}#tcc-root .tcc-shift.past select{border:2px solid #ff9f0a;color:#ff9f0a;font-weight:700}#tcc-root .tcc-shift .shnow{background:#ff9f0a!important;border-color:#ff9f0a!important;color:#111!important;font-weight:800}
 #tcc-root .updbtn,#tcc-dock .updbtn{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important;font-weight:800;margin-right:.3em;animation:tccpulse 1.6s ease-in-out infinite}
 @keyframes tccpulse{50%{opacity:.75}}
 #tcc-root .updchk,#tcc-dock .updchk{font-size:.8em;opacity:.8;margin-right:.2em}
@@ -2101,15 +2109,18 @@
     const att = DATA.roster ? attCounts(attModel(sh).list) : null;
     return { ib: ib ? ib.pct : null, ob: ob == null ? null : ob, clocked: att ? att.clocked : null };
   }
+  function shiftOpts(sh) {
+    const a = autoShift(), L = shiftList(), dw = d => (DOW[CFG.lang] || DOW.en)[d.getDay()];
+    if (!L.some(x => x.key === sh.key)) L.push(sh);
+    return L.map(x => `<option value="${x.type}|${iso(x.date)}"${x.key === sh.key ? ' selected' : ''}>${x.type === 'day' ? '☀️' : '🌙'} ${dw(x.date)} ${pad(x.date.getDate())}/${pad(x.date.getMonth() + 1)} · ${hm(x.start)}–${hm(x.end)}${x.key === a.key ? ' · ' + t('sh_now') : +x.start > Date.now() ? ' · ' + t('sh_future') : ''}</option>`).join('');
+  }
   function buildHead() {
     applyTheme();
     const s = STATE.shiftSel, sh = curShift();
     root.querySelector('.tcc-head').innerHTML =
       `<div class="tcc-brand" title="${esc(t('title') + ' · ' + t('created_by') + ' ' + AUTHOR + ' · v' + VERSION)}"><b>${esc(CFG.nodes.join(' / '))}</b><span class="by">${esc(AUTHOR.split(' (')[0])}</span></div>
-       <div class="tcc-shift"><select data-inp="shiftType" title="${t('shift_select')}">
-         <option value="auto"${!s ? ' selected' : ''}>${t('auto')}</option><option value="prev">${t('prev_shift')}</option>
-         <option value="day"${s && s.type === 'day' ? ' selected' : ''}>${t('day')}</option><option value="night"${s && s.type === 'night' ? ' selected' : ''}>${t('night')}</option></select>
-         ${s ? `<input type="date" data-inp="shiftDate" value="${iso(sh.date)}">` : ''}</div>
+       <div class="tcc-shift${s ? ' past' : ''}"><button data-act="shStep" data-v="-1" title="${esc(t('sh_prev'))}">◀</button><select data-inp="shiftPick" title="${t('shift_select')}">${shiftOpts(sh)}</select><button data-act="shStep" data-v="1" title="${esc(t('sh_next'))}">▶</button>
+         <input type="date" data-inp="shiftDate" value="${iso(sh.date)}" title="${esc(t('sh_date'))}">${s ? `<button data-act="shNow" class="shnow" title="${esc(t('sh_now_h'))}">⟲ ${t('sh_now')}</button>` : ''}</div>
        <div class="tcc-hk" id="tcc-hk"></div><div class="tcc-sp"></div>
        <div class="tcc-act"><span id="tcc-updb"></span><span id="tcc-upd"></span>
          <button data-act="linksPop" title="${t('tab_links')}">🔗</button><button data-act="tvOpen" title="${t('tv_view')}">📺</button><button data-act="simple" class="${UI.simple ? 'on' : ''}" title="${UI.simple ? t('full_mode') : t('simple_mode')}">◐</button><button data-act="tab" data-v="settings" class="${UI.tab === 'settings' ? 'on' : ''}" title="${t('tab_settings')}">⚙</button>
@@ -4251,20 +4262,24 @@
   }
   function dockShifts() {
     let cur = autoShift(new Date()); if (+cur.start > Date.now()) cur = prevShiftOf(cur);   // between 05:30 and 07:00 the day shift has not started yet
+    const now0 = cur; for (let k = 0; k < (STATE.dkOff || 0); k++) cur = prevShiftOf(cur);
     const list = [cur];
     for (let k = 0; k < 3; k++) list.push(prevShiftOf(list[list.length - 1]));
-    return list.reverse().map((sh, i) => [sh.key, sh.type === 'day' ? '☀️' : '🌙', (sh.type === 'day' ? t('day') : t('night')) + ' ' + ymd(sh.date) + (i === 3 ? ' (' + t('dk_now') + ')' : ''), sh]);
+    return list.reverse().map((sh, i) => [sh.key, sh.type === 'day' ? '☀️' : '🌙', (sh.type === 'day' ? t('day') : t('night')) + ' ' + ymd(sh.date) + (sh.key === now0.key ? ' (' + t('dk_now') + ')' : ''), sh]);
   }
   // which shift the report on this page is showing right now (read from the form / URL)
-  function pageShiftKey() {
+  function shiftOfPage() {
     try {
       const q = new URLSearchParams(location.search), sd = (document.getElementById('startDateIntraday') || {}).value || q.get('startDateIntraday'), hh = (document.getElementById('startHourIntraday') || {}).value || q.get('startHourIntraday');
       const sp = q.get('spanType') || ((document.querySelector('input[name=spanType]:checked') || {}).value);
-      if (!sd || hh == null || (sp && !/intraday/i.test(sp))) return '';
-      const m = /(\d{4})[\/-](\d{2})[\/-](\d{2})/.exec(sd); if (!m) return '';
-      const d = new Date(+m[1], +m[2] - 1, +m[3], +hh, 0, 0); const sh = dockShifts().map(x => x[3]).find(s => Math.abs(+s.start - +d) < 36e5); return sh ? sh.key : '';
-    } catch (e) { return ''; }
+      if (!sd || hh == null || hh === '' || (sp && !/intraday/i.test(sp))) return null;
+      const m = /(\d{4})[\/-](\d{2})[\/-](\d{2})/.exec(sd); if (!m) return null;
+      const d = new Date(+m[1], +m[2] - 1, +m[3], +hh, 0, 0), day0 = new Date(+m[1], +m[2] - 1, +m[3]);
+      const c = [shiftAt('day', day0), shiftAt('night', day0), shiftAt('night', addDays(day0, -1))].find(s => Math.abs(+s.start - +d) < 36e5);
+      return c || null;
+    } catch (e) { return null; }
   }
+  function pageShiftKey() { const s = shiftOfPage(); return s ? s.key : ''; }
   function setSel(id, v) {
     const el = document.getElementById(id); if (!el) return false;
     const opt = [...el.options].find(o => o.value !== '' && +o.value === v) || [...el.options].find(o => +clean(o.text) === v);
@@ -4348,7 +4363,8 @@
       ${barMode() ? B('barH', '', '↕', false, t('dk_barh'), 'sm') : ''}${B('size', '-1', 'A−', false, t('dk_smaller'), 'sm')}${B('size', '1', 'A+', false, t('dk_bigger'), 'sm')}${B('min', '', min ? '▴' : '▾', false, min ? t('restore') : t('minimize'), 'sm')}</span></div>`;
     if (min) return top;
     let h = '<div class="dkr">' + nodes;
-    if (PAGE.isReport) { const shown = pageShiftKey(); h += `<span class="dkg">${dockShifts().map(([k, ic, l, sh]) => B('shift', k, shiftBtnLabel(sh) + (sh.key === cur ? ' <b class="dknow">●</b>' : ''), shown ? sh.key === shown : false, l + ' · ' + ymd(sh.start) + ' ' + hm(sh.start) + ' → ' + ymd(sh.end) + ' ' + hm(sh.end))).join('')}</span>`; }
+    if (PAGE.isReport) { const shown = pageShiftKey(), dash = root ? curShift().key : '', selK = dash || shown;
+      h += `<span class="dkg">${B('shWin', '1', '◀', false, t('sh_prev_days'))}${dockShifts().map(([k, ic, l, sh]) => B('shift', k, shiftBtnLabel(sh) + (sh.key === cur ? ' <b class="dknow">●</b>' : '') + (dash && shown === sh.key && dash !== shown ? ' <span title="' + esc(t('sh_on_page')) + '">📄</span>' : ''), selK ? sh.key === selK : false, l + ' · ' + ymd(sh.start) + ' ' + hm(sh.start) + ' → ' + ymd(sh.end) + ' ' + hm(sh.end) + (root ? ' — ' + t('sh_click_h') : ''))).join('')}${(STATE.dkOff || 0) > 0 ? B('shWin', '-1', '▶', false, t('sh_next_days')) : ''}${root && dash && dash !== shown ? B('shPage', '', '📄 ' + t('sh_load_page'), false, t('sh_load_page_h')) : ''}</span>`; }
     if (PAGE.type === 'td') {
       const T = CFG.td;
       const pd = tdPageDate(), isT = pd && +sod(pd) === +sod(new Date()), isY = pd && +sod(pd) === +addDays(sod(new Date()), -1);
@@ -4418,7 +4434,11 @@
       if (a === 'node') { if (v !== PAGE.wh) switchNode(v); return; }
       if (a === 'updInstall') { if (STATE.upd) { window.open(STATE.upd.url, '_blank'); toast(t('upd_click')); } return; }
       if (a === 'updCheck') { checkUpdate(true); return; }
-      if (a === 'shift') { const s = dockShifts().find(x => x[0] === v); if (s) applyIntraday(s[3]); return; }
+      if (a === 'shift') { const s = dockShifts().find(x => x[0] === v); if (!s) return;
+        if (root && !e.shiftKey && CFG.dock.pageToo !== true) { setShift(s[3]); toast('⚡ ' + shiftBtnLabel(s[3]).replace(/<[^>]+>/g, '')); return; }   // v1.37: instant — the dashboard switches, the page does not reload
+        applyIntraday(s[3]); return; }
+      if (a === 'shWin') { STATE.dkOff = Math.max(0, (STATE.dkOff || 0) + 2 * (+v)); renderDock(); return; }
+      if (a === 'shPage') { applyIntraday(curShift()); return; }
       if (a === 'pos') { CFG.dock.posBy = Object.assign({}, CFG.dock.posBy, { [PAGE.type]: v }); saveCfg(); renderDock(); if (root) applyGeom(); return; }
       if (a === 'drop') { if (!ensurePanel()) return toast(t('dk_no_panel')); UI.min = !UI.min; saveUI(); applyGeom(); if (!UI.min) render(); renderDock(); return; }
       if (a === 'barH') { const L = [45, 62, 80]; CFG.barH = L[(L.indexOf(+CFG.barH) + 1) % L.length] || 62; saveCfg(); layoutBar(); return; }
@@ -5154,6 +5174,8 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
     topAll: () => { UI.topAll = !UI.topAll; saveUI(); render(); const sh = curShift(); loadTopAll(CFG.site, sh, false).then(() => loadNow(CFG.site, sh, false)).then(d => { DATA.now[CFG.site] = d; renderSoft(); }).catch(() => {}); },
     flowIB: v => { UI.flowIB = v; saveUI(); render(); },
     flowOB: v => { UI.flowOB = v; saveUI(); render(); },
+    shStep: v => { const sh = curShift(); setShift(+v < 0 ? prevShiftOf(sh) : nextShiftOf(sh)); },
+    shNow: () => { STATE.shiftSel = null; onShiftChange(); try { renderDock(); } catch (e) {} },
     pickShift: v => { const [ty, d] = String(v).split('|'); const a = autoShift(); if (ty === a.type && d === iso(a.date)) STATE.shiftSel = null; else STATE.shiftSel = { type: ty, date: d }; onShiftChange(); },
     wpWeek: v => { UI.wpSel = v; UI.wpErr = ''; saveUI(); render(); },
     attStatus: v => { UI.attStatus = UI.attStatus === v && v !== 'all' ? 'all' : v; UI.attMax = 240; saveUI(); render(); },
@@ -5183,6 +5205,29 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
   };
   let qT = null;
   const rerenderIfIdle = () => setTimeout(() => { const a = document.activeElement; if (!(a && root.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) render(); }, 60);
+  function setShift(sh) {
+    const a = autoShift(); STATE.shiftSel = (sh.key === a.key) ? null : { type: sh.type, date: iso(sh.date) };
+    onShiftChange(); try { renderDock(); } catch (e) {}
+  }
+  // v1.37: load past shifts of the week in the background, so changing the date is instant (past shifts are saved for good)
+  async function prefetchShift(sh) {
+    if (+sh.start > Date.now()) return;
+    await Promise.all(CFG.nodes.map(wh => loadPPR(wh, sh, false).catch(() => null)));
+    await loadFRAll(sh, false, () => curShift().key === sh.key).catch(() => null);
+  }
+  async function prefetchWeek() {
+    if (STATE.prefBusy || CFG.prefetch === 0) return; STATE.prefBusy = true;
+    try {
+      const n = CFG.prefetch == null ? 12 : +CFG.prefetch, cur = autoShift(); let s = cur;
+      for (let k = 0; k < n; k++) {
+        s = prevShiftOf(s);
+        while (STATE.busy) await sleep(1500);
+        const done = CFG.nodes.every(wh => { const c = MEM['ppr_' + wh + '_' + s.key] || store.get('c_ppr_' + wh + '_' + s.key, null); return c && c.final; });
+        if (done) continue;
+        await prefetchShift(s).catch(() => {}); await sleep(400);
+      }
+    } finally { STATE.prefBusy = false; }
+  }
   function onShiftChange() {
     DATA.ppr = {}; DATA.fr = {}; DATA.top = {}; DATA.now = {}; DATA.hr = {}; DATA.att = null; UI.eosKey = '';
     try { warmStart(); } catch (e) {}          // show whatever is already saved for that shift right away
@@ -5216,14 +5261,11 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
       return;
     }
     if (e.type !== 'change') return;
-    if (k === 'shiftType') {
-      const v = el.value;
-      if (v === 'auto') STATE.shiftSel = null;
-      else if (v === 'prev') { const p = prevShiftOf(autoShift()); STATE.shiftSel = { type: p.type, date: iso(p.date) }; }
-      else STATE.shiftSel = { type: v, date: iso(sh.date) };
-      return onShiftChange();
+    if (k === 'shiftPick') { const [ty, d] = String(el.value).split('|'); if (ty && d) setShift(shiftAt(ty, parseISO(d))); return; }
+    if (k === 'shiftDate') {
+      const v = el.value; if (!/^(19|20)\d\d-\d\d-\d\d$/.test(v)) return;
+      clearTimeout(STATE.dateT); STATE.dateT = setTimeout(() => { const cs = curShift(); if (iso(cs.date) !== v) setShift(shiftAt(cs.type, parseISO(v))); }, 350); return;
     }
-    if (k === 'shiftDate') { if (STATE.shiftSel && el.value) { STATE.shiftSel.date = el.value; onShiftChange(); } return; }
     const p = getPlan(sh);
     if (k === 'planT') { const id = el.getAttribute('data-id'), w = wpFlow(wpFor(sh), id); if (el.value === '' || (w && w.vol != null && num(el.value) === Math.round(w.vol))) delete p.targets[id]; else p.targets[id] = el.value; }
     else if (k === 'planC') { const i = +el.getAttribute('data-id'); if (p.custom[i]) p.custom[i].target = el.value; }
@@ -5290,7 +5332,8 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
     } catch (e) { console.error('[TLC1 CC] refresh', e); }
     finally {
       if (ok()) { STATE.busy = false; STATE.busyKey = ''; STATE.stage = ''; STATE.last = Date.now(); store.set('last', STATE.last);
-        STATE.next = Date.now() + CFG.refreshMin * 60000; renderSoft(); }
+        STATE.next = Date.now() + CFG.refreshMin * 60000; renderSoft();
+        if (!STATE.prefDone) { STATE.prefDone = true; setTimeout(() => prefetchWeek().catch(() => {}), 3000); } }
     }
   }
   let lastKey = '';
@@ -5318,6 +5361,7 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
     if (!IS_FULL && /fclm-portal/i.test(HOST) && !panelHere()) return;
     // Rodeo: no dashboard on top of the page. Other FCLM pages only get their own page tools (v1.17)
     if (!IS_FULL && /^rodeo/i.test(HOST)) return;
+    try { if (PAGE.type === 'ppr') { const ps = shiftOfPage(), a = autoShift(); if (ps && ps.key !== a.key && +ps.start <= Date.now()) STATE.shiftSel = { type: ps.type, date: iso(ps.date) }; } } catch (e) {}   // v1.37: dashboard opens on the shift the page shows
     bootPanel();
   }
   /* ---------- v1.23 UPDATE CHECK — "Update available" button for everyone using the script ----------
