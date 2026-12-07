@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.69.0
+// @version      1.70.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, SSP dock loads (TLC1 + QYY7), attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/justicemenyah/tlc1-command-center
@@ -81,7 +81,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.69.0';
+  const VERSION = '1.70.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -303,6 +303,7 @@
   try { store.del('rxd'); } catch (e) {}
   if (CFG.colV !== 18) { if (!CFG.colors || !CFG.colors.preset || CFG.colors.preset === 'deep') CFG.colors = { preset: 'solid', ib: '#F26B00', ob: '#1F6FFF' }; CFG.glow = false; CFG.colV = 18; try { store.set('cfg', CFG); } catch (e) {} }   // v1.18: solid IB/OB colors, no glow
   if (CFG.pageV !== 17) { CFG.panelPages = ['ppr']; CFG.dock.pos = 'inline'; CFG.pageV = 17; try { store.set('cfg', CFG); } catch (e) {} }   // v1.17: dashboard only on Process Path Rollup
+  if (CFG.bigV !== 70) { CFG.bigV = 70; try { store.set('cfg', CFG); } catch (e) {} try { const u = store.get('ui', {}) || {}; u.ratesScroll = true; u.ratesView = 'detail'; store.set('ui', u); } catch (e) {} }   // v1.70: big readable tables, no shrinking
   if (CFG.easyV !== 66) { CFG.easy = true; CFG.easyV = 66; try { store.set('cfg', CFG); } catch (e) {} }   // v1.66: simple team mode by default (4 tabs, small bar)
   if (CFG.oneV !== 61) { CFG.oneIcon = false; CFG.oneV = 61; try { store.set('cfg', CFG); } catch (e) {} }   // v1.61: the tool bar is back on every FCLM page (one-icon mode = optional in Settings)   // v1.59: one square icon only (no top bar)
   if (!CFG.styleV) { CFG.theme = 'vantage'; CFG.glass = false; CFG.styleV = 1; try { store.set('cfg', CFG); } catch (e) {} }   // v1.14: Vantage style becomes the default once
@@ -2164,7 +2165,7 @@
     [dk, document.documentElement].forEach(el => { if (!el) return; el.style.setProperty('--tcc-ib', I.text); el.style.setProperty('--tcc-ob', O.text); el.style.setProperty('--tcc-ibs', I.solid); el.style.setProperty('--tcc-obs', O.solid); });
   }
   const QUICK_COLORS = ['#F26B00', '#FF9F0A', '#EAB308', '#16A34A', '#14B8A6', '#06B6D4', '#1F6FFF', '#2E3FD1', '#7C3AED', '#DB2777', '#DC2626', '#8B1A1A'];
-  function colRefresh() { applyTheme(); render(); if (STATE.pop) renderPop(curShift()); }
+  function colRefresh() { applyTheme(); try { buildHead(); } catch (e) {} render(); try { if (dock) renderDock(); if (dkIcon) dockIconPaint(); updateHead(); } catch (e) {} if (STATE.pop) renderPop(curShift()); }
   function colorPanelHTML() {
     const cur = (CFG.colors || {}).preset || 'solid', { ib, ob } = ibobColors(), close = colorsTooClose(ib, ob);
     const sw = (k, a) => `<button data-act="colPreset" data-v="${k}" class="csw ${cur === k ? 'on' : ''}" title="${esc(t('col_' + k))}"><i style="background:${a[0]}"></i><i style="background:${a[1]}"></i> ${t('col_' + k)}</button>`;
@@ -2325,6 +2326,24 @@
 #tcc-root.modern svg text{font-family:inherit}
 #tcc-root.modern.th-light svg [stroke="rgba(255,255,255,.08)"]{stroke:rgba(15,23,42,.10)}#tcc-root.modern.th-light svg text[fill="#99a2b3"]{fill:#4b5568}
 #tcc-root .bdgd{display:block;font-size:.5em;font-weight:600;color:#cbd5e1;letter-spacing:0;text-transform:none;margin-top:.1em}
+
+/* v1.70 big + fill the screen */
+#tcc-root.modern .rtab{table-layout:fixed;width:100%;font-size:clamp(13px,1.02vw,22px)}
+#tcc-root.modern .rtab th:nth-child(1){width:34%}#tcc-root.modern .rtab th:nth-child(2){width:20%}#tcc-root.modern .rtab th:nth-child(3),#tcc-root.modern .rtab th:nth-child(4),#tcc-root.modern .rtab th:nth-child(5),#tcc-root.modern .rtab th:nth-child(6){width:11.5%}
+#tcc-root.modern .rtab td{padding:.42em .5em!important;vertical-align:middle}#tcc-root.modern .rtab td:first-child{overflow:hidden;text-overflow:ellipsis}
+#tcc-root.modern .rtab td:first-child a,#tcc-root.modern .rtab td:first-child{font-size:1.02em}#tcc-root.modern .rtab .pill{font-size:1.05em}#tcc-root.modern .rtab td.rbig{font-size:1.2em}
+#tcc-root.modern .rtab .pdesc{font-size:.68em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tcc-root.modern .grid{display:grid!important;gap:.6em!important;grid-template-columns:repeat(auto-fit,minmax(13em,1fr))!important}
+#tcc-root.modern .grid>.card .kpi .v{font-size:2.4em}#tcc-root.modern .grid>.card h3{font-size:1.05em!important}#tcc-root.modern .grid>.card .kpi .s{font-size:.95em}
+#tcc-root.modern .ttl{font-size:1.15em}
+#tcc-root .stgt{display:grid;gap:.55em;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr))}
+#tcc-root .stgc{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--obs);border-radius:14px;padding:.55em .7em;box-shadow:var(--sh,none)}
+#tcc-root .stgc.stgtot{border-top-color:var(--ibs);background:var(--card2)}
+#tcc-root .stgd{font-weight:900;font-size:1.15em;letter-spacing:.03em}#tcc-root .stgn{font-size:2.3em;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+#tcc-root .stgb{height:6px;border-radius:999px;background:var(--card2);margin:.3em 0;overflow:hidden}#tcc-root .stgb b{display:block;height:100%;background:var(--obs);border-radius:999px}
+#tcc-root .stgs{display:flex;gap:.4em;flex-wrap:wrap}#tcc-root .stgs>*{flex:1;display:flex;justify-content:space-between;gap:.3em;padding:.15em .45em;border-radius:8px;background:var(--card2);font-size:.9em;color:var(--tx);text-decoration:none}
+#tcc-root .stgs span{color:var(--mut);font-weight:700}#tcc-root .stgs b{font-variant-numeric:tabular-nums}
+#tcc-root.modern .tcc-body{font-size:1.06em}
 #tcc-dock.modern{border-radius:16px;font-family:"Amazon Ember","Segoe UI Variable","Segoe UI",Inter,Roboto,Arial,sans-serif}
 #tcc-dock.modern button{border-radius:10px;font-weight:750}
 `;
@@ -2613,11 +2632,18 @@
         o += `<div class="ttl" style="margin-top:1em">🧱 ${t('ob_stages')} <button data-act="stg" class="sm">⟳ ${t('refresh_stg')}</button><button data-act="stgCopy" class="sm">📋 ${t('copy')}</button></div>` + srcErr(['stg']);
         if (s) {
           const dests = Object.keys(s), NN = CFG.nodes; let tt = {}; NN.forEach(n => { tt[n] = 0; });
+          if (CFG.modern !== false) {   // v1.70: one tile per destination — big numbers, no empty space
+            const rows = dests.map(d => { let sum = 0; NN.forEach(n => { const v = s[d][n]; tt[n] += v || 0; sum += v || 0; }); return { d, sum }; });
+            const mx = Math.max(1, ...rows.map(r => r.sum));
+            o += `<div class="stgt">` + rows.map(r => `<div class="stgc"><div class="stgd">${esc(r.d)}</div><div class="stgn">${fmt(r.sum)}</div><div class="stgb"><b style="width:${Math.round(r.sum / mx * 100)}%"></b></div><div class="stgs">${NN.map(n => { const v = s[r.d][n]; return `<a href="${STG_TANTEI}?nodeId=${n}&searchType=Container&searchId=STG-${esc(r.d)}" target="_blank" rel="noopener"><span>${esc(n)}</span><b>${v == null ? '—' : fmt(v)}</b></a>`; }).join('')}</div></div>`).join('') +
+              `<div class="stgc stgtot"><div class="stgd">Total</div><div class="stgn">${fmt(NN.reduce((a, n) => a + tt[n], 0))}</div><div class="stgs">${NN.map(n => `<span><span>${esc(n)}</span><b>${fmt(tt[n])}</b></span>`).join('')}</div></div></div>`;
+          } else {
           o += `<div class="card ob"><table><thead><tr><th>${t('destination')}</th>${NN.map(n => `<th class="n">${esc(n)}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>` +
             dests.map(d => { let sum = 0; NN.forEach(n => { const v = s[d][n]; tt[n] += v || 0; sum += v || 0; });
               const cell = (n, v) => v == null ? '<td class="n mut">—</td>' : `<td class="n"><a href="${STG_TANTEI}?nodeId=${n}&searchType=Container&searchId=STG-${d}" target="_blank" rel="noopener">${fmt(v)}</a></td>`;
               return `<tr><td><b>${d}</b></td>${NN.map(n => cell(n, s[d][n])).join('')}<td class="n"><b>${fmt(sum)}</b></td></tr>`; }).join('') +
             `<tr><td><b>Total</b></td>${NN.map(n => `<td class="n"><b>${fmt(tt[n])}</b></td>`).join('')}<td class="n"><b>${fmt(NN.reduce((a, n) => a + tt[n], 0))}</b></td></tr></tbody></table></div>`;
+          }
         } else o += loadingOr(false, '');
       }
       o += `<div class="ttl" style="margin-top:1em">🔗 ${t('process_links')}</div><div class="grid2">` + CFG.nodes.map(wh => { const PL = Object.assign({}, PROCESS_LINKS[wh] || {}, (CFG.pids || {})[wh] || {}); return `<div class="card"><h3>${wh}</h3><div class="chips">` +
