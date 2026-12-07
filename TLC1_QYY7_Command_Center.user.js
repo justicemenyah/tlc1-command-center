@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TLC1 / QYY7 Command Center
 // @namespace    https://fclm-portal.amazon.com/tlc1-command-center
-// @version      1.70.0
+// @version      1.71.0
 // @description  TLC1 / QYY7 Command Center by Justice Menyah (jmenyah). One dashboard for TLC1 + QYY7: live Flow charts, IB/OB rates, metrics, OB stages, QYY7 CPT monitor, SSP dock loads (TLC1 + QYY7), attendance, top performers by time block, daily plan and end-of-shift. EN/ES. Weekly plan upload (PDF/Excel/CSV). Auto-fit to screen. FCLM page tools (node switch, intraday, highlighter, 12h). Page-aware: full dashboard on Process Path Rollup, page tools elsewhere.
 // @author       Justice Menyah (jmenyah)
 // @homepageURL  https://github.com/justicemenyah/tlc1-command-center
@@ -81,7 +81,7 @@
   /* =====================================================================
    * 0. ENVIRONMENT
    * ===================================================================== */
-  const VERSION = '1.70.0';
+  const VERSION = '1.71.0';
   const AUTHOR = 'Justice Menyah';
   const W = (typeof unsafeWindow !== 'undefined') ? unsafeWindow : window;
   const HOST = location.hostname;
@@ -2344,6 +2344,15 @@
 #tcc-root .stgs{display:flex;gap:.4em;flex-wrap:wrap}#tcc-root .stgs>*{flex:1;display:flex;justify-content:space-between;gap:.3em;padding:.15em .45em;border-radius:8px;background:var(--card2);font-size:.9em;color:var(--tx);text-decoration:none}
 #tcc-root .stgs span{color:var(--mut);font-weight:700}#tcc-root .stgs b{font-variant-numeric:tabular-nums}
 #tcc-root.modern .tcc-body{font-size:1.06em}
+
+/* v1.71 selected = clearly lit */
+#tcc-root.modern .card.sel,#tcc-root.modern .kpi.sel,#tcc-root.modern .ss.sel,#tcc-root .card.kpi.sel{border:2px solid #3b82f6!important;box-shadow:0 0 0 3px rgba(59,130,246,.35),var(--sh,none)!important;background:color-mix(in srgb,#3b82f6 14%,var(--card))!important}
+#tcc-root.modern .card.sel .l,#tcc-root .card.kpi.sel .l{color:#3b82f6!important;font-weight:900}
+#tcc-root.modern .card.sel::after{content:'✔';position:absolute;top:.35em;right:.5em;font-size:.9em;color:#3b82f6;font-weight:900}#tcc-root.modern .card.kpi{position:relative}
+#tcc-root.modern button.on{box-shadow:0 0 0 2px rgba(59,130,246,.35)}
+#tcc-root .rdir{display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:var(--card2)}#tcc-root .rdir .rd-ib.on{background:var(--ibs)!important;border-color:var(--ibs)!important;color:#fff!important}#tcc-root .rdir .rd-ob.on{background:var(--obs)!important;border-color:var(--obs)!important;color:#fff!important}
+#tcc-root .stgs{display:grid!important;grid-template-columns:1fr;gap:.25em}#tcc-root .stgs>*{display:flex!important;justify-content:space-between;align-items:center;gap:.4em;min-width:0}
+#tcc-root .stgs>*>span{color:var(--mut);font-weight:700}#tcc-root .stgs>*>b{font-weight:900}
 #tcc-dock.modern{border-radius:16px;font-family:"Amazon Ember","Segoe UI Variable","Segoe UI",Inter,Roboto,Arial,sans-serif}
 #tcc-dock.modern button{border-radius:10px;font-weight:750}
 `;
@@ -2432,7 +2441,6 @@
        <div class="tcc-hk" id="tcc-hk"></div><div class="tcc-sp"></div>
        <div class="tcc-act"><span id="tcc-updb"></span><span id="tcc-upd"></span>
          <button data-act="linksPop" title="${t('tab_links')}">🔗</button><button data-act="tvOpen" title="${t('tv_view')}">📺</button><button data-act="simple" class="${UI.simple ? 'on' : ''}" title="${UI.simple ? t('full_mode') : t('simple_mode')}">◐</button><button data-act="tab" data-v="settings" class="${UI.tab === 'settings' ? 'on' : ''}" title="${t('tab_settings')}">⚙</button>
-         <button data-act="pop" data-v="colors" class="tcc-colb" title="${esc(t('col_open'))}"><i style="background:var(--ibs)"></i><i style="background:var(--obs)"></i> 🎨</button>
          <button data-act="refresh" title="${t('refresh')}">⟳</button>
          <button data-act="theme" title="${t('theme_toggle')}">${isLight() ? '🌙' : '☀️'}</button><button data-act="lang" title="${t('language')}"><b style="opacity:${CFG.lang === 'en' ? 1 : .45}">EN</b>|<b style="opacity:${CFG.lang === 'es' ? 1 : .45}">ES</b></button>
          ${dock && !ONE() && !IS_FULL ? '' : `<button data-act="zoom" data-v="-1" title="${t('zoom')}">A−</button><button data-act="zoom" data-v="1" title="${t('zoom')}">A+</button>`}
@@ -2594,8 +2602,8 @@
         o += `<div class="ttl">🏭 ${wh}` + (pp && pp.prod ? ['DA', 'THROUGHPUT'].map(k => { const d = pp.prod[k]; return d ? `<span class="tag mut">${k === 'DA' ? t('ob') + ' (DA)' : t('throughput')}: ${fmt(d.rate, 1)} / ${fmt(d.plan, 1)}</span>${pctPill(d.pct)}` : ''; }).join(' ') : '') + '</div>';
         o += srcErr(['ppr_' + wh]);
         if (!pp) { o += loadingOr(false, ''); return; }
-        o += '<div class="grid2" style="margin-bottom:1em">';
-        ['ib', 'ob'].forEach(d => {
+        o += `<div class="${UI.ratesDir && UI.ratesDir !== 'all' ? '' : 'grid2'}" style="margin-bottom:1em">`;
+        ['ib', 'ob'].filter(d => !UI.ratesDir || UI.ratesDir === 'all' || UI.ratesDir === d).forEach(d => {
           const names = UI.ratesAll ? Object.values(pp.items).filter(i => i.dir === d).map(i => i.name) : rList(wh, d);
           o += `<div class="card ${d}"><h3><span class="c-${d}">${d === 'ib' ? '📥 ' + t('ib') : '📤 ' + t('ob')}</span></h3><table class="rtab"><thead><tr><th>${t('process')}</th><th title="${esc(t('h_pct'))}">${t('pct_plan')}</th><th class="n" title="${esc(t('h_rate'))}">${t('rate')}</th><th class="n" title="${esc(t('h_plan'))}">${t('plan')}</th><th class="n" title="${esc(t('h_vol'))}">${t('volume')}</th><th class="n" title="${esc(t('h_dh'))}">${t('delta_hrs')}</th></tr></thead><tbody>`;
           names.forEach(n => {
@@ -2840,7 +2848,7 @@
   }
 
   function lineChart(o) {
-    const W = 640, H = o.h || CHART_H || 250, L = 50, R = 18, Tp = 16, B = 28, iw = W - L - R, ih = H - Tp - B;
+    const W = 640, H = o.h || CHART_H || 250, L = 50, R = 18, Tp = 24, B = 28, iw = W - L - R, ih = H - Tp - B;
     const xm = o.xMin, xM = o.xMax > o.xMin ? o.xMax : o.xMin + 1;
     let ym = o.yMin0 || 0; o.series.forEach(s => s.pts.forEach(p => { if (p[1] > ym) ym = p[1]; })); (o.hlines || []).forEach(h => { if (h.y > ym) ym = h.y; });
     const yM = o.yMax || niceMax(ym * 1.08);
@@ -2850,7 +2858,8 @@
     for (let i = 0; i <= 4; i++) { const v = yM * i / 4, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.08)"/>` + svgTxt(L - 6, y + 4, (o.yFmt || fmtK)(v), { a: 'end' }); }
     (o.xTicks || []).forEach(tk => { const x = X(tk.x); g += svgTxt(x, H - 9, tk.label); });
     const LB = [];
-    if (o.now && o.now > xm && o.now < xM) { const x = X(o.now); g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Tp}" y2="${Tp + ih}" stroke="rgba(255,255,255,.35)" stroke-dasharray="2 3"/>`; LB.push({ x, y: Tp - 3, s: t('now'), fs: 10, pri: 2, h: 0 }); }
+    if (o.now && o.now > xm && o.now < xM) { const x = X(o.now), hl = Math.max(0, (xM - o.now) / 36e5); g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Tp}" y2="${Tp + ih}" stroke="#a78bfa" stroke-width="1.6" stroke-dasharray="3 3"/>`;
+      LB.push({ x, y: Tp - 3, s: '▼ ' + t('now') + ' ' + hm(new Date(o.now)) + ' · ' + (hl >= 1 ? hl.toFixed(1) + ' h' : Math.round(hl * 60) + ' min') + ' ' + t('left_s'), a: x > W * 0.7 ? 'end' : x < W * 0.3 ? 'start' : 'middle', c: '#a78bfa', w: 1, fs: 11, pri: 6, h: 0 }); }
     (o.hlines || []).forEach(h => { const y = Y(h.y), left = h.dash === '3 3'; g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${h.c}" stroke-width="1.6" stroke-dasharray="${h.dash || '7 4'}"/>`;
       LB.push({ x: left ? L + 4 : W - R - 2, y: left ? y + 13 : y - 5, s: h.l, a: left ? 'start' : 'end', c: h.c, w: 1, pri: left ? 1 : 3, alt: left ? [[L + 4, y - 4]] : [[L + 60, y - 5, ]] }); });
     o.series.forEach(s => {
@@ -2980,6 +2989,17 @@
     return lineChart({ xMin: +sh.start, xMax: +sh.end, yMax: Math.ceil(ym / 20) * 20, yFmt: v => Math.round(v) + '%', xTicks: ticks, now: Date.now(), bands: sh.breaks.map(b => [+b[0], +b[1]]),
       series: [{ l: t('ib') + ' (IB Total)', c: C_IB, pts: ib, dots: true, endLabel: true }, { l: t('ob') + ' (DA)', c: C_OB, pts: ob, dots: true, endLabel: true }],
       hlines: [{ y: 100, l: t('goal') + ' 100%', c: C_TGT }, { y: CFG.green, l: CFG.green + '%', c: C_G, dash: '3 3' }, { y: CFG.yellow, l: CFG.yellow + '%', c: C_Y, dash: '3 3' }], xFmt: x => hm(new Date(x)) });
+  }
+  function tpChart(sh) {   // v1.71: throughput + DA % per hour, line chart with goal 100% and now
+    const H = DATA.hr[CFG.site] || [], tp = [], da = [];
+    H.forEach(h => { if (!h) return; const x = h.start + 30 * 60000, a = h.prod && h.prod.THROUGHPUT, d = h.prod && h.prod.DA;
+      if (a && a.pct != null) tp.push([x, a.pct, clsColor(pctCls(a.pct))]); if (d && d.pct != null) da.push([x, d.pct, clsColor(pctCls(d.pct))]); });
+    if (!tp.length && !da.length) return `<div class="hint">${STATE.busy ? t('loading') : t('no_data')}</div>`;
+    const ticks = []; for (let x = +sh.start; x <= +sh.end; x += 2 * 36e5) ticks.push({ x, label: hm(new Date(x)) });
+    const ym = Math.max(120, ...tp.map(p => p[1]), ...da.map(p => p[1]));
+    return lineChart({ xMin: +sh.start, xMax: +sh.end, yMax: Math.ceil(ym / 20) * 20, yFmt: v => Math.round(v) + '%', xTicks: ticks, now: Date.now(), bands: sh.breaks.map(b => [+b[0], +b[1]]),
+      series: [{ l: t('throughput'), c: '#a78bfa', pts: tp, dots: true, endLabel: true, w: 3 }, { l: t('ob') + ' (DA)', c: C_OB, pts: da, dots: true, endLabel: true }],
+      hlines: [{ y: 100, l: t('goal') + ' 100%', c: C_TGT }, { y: CFG.green, l: CFG.green + '%', c: C_G, dash: '3 3' }], xFmt: x => hm(new Date(x)) });
   }
   function hourlyRateChart(sh, name) {
     if (CFG.lineCharts !== false) {   // v1.67: line graph — rate per hour, colored dots (green / yellow / red vs plan), dashed plan line
@@ -3291,7 +3311,7 @@
     colors: () => ({ title: '🎨 ' + t('col_title'), html: colorPanelHTML() }),
     g_ib: sh => ({ title: '📥 ' + t('ib') + ' % ' + t('plan'), html: goalBox(headline(sh).ib, 'IB Total') + `<div class="grid2">${'<div>' + gauge(headline(sh).ib, 'IB Total', 'ib') + '</div><div>' + big(() => hourlyPctChart(sh)) + '</div>'}</div>` + tbl([t('process'), t('volume'), t('rate'), t('plan'), t('pct_plan'), t('delta_hrs')], ratesRows('ib')) }),
     g_ob: sh => ({ title: '📤 ' + t('ob') + ' % ' + t('plan'), html: goalBox(headline(sh).ob, 'DA') + `<div class="grid2">${'<div>' + gauge(headline(sh).ob, 'DA', 'ob') + '</div><div>' + big(() => hourlyPctChart(sh)) + '</div>'}</div>` + tbl([t('process'), t('volume'), t('rate'), t('plan'), t('pct_plan'), t('delta_hrs')], ratesRows('ob')) }),
-    g_tp: sh => ({ title: '⚡ ' + t('throughput') + ' / DA', html: goalBox((((DATA.ppr[CFG.site] || {}).prod || {}).THROUGHPUT || {}).pct, t('throughput')) + tbl([t('node'), t('process'), t('volume'), t('rate'), t('plan'), t('pct_plan')], [].concat(...CFG.nodes.map(wh => ['DA', 'THROUGHPUT'].map(k => { const d = ((DATA.ppr[wh] || {}).prod || {})[k]; return d ? tr([wh, k === 'DA' ? t('ob') + ' (DA)' : t('throughput'), fmt(d.vol), fmt(d.rate, 1), fmt(d.plan, 1), pctPill(d.pct)]) : ''; })))) }),
+    g_tp: sh => ({ title: '⚡ ' + t('throughput') + ' / DA', html: goalBox((((DATA.ppr[CFG.site] || {}).prod || {}).THROUGHPUT || {}).pct, t('throughput')) + `<div class="card" style="margin:.5em 0"><h3>📉 ${t('throughput')} · ${t('hourly_pct')}</h3>${big(() => tpChart(sh))}</div>` + tbl([t('node'), t('process'), t('volume'), t('rate'), t('plan'), t('pct_plan')], [].concat(...CFG.nodes.map(wh => ['DA', 'THROUGHPUT'].map(k => { const d = ((DATA.ppr[wh] || {}).prod || {})[k]; return d ? tr([wh, k === 'DA' ? t('ob') + ' (DA)' : t('throughput'), fmt(d.vol), fmt(d.rate, 1), fmt(d.plan, 1), pctPill(d.pct)]) : ''; })))) }),
     d_att: sh => { const m = attModel(sh), c = attCounts(m.list), hp = hcPlan(sh), where = {};
       m.list.filter(x => x.st === 'in' && x.proc).forEach(x => { const k = x.proc.dir + '|' + x.proc.proc; where[k] = (where[k] || 0) + 1; });
       return { title: '👥 ' + t('att_mix'), html: `<div class="grid2"><div>${donut({ seg: [{ l: t('ib'), v: c.ib, c: C_IB }, { l: t('ob'), v: c.ob, c: C_OB }, { l: t('other'), v: c.other, c: '#8e8e93' }], sub: t('clocked_in') })}</div><div>` +
@@ -3575,7 +3595,7 @@
     o += '<div class="snapk">' + M.map(m => m.none ? '' : `<div class="snkn"><b>🏭 ${m.wh}</b>${k('IB Total', m.ibT && m.ibT.pct, 'ib')}${k(t('ob') + ' (DA)', m.da && m.da.pct, 'ob')}${k(t('throughput'), m.tp && m.tp.pct)}</div>`).join('') + '</div><div class="snapg">';
     M.forEach(m => {
       if (m.none) { o += `<div class="card"><h3>🏭 ${m.wh}</h3>${loadingOr(false, '')}</div>`; return; }
-      ['ib', 'ob'].forEach(d => {
+      ['ib', 'ob'].filter(d => !UI.ratesDir || UI.ratesDir === 'all' || UI.ratesDir === d).forEach(d => {
         o += `<div class="card ${d}"><h3><span class="c-${d}">${d === 'ib' ? '📥' : '📤'} ${m.wh} · ${t(d)}</span></h3><table class="st"><thead><tr><th>${t('process')}</th><th class="n">${t('volume')}</th><th class="n">${t('rate')}</th><th class="n">${t('plan')}</th><th class="n">%</th></tr></thead><tbody>` +
           (m[d].length ? m[d].map(r => `<tr><td>${procLinkWin(m.wh, r.raw, sh.start, nowE, r.name)}${pDesc(r.raw)}</td><td class="n">${fmt(r.vol)}</td><td class="n">${fmt(r.rate, 1)}</td><td class="n">${r.plan ? fmt(r.plan, 1) : '<span class="mut">—</span>'}</td><td class="n">${r.plan ? pctPill(r.pct) : '<span class="pill p-na">—</span>'}</td></tr>`).join('')
             : `<tr><td colspan="5" class="mut">${t('no_data')}</td></tr>`) + '</tbody></table></div>';
@@ -3716,6 +3736,7 @@
   RENDER.rates = function (sh) {
     const v = UI.ratesView || 'fit';
     const bar = `<div class="chips"><button data-act="ratesView" data-v="fit" class="${v === 'fit' ? 'on' : ''}">📸 ${t('snap_view')}</button><button data-act="ratesView" data-v="detail" class="${v === 'detail' ? 'on' : ''}">☰ ${t('detail_view')}</button>` +
+      `<span class="mut">|</span><span class="rdir">${[['all', '⇄ ' + t('all')], ['ib', '📥 ' + t('ib')], ['ob', '📤 ' + t('ob')]].map(([k, l]) => `<button data-act="ratesDir" data-v="${k}" class="${(UI.ratesDir || 'all') === k ? 'on' : ''} rd-${k}">${l}</button>`).join('')}</span>` +
       `<span class="mut">|</span><button data-act="ratesScroll" class="${UI.ratesScroll ? '' : 'on'}" title="${esc(t('fit_hint'))}">⤢ ${t('fit_screen')}</button>` + (v === 'fit' ? `<span class="mut">|</span><button data-act="ratesAll" class="${UI.ratesAll ? 'on' : ''}">${t('all_processes')}</button><button data-act="ratesPNG">🖼 ${t('dl_png')}</button><button data-act="ratesCopy">📋 ${t('copy_img')}</button><span class="hint" style="margin:0">${t('snap_hint')}</span>` : '') + '</div>';
     if (v === 'detail') return bar + (UI.ratesScroll ? ratesBase(sh) : `<div class="fitout"><div class="fitin rfit">${ratesBase(sh)}</div></div>`);
     return bar + srcErr(CFG.nodes.map(wh => 'ppr_' + wh)) + `<div class="fitout"><div class="fitin">${ratesSnapHTML(sh)}</div></div>`;
@@ -5961,6 +5982,7 @@ img.tcc-sq{margin:6px 0 0 22px!important;border-radius:12px!important;width:132p
     mapReset: () => { if (!window.confirm(t('dz_reset') + '?')) return; CFG.planMap = JSON.parse(JSON.stringify(DEFAULTS.planMap)); saveCfg(); render(); toast(t('saved')); },
     theme: () => { if (isLight()) CFG.theme = CFG.lastDark || 'vantage'; else { CFG.lastDark = CFG.theme || 'vantage'; CFG.theme = 'light'; } saveCfg(); buildHead(); toast(isLight() ? t('theme_light') : t('theme_' + (CFG.theme === 'dark' ? 'dark' : 'vantage'))); },
     shType: v => { const c = curShift(); if (c.type === v) return; setShift(shiftAt(v === 'night' ? 'night' : 'day', c.date)); buildHead(); },
+    ratesDir: v => { UI.ratesDir = v; saveUI(); render(); },
     ratesSub: v => { UI.ratesSub = v; saveUI(); render(); },
     plansSub: v => { UI.plansSub = v; saveUI(); render(); },
     simple: () => { UI.simple = !UI.simple; saveUI(); buildHead(); render(); toast(UI.simple ? t('simple_mode') : t('full_mode')); },
